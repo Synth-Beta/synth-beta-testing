@@ -28,6 +28,7 @@ import { LocationPill } from '../../src/components/discover/LocationPill';
 import { ArtistExclusionService } from '../../src/services/artistExclusionService';
 import { SynthText } from '../../src/components/SynthText';
 import { FriendSuggestionsRail } from '../../src/components/Feed/FriendSuggestionsRail';
+import { CollapsedRailChip } from '../../src/components/Feed/CollapsedRailChip';
 import { FeedListSkeleton } from '../../src/components/skeletons/FeedListSkeleton';
 import {
   FriendSuggestion,
@@ -441,6 +442,14 @@ export default function FeedScreen() {
     ? 'Having trouble loading. Retrying…'
     : 'No events yet. Pull to refresh.';
 
+  // Friends rail folds into a header chip once scrolled past; flips state only when crossing the line.
+  const railBottomRef = useRef(0);
+  const [railChipShown, setRailChipShown] = useState(false);
+  const onFeedScroll = useCallback((e: { nativeEvent: { contentOffset: { y: number } } }) => {
+    const past = railBottomRef.current > 0 && e.nativeEvent.contentOffset.y > railBottomRef.current;
+    setRailChipShown((prev) => (prev === past ? prev : past));
+  }, []);
+
   const listHeader = useMemo(
     () => (
       <>
@@ -458,7 +467,9 @@ export default function FeedScreen() {
           <LocationPill />
         </View>
         {friendSuggestions.length > 0 ? (
-          <FriendSuggestionsRail suggestions={friendSuggestions} />
+          <View onLayout={(e) => { railBottomRef.current = e.nativeEvent.layout.y + e.nativeEvent.layout.height; }}>
+            <FriendSuggestionsRail suggestions={friendSuggestions} />
+          </View>
         ) : null}
       </>
     ),
@@ -477,8 +488,16 @@ export default function FeedScreen() {
           <FeedListSkeleton />
         </View>
       ) : (
+        <View style={styles.feedWrap}>
+        <CollapsedRailChip
+          visible={railChipShown && friendSuggestions.length > 0}
+          suggestions={friendSuggestions}
+          onPress={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })}
+        />
         <FlashList
           ref={listRef}
+          onScroll={onFeedScroll}
+          scrollEventThrottle={32}
           data={listData}
           renderItem={renderItem}
           extraData={highlights}
@@ -507,6 +526,7 @@ export default function FeedScreen() {
             </View>
           }
         />
+        </View>
       )}
     </View>
   );
@@ -520,6 +540,7 @@ const styles = StyleSheet.create({
   skeletonWrap: {
     flex: 1,
   },
+  feedWrap: { flex: 1 },
   listContent: {
     paddingTop: SynthTokens.spacing.sm,
   },

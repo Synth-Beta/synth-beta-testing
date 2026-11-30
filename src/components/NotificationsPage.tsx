@@ -88,22 +88,24 @@ export const NotificationsPage = ({
           .filter(Boolean);
 
         if (requestIds.length > 0) {
-          const { data: existingRequests } = await supabase
-            .from('friend_requests')
+          // Requests live in user_relationships. The old `friend_requests` table doesn't exist, so the
+          // failed lookup made every request look resolved and deleted them all unseen.
+          const { data: existingRequests, error: requestsError } = await supabase
+            .from('user_relationships')
             .select('id, status')
             .in('id', requestIds);
 
           const pendingIds = new Set(
-            (existingRequests || []).filter(r => r.status === 'pending').map(r => r.id)
+            (existingRequests || []).filter(r => r.status === 'pending').map(r => String(r.id))
           );
 
           // Only delete when we can positively confirm the request is resolved — a missing
           // request_id (e.g. share-link referral notifications, which aren't tied to a formal
           // friend_requests row) must NOT be treated as stale, or it gets deleted before the
-          // user ever sees it.
-          const staleNotifs = friendRequestNotifs.filter(n => {
+          // user ever sees it. A failed lookup confirms nothing, so it deletes nothing.
+          const staleNotifs = requestsError ? [] : friendRequestNotifs.filter(n => {
             const reqId = (n.data as any)?.request_id;
-            return !!reqId && !pendingIds.has(reqId);
+            return !!reqId && !pendingIds.has(String(reqId));
           });
 
           if (staleNotifs.length > 0) {

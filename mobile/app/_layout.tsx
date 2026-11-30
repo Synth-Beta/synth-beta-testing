@@ -30,6 +30,7 @@ import { InviteService, inviteCodeFromUrl } from '../src/services/inviteService'
 import { installAppIssueReporter, setAppIssueRoute } from '../src/services/clientIssueReporter';
 import { needsContactEmail, resolveNotificationExpoPath } from '@synth/shared';
 import { ToastHost } from '../src/components/Toast';
+import { TicketStubHost } from '../src/components/TicketStub';
 import { StatusBar } from 'expo-status-bar';
 import { loadThemePreference } from '../src/theme/themePreference';
 import { SynthTokens } from '../src/tokens/SynthTokens';
@@ -685,6 +686,7 @@ function RootLayout() {
       <Stack.Screen name="admin" options={{ headerShown: false, animation: 'slide_from_right' }} />
       <Stack.Screen name="i/[code]" options={{ headerShown: false, gestureEnabled: false }} />
     </Stack>
+    <TicketStubHost />
     <ToastHost />
     </BrowseLocationProvider>
     </InterestedProvider>

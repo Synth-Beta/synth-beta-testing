@@ -23,7 +23,9 @@ import {
   CalendarDays,
   LogOut,
   Moon,
+  Sun,
 } from 'lucide-react-native';
+import Animated, { Keyframe, useReducedMotion } from 'react-native-reanimated';
 import { isSecretAdminMenuAllowed } from '@synth/shared';
 import { unregisterExpoPushToken } from '../lib/pushTokenSync';
 import { supabase } from '../src/integrations/supabase/client';
@@ -222,23 +224,39 @@ export default function AppMenuScreen() {
 }
 
 /** The whole row is the target; the switch slides with the native spring. */
+// Sun and moon trade places with a quarter turn (matches web DarkModeToggle).
+const GlyphIn = new Keyframe({
+  0: { opacity: 0, transform: [{ rotate: '-90deg' }, { scale: 0.6 }] },
+  100: { opacity: 1, transform: [{ rotate: '0deg' }, { scale: 1 }] },
+}).duration(320);
+
 function DarkModeRow() {
   const { isDark, setDark } = useDarkMode();
+  const reduceMotion = useReducedMotion();
+  // Only animate after a toggle, not when the menu opens with the icon at rest.
+  const [toggled, setToggled] = useState(false);
+  const toggle = (on: boolean) => {
+    setToggled(true);
+    setDark(on);
+  };
+  const Glyph = isDark ? Moon : Sun;
   return (
     <Pressable
       style={[styles.menuRow, styles.themeRow]}
-      onPress={() => setDark(!isDark)}
+      onPress={() => toggle(!isDark)}
       accessibilityRole="switch"
       accessibilityState={{ checked: isDark }}
       accessibilityLabel="Dark mode"
     >
       <View style={styles.menuIconWrap}>
-        <Moon size={22} color={SynthTokens.colors.neutral900} />
+        <Animated.View key={isDark ? 'moon' : 'sun'} entering={toggled && !reduceMotion ? GlyphIn : undefined}>
+          <Glyph size={22} color={SynthTokens.colors.neutral900} />
+        </Animated.View>
       </View>
       <Text style={[styles.menuLabel, styles.themeLabel]}>Dark mode</Text>
       <Switch
         value={isDark}
-        onValueChange={setDark}
+        onValueChange={toggle}
         trackColor={{ false: SynthTokens.colors.neutral200, true: SynthTokens.colors.brandPink500 }}
         ios_backgroundColor={SynthTokens.colors.neutral200}
         importantForAccessibility="no-hide-descendants"

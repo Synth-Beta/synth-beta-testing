@@ -60,6 +60,7 @@ export function useAuth() {
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
+        // A failed token refresh also arrives as SIGNED_OUT (supabase-js has no TOKEN_REFRESH_FAILED event).
         if (event === 'SIGNED_OUT') {
           console.log('👋 User signed out');
           setSessionExpired(false);
@@ -70,15 +71,6 @@ export function useAuth() {
           setSessionExpired(false);
           setSession(session);
           setUser(session.user);
-        } else if (event === 'TOKEN_REFRESH_FAILED') {
-          // Supabase could not silently refresh the token (network issue, revoked token,
-          // or the refresh token itself has expired). The user is effectively logged out
-          // — API calls will 401. Set sessionExpired so the UI routes to the login screen
-          // instead of showing a broken authenticated state.
-          console.warn('⚠️ Token refresh failed — prompting re-login');
-          setSessionExpired(true);
-          setSession(null);
-          setUser(null);
         } else if (session) {
           // User is logged in (new sign in, initial session, etc.)
           setSessionExpired(false);

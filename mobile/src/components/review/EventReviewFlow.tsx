@@ -37,6 +37,7 @@ import { EventService } from '../../services/eventService';
 import { submitEventReviewFromForm } from '../../review/submitEventReviewFromForm';
 import type { UserReview } from '../../services/eventReviewSubmitService';
 import { EventReviewSubmitService } from '../../services/eventReviewSubmitService';
+import { showTicketStub } from '../TicketStub';
 import { showToast } from '../Toast';
 
 type Flow = 'quick' | 'standard' | 'detailed' | null;
@@ -784,6 +785,12 @@ export function EventReviewFlow({ initialEventId, prefill, onClose, onSubmitted,
         }
         if (draftKey) void AsyncStorage.removeItem(draftKey);
         const outEvent = res.eventId ?? initialEventId ?? undefined;
+        // The end of the main flow gets a moment: the show lands in the passport as a ticket stub.
+        showTicketStub({
+            artist: formData.selectedArtist?.name || formData.selectedVenue?.name || 'Your show',
+            venue: formData.selectedArtist?.name ? formData.selectedVenue?.name : undefined,
+            date: formData.eventDate,
+        });
         onSubmitted?.(outEvent, res.submittedReview?.id ?? undefined);
     }, [userId, formData, currentFlow, setLoading, onSubmitted, initialEventId, draftKey]);
 

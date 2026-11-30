@@ -133,6 +133,8 @@ export interface ComposedEdition {
   headline: string;
   intro: string;
   yourSynth?: { headline: string; body: string };
+  /** One-off product update: a bullet card right under the hero. */
+  announcement?: { title: string; dek?: string; items: string[]; ctaLabel: string; ctaUrl: string };
   showsHeading?: string;
   showsDek?: string;
   /** Shown when the dates are general hub picks, not the reader's city. */

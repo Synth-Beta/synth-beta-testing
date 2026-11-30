@@ -9,18 +9,10 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  useWindowDimensions,
   View,
 } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Animated from 'react-native-reanimated';
+import { StageLight } from '../../src/components/StageLight';
 import { useShake } from '../../src/motion';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
@@ -41,33 +33,6 @@ import {
 const AUTH_PINK = '#FF3399';
 
 WebBrowser.maybeCompleteAuthSession();
-
-/** One stage light from above, panning slowly; matches web `Auth.tsx`. Transform-only, off under Reduce Motion. */
-function StageLight() {
-  const reduceMotion = useReducedMotion();
-  const { width } = useWindowDimensions();
-  const travel = width * 0.18;
-  const x = useSharedValue(-1);
-  useEffect(() => {
-    if (reduceMotion) return;
-    x.value = withRepeat(withTiming(1, { duration: 9000, easing: Easing.inOut(Easing.sin) }), -1, true);
-  }, [reduceMotion, x]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.value * travel }] }));
-  return (
-    <Animated.View pointerEvents="none" style={[styles.light, style]}>
-      <Svg width="100%" height="100%">
-        <Defs>
-          <RadialGradient id="spot" cx="50%" cy="0%" rx="45%" ry="65%">
-            <Stop offset="0" stopColor="#FFC2DF" stopOpacity={1} />
-            <Stop offset="0.45" stopColor="#FFC2DF" stopOpacity={0.45} />
-            <Stop offset="0.75" stopColor="#FFC2DF" stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill="url(#spot)" />
-      </Svg>
-    </Animated.View>
-  );
-}
 
 export default function SignInScreen() {
   const palette = usePalette();
@@ -371,7 +336,6 @@ export default function SignInScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: SynthTokens.colors.neutral50, overflow: 'hidden' },
-  light: { position: 'absolute', top: 0, bottom: 0, left: '-25%', width: '150%' },
   scroll: { minHeight: '100%', padding: 20, paddingTop: 48, paddingBottom: 40, justifyContent: 'center' },
   card: {
     backgroundColor: SynthTokens.colors.neutral0,

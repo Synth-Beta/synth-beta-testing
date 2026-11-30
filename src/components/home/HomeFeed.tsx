@@ -35,6 +35,7 @@ import { SynthLoadingInline, SynthLoader } from '@/components/ui/SynthLoader';
 import { isEventUpcomingForFeed } from '@/utils/localYmd';
 import { cn } from '@/lib/utils';
 import { FriendSuggestionsRail } from '@/components/feed/FriendSuggestionsRail';
+import { CollapsedRailChip } from '@/components/feed/CollapsedRailChip';
 import { GenreChatsSection } from '@/components/discover/GenreChatsSection';
 import { FriendsService } from '@/services/friendsService';
 import { Button } from '@/components/ui/button';
@@ -280,6 +281,8 @@ export const HomeFeed: React.FC<HomeFeedProps> = ({
   // Wide desktop: people + communities move from the feed into a right-hand panel, so the
   // space beside the 640px feed column has a job instead of sitting empty.
   const sidePanelQuery = '(min-width: 1280px)';
+  // In-feed friends rail element; the collapsed chip watches it (state, since the rail mounts after the feed loads).
+  const [feedRailEl, setFeedRailEl] = useState<HTMLDivElement | null>(null);
   const [wideScreen, setWideScreen] = useState(
     () => typeof window !== 'undefined' && window.matchMedia(sidePanelQuery).matches
   );
@@ -2005,6 +2008,9 @@ interface FriendEventInterest {
       >
         <div className={showSidePanel ? 'mx-auto flex max-w-[972px] items-start gap-8' : undefined}>
         <div className={showSidePanel ? 'w-[640px] min-w-0 shrink-0' : undefined}>
+        {!showSidePanel && !isSearchMode && friendSuggestionsForRail.length > 0 && (
+          <CollapsedRailChip rail={feedRailEl} suggestions={friendSuggestionsForRail} />
+        )}
         {/* Same 640px column as the feed (.home-thread), so the top controls and the feed share one left edge on desktop. */}
         {/* Desktop: also match .swift-ui-feed's side padding, so the banner, search and event cards share one edge. */}
         <div className={isSearchMode ? undefined : cn('mx-auto w-full max-w-[640px]', webDesktopChrome && 'px-[var(--spacing-screen-margin-x,20px)]')}>
@@ -2140,11 +2146,13 @@ interface FriendEventInterest {
             middleSection={
               <>
                 {friendSuggestionsForRail.length > 0 && !showSidePanel && (
-                  <FriendSuggestionsRail
-                    suggestions={friendSuggestionsForRail}
-                    onUserClick={(userId) => onNavigateToProfile?.(userId)}
-                    onAddFriend={handleSendFriendRequestForRail}
-                  />
+                  <div ref={setFeedRailEl}>
+                    <FriendSuggestionsRail
+                      suggestions={friendSuggestionsForRail}
+                      onUserClick={(userId) => onNavigateToProfile?.(userId)}
+                      onAddFriend={handleSendFriendRequestForRail}
+                    />
+                  </div>
                 )}
                 <section className="feed-banner" aria-label="Your feed">
                   <h2>Your scene</h2>

@@ -30,6 +30,8 @@ const secondaryLinks = (items?: Array<{ label: string; url: string }>) =>
     : "";
 const showBlock = (show: ShowCard, first: boolean) => card(first ? "#FFF6FA" : "#FFFFFF", `${eyebrow(show.eyebrow)}${heading(show.title, first ? 28 : 23)}${paragraph(show.body)}${show.availabilityNote ? `<p class="nl-note" style="font-size:13px;line-height:1.5;color:#7B5566;margin:12px 0 0;">${escapeHtml(show.availabilityNote)}</p>` : ""}${button(show.ctaLabel, show.ctaUrl)}${secondaryLinks(show.links)}`);
 const storyBlock = (story: StoryCard, prominence = false) => card(story.tone === "pink" ? "#FFF3F9" : story.tone === "yellow" ? "#FFF9E6" : "#FFFFFF", `${eyebrow(story.eyebrow)}${heading(story.title, prominence ? 25 : 22)}${paragraph(story.body)}<div style="padding-top:17px;">${link(story.ctaLabel, story.ctaUrl)}</div>${secondaryLinks(story.links)}`);
+// Table rows, not <ul>: bullet spacing in <ul> varies across Outlook/Gmail.
+const announcementBlock = (a: NonNullable<ComposedEdition["announcement"]>) => card("#FFF6FA", `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">${a.items.map((item) => `<tr><td valign="top" width="22" style="font-family:${FONT};padding:7px 0 0;font-size:16px;line-height:1.55;color:#CC2486;font-weight:800;">&bull;</td><td valign="top" class="nl-paragraph" style="font-family:${FONT};padding:7px 0 0;font-size:16px;line-height:1.55;color:#505662;">${escapeHtml(item)}</td></tr>`).join("")}</table>${button(a.ctaLabel, a.ctaUrl)}`);
 
 export const NEWSLETTER_WRITER_MARK = "synth-newsletter-writer-9";
 
@@ -62,6 +64,7 @@ ${newsletterDarkModeStyleBlock}
 <div style="font-size:12px;font-weight:800;letter-spacing:1.9px;line-height:1.4;text-transform:uppercase;color:#FFFFFF;">For the love of live music</div>
 <h1 class="hero-headline" style="font-size:39px;line-height:1.12;letter-spacing:-1px;margin:14px 0 14px;color:#FFFFFF;font-weight:800;">${escapeHtml(edition.headline)}</h1>
 <p style="font-size:17px;line-height:1.55;font-weight:500;margin:0;color:#FFFFFF;">${escapeHtml(edition.intro)}</p></td></tr>
+${edition.announcement ? `${section(edition.announcement.title, edition.announcement.dek)}${announcementBlock(edition.announcement)}` : ""}
 ${edition.shows.length ? `${section(edition.showsHeading || "On your radar", edition.showsDek)}${edition.shows.map((show, index) => showBlock(show, index === 0)).join("")}` : ""}
 ${edition.locationPrompt ? `<tr><td class="mobile-padding" style="padding:21px 32px 0;">${link(edition.locationPrompt.label, edition.locationPrompt.url)}</td></tr>` : ""}
 ${(edition.listens?.length || edition.listen) ? section("The listening detour", "Two tracks chosen for your taste, not another list of what you already played.") : ""}

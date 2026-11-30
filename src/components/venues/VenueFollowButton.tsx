@@ -4,6 +4,7 @@ import { MapPin, MapPinned, Loader2 } from 'lucide-react';
 import { VenueFollowService } from '@/services/venueFollowService';
 import { VerifiedChatService } from '@/services/verifiedChatService';
 import { cn } from '@/lib/utils';
+import { supabase } from '@/integrations/supabase/client';
 import { trackInteraction } from '@/services/interactionTrackingService';
 
 interface VenueFollowButtonProps {
@@ -38,27 +39,27 @@ export function VenueFollowButton({
   const [followerCount, setFollowerCount] = useState(0);
   const [loading, setLoading] = useState(false);
 // Load follow status and stats
-  useEffect(() => {
-    const loadFollowStatus = async () => {
-      if (!userId || !venueName) return;
+  const loadFollowStatus = React.useCallback(async () => {
+    if (!userId || !venueName) return;
 
-      try {
-        const stats = await VenueFollowService.getVenueFollowStatsByName(
-          venueName,
-          venueCity,
-          venueState,
-          userId
-        );
+    try {
+      const stats = await VenueFollowService.getVenueFollowStatsByName(
+        venueName,
+        venueCity,
+        venueState,
+        userId
+      );
 
-        setIsFollowing(stats.is_following);
-        setFollowerCount(stats.follower_count);
-      } catch (error) {
-        console.error('Error loading venue follow status:', error);
-      }
-    };
-
-    loadFollowStatus();
+      setIsFollowing(stats.is_following);
+      setFollowerCount(stats.follower_count);
+    } catch (error) {
+      console.error('Error loading venue follow status:', error);
+    }
   }, [venueName, venueCity, venueState, userId]);
+
+  useEffect(() => {
+    void loadFollowStatus();
+  }, [loadFollowStatus]);
 
   // Subscribe to real-time follow changes
   useEffect(() => {
@@ -67,24 +68,23 @@ export function VenueFollowButton({
     const channel = VenueFollowService.subscribeToVenueFollows(
       userId,
       (follow, event) => {
-        // Check if this follow is for our venue
-        const isOurVenue = 
+        // DELETE payloads carry no venue name, so any unfollow re-reads this venue's status.
+        // Re-reading (not +1/-1) also stops our own click from being counted twice.
+        const isOurVenue =
           follow.venue_name.toLowerCase() === venueName.toLowerCase() &&
           (!venueCity || follow.venue_city?.toLowerCase() === venueCity.toLowerCase()) &&
           (!venueState || follow.venue_state?.toLowerCase() === venueState.toLowerCase());
-        
-        if (isOurVenue) {
-          const newIsFollowing = event === 'INSERT';
-          setIsFollowing(newIsFollowing);
-          setFollowerCount(prev => newIsFollowing ? prev + 1 : Math.max(0, prev - 1));
+
+        if (event === 'DELETE' || isOurVenue) {
+          void loadFollowStatus();
         }
       }
     );
 
     return () => {
-      channel.unsubscribe();
+      void supabase.removeChannel(channel);
     };
-  }, [userId, venueName, venueCity, venueState]);
+  }, [userId, venueName, venueCity, venueState, loadFollowStatus]);
 
   const handleToggleFollow = async (e: React.MouseEvent) => {
     e.preventDefault();

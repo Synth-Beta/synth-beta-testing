@@ -44,7 +44,7 @@ import { HomeFeed } from './home/HomeFeed';
 import { streamingSyncService } from '@/services/streamingSyncService';
 import { runStreamingAutoSync } from '@/services/streamingAutoSyncService';
 import { getStreamingLinkStatus } from '@/services/streamingConnectionService';
-import { SynthLoadingScreen } from './ui/SynthLoader';
+import { SynthStageLoader } from './ui/SynthLoader';
 import { PushTokenService } from '@/services/pushTokenService';
 import { UserEventService } from '@/services/userEventService';
 import { MobileHeader } from '@/components/Header/MobileHeader';
@@ -872,7 +872,7 @@ export const MainApp = ({ onSignOut }: MainAppProps) => {
   };
 
   if (loading) {
-    return <SynthLoadingScreen text="Loading Synth..." />;
+    return <SynthStageLoader text="Loading Synth" />;
   }
 
   // Show auth if no user, session expired, or auth requested

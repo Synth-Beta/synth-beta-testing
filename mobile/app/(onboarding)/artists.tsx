@@ -220,6 +220,7 @@ export default function ArtistsScreen() {
             {showPushAsk ? (
                 <PushPrimerSheet
                     reason="onboarding"
+                    title={pushAskTitle(artists.filter(a => selectedArtistIds.includes(a.id)).map(a => a.name))}
                     onEnable={() => {
                         trackPushPrimer('accepted', 'onboarding');
                         setShowPushAsk(false);
@@ -309,6 +310,14 @@ export default function ArtistsScreen() {
             </View>
         </SafeAreaView>
     );
+}
+
+// Name what they just picked: "Know when Phoebe Bridgers and 4 others announce shows".
+function pushAskTitle(names: string[]): string | undefined {
+    if (names.length === 0) return undefined;
+    const rest = names.length - 1;
+    if (rest === 0) return `Know when ${names[0]} announces shows`;
+    return `Know when ${names[0]} and ${rest} other${rest === 1 ? '' : 's'} announce shows`;
 }
 
 function ArtistCard({ artist, selected, onPress }: { artist: Artist, selected: boolean, onPress: () => void }) {

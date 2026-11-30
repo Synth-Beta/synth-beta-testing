@@ -1,5 +1,4 @@
 import React from 'react';
-import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { EventReviewFlow } from '../../src/components/review/EventReviewFlow';
 import { reportTourAction } from '../../lib/tourProgress';
@@ -19,12 +18,8 @@ export default function PostScreen() {
           router.replace('/(tabs)');
           return;
         }
-        Alert.alert('Review posted', 'Thanks for sharing how the show went.', [
-          {
-            text: 'Done',
-            onPress: () => (eid ? router.replace(`/event/${eid}`) : router.replace('/(tabs)')),
-          },
-        ]);
+        // The ticket stub (EventReviewFlow) is the confirmation; go straight to the show.
+        router.replace(eid ? `/event/${eid}` : '/(tabs)');
       }}
     />
   );

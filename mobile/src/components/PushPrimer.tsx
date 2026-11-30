@@ -103,15 +103,19 @@ export function PushPrimer() {
 /** The soft-ask sheet itself; also shown at the end of onboarding (artists step). */
 export function PushPrimerSheet({
   reason,
+  title: titleOverride,
   onEnable,
   onDismiss,
 }: {
   reason: PushPrimerReason;
+  /** Personalized headline (e.g. the artists just picked); falls back to the reason's copy. */
+  title?: string;
   onEnable: () => void;
   onDismiss: () => void;
 }) {
   const insets = useSafeAreaInsets();
-  const { title, body } = PUSH_PRIMER_COPY[reason];
+  const { title: defaultTitle, body } = PUSH_PRIMER_COPY[reason];
+  const title = titleOverride || defaultTitle;
   return (
     <Modal transparent animationType="slide" visible onRequestClose={onDismiss}>
       <View style={styles.root}>

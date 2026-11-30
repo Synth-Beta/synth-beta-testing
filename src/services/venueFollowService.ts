@@ -533,7 +533,8 @@ export class VenueFollowService {
   ) {
     // Use user_venue_relationships table (3NF compliant)
     const channel = supabase
-      .channel(`venue-follows-${userId}`)
+      // Unique per call: same-named channels are shared, so one button unmounting killed the rest.
+      .channel(`venue-follows-${userId}-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         {

@@ -291,3 +291,21 @@
   font-weight: 500;
   color: var(--neutral-900);
 }
+
+.side-menu__theme-icon {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+}
+
+/* Sun and moon trade places with a quarter turn; the new glyph arrives, the old one is simply replaced. */
+.side-menu__theme-glyph {
+  animation: theme-glyph-in 320ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+@keyframes theme-glyph-in {
+  from { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+  to { opacity: 1; transform: rotate(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .side-menu__theme-glyph { animation: none; }
+}

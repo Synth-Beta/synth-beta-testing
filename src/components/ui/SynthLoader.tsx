@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { Music } from 'lucide-react';
+import './SynthLoader.css';
 
 export interface SynthLoaderProps {
   /**
@@ -114,23 +114,59 @@ export const SynthLoader: React.FC<SynthLoaderProps> = ({
   return content;
 };
 
+/** Five-bar level meter; reused by the full-screen loader. */
+export const SynthMeter: React.FC<{ className?: string }> = ({ className }) => (
+  <div className={cn('synth-meter', className)} aria-hidden="true">
+    <span />
+    <span />
+    <span />
+    <span />
+    <span />
+  </div>
+);
+
+/** Waits 300ms before showing anything, so fast loads never flash a loader. */
+function useShowAfterDelay(ms = 300) {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setVisible(true), ms);
+    return () => clearTimeout(t);
+  }, [ms]);
+  return visible;
+}
+
 /**
- * Full page loading screen
+ * App entry (opening the app, signing in): the Synth mark found by a stage light,
+ * a level meter while the app loads. Only here; pages use SynthLoadingScreen.
  */
+export const SynthStageLoader: React.FC<{ text?: string }> = ({ text = 'Loading Synth' }) => {
+  const visible = useShowAfterDelay();
+  return (
+    <div className="synth-stage" role="status" aria-live="polite">
+      <span className="sr-only">{text}</span>
+      {visible ? (
+        <>
+          <div className="synth-stage__light" aria-hidden="true" />
+          <div className="synth-stage__content">
+            <img className="synth-stage__mark" src="/Logos/Main logo black background.png" alt="" />
+            <SynthMeter />
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+};
+
+/** Page-level loading (profile, messages, notifications): the level meter alone, centered. */
 export const SynthLoadingScreen: React.FC<{
   text?: string;
   showLogo?: boolean;
-}> = ({ text = 'Loading…', showLogo = false }) => {
+}> = ({ text = 'Loading' }) => {
+  const visible = useShowAfterDelay();
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
-      <div className="text-center space-y-6 px-4">
-        {showLogo && (
-          <div className="w-20 h-20 mx-auto rounded-2xl bg-synth-pink flex items-center justify-center">
-            <Music className="w-10 h-10 text-white" />
-          </div>
-        )}
-        <SynthLoader size="lg" text={text} />
-      </div>
+    <div className="synth-stage synth-stage--page" role="status" aria-live="polite">
+      <span className="sr-only">{text}</span>
+      {visible ? <SynthMeter /> : null}
     </div>
   );
 };

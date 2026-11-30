@@ -153,6 +153,12 @@ async function searchSpotifyArtist(token, name, attempt = 0) {
     await new Promise((r) => setTimeout(r, (retryAfter + 1) * 1000));
     return searchSpotifyArtist(token, name, attempt + 1);
   }
+  if (resp.status === 403) {
+    // App-level block (e.g. "Active premium subscription required for the owner of the app"):
+    // every search will fail, so stop instead of burning through all candidates as errors.
+    console.error(`Spotify refused search (403): ${await resp.text()}`);
+    process.exit(3);
+  }
   if (!resp.ok) {
     throw new Error(`Spotify search failed for "${name}": ${resp.status} ${await resp.text()}`);
   }

@@ -9,6 +9,7 @@ import AppPage from "./pages/App";
 import { ShareLinkBootstrap } from "@/components/ShareLinkBootstrap";
 import { supabase } from "@/integrations/supabase/client";
 import { BrowseLocationProvider } from "@/contexts/BrowseLocationContext";
+import { TicketStubHost } from '@/components/passport/TicketStub';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -133,6 +134,7 @@ const App = () => {
   
   return (
     <div className="synth-app">
+      <TicketStubHost />
       <QueryClientProvider client={queryClient}>
         <BrowseLocationProvider>
         <TooltipProvider>

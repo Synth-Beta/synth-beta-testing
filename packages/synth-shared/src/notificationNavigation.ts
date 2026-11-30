@@ -70,7 +70,7 @@ export function resolveNotificationExpoPath(
 
   const eventId = str(d.event_id);
 
-  // "How was the show?" — only sent to users who RSVP'd going. The point is a
+  // "How was the show?" (going) / "Did you catch it?" (interested). The point is a
   // review, so open the composer, not the event page.
   if (type === 'event_reminder_day_after') {
     if (eventId) return { path: `/review-compose?eventId=${encodeURIComponent(eventId)}` };

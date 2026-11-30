@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils';
 import { AttendeeSelector } from '@/components/reviews/AttendeeSelector';
 import { useAuth } from '@/hooks/useAuth';
 import { logger } from '@/utils/logger';
+import { showTicketStub } from '@/components/passport/TicketStub';
 
 const ARTIST_SUGGESTIONS: CategoryConfig['suggestions'] = [
   { id: 'artist-electric', label: 'Electric energy', description: 'The band fed off the crowd with nonstop energy.', sentiment: 'positive' },
@@ -1239,7 +1240,16 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
         // Track form submission with review entity type
         trackInteraction.formSubmit('review', reviewEntityId, true, formSubmitMetadata, reviewEntityUuid);
       } catch {}
-      toast({ title: existingReview ? 'Review Updated' : 'Review Submitted! 🎉', description: existingReview ? 'Your review has been updated.' : 'Thanks for sharing your concert experience!' });
+      if (existingReview) {
+        toast({ title: 'Review updated', description: 'Your changes are saved.' });
+      } else {
+        // The end of the main flow gets a moment: the show lands in the passport as a ticket stub.
+        showTicketStub({
+          artist: formData.selectedArtist?.name || formData.selectedVenue?.name || 'Your show',
+          venue: formData.selectedArtist?.name ? formData.selectedVenue?.name : undefined,
+          date: formData.eventDate,
+        });
+      }
 
       if (!existingReview) {
         // New reviews reset the form so it's ready for the next one.

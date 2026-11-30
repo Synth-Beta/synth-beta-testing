@@ -25,7 +25,7 @@ export type NotificationType =
   | 'bucket_list_new_events_summary'
   | 'event_reminder'
   // Emitted by public.send_event_reminders() (pg_cron 'event-reminders').
-  // day_after fires only for relationship_type='going' and opens the review composer.
+  // day_after fires for going/interested/maybe (copy differs) and opens the review composer.
   | 'event_reminder_1_week'
   | 'event_reminder_3_days'
   | 'event_reminder_1_day'
