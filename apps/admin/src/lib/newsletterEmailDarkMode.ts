@@ -102,7 +102,11 @@ ${prefix} .nl-btn-pink td { background-color:${NEWSLETTER_DARK.brandPink} !impor
 ${prefix} .nl-btn-dark,
 ${prefix} .nl-btn-dark td { background-color:${NEWSLETTER_DARK.brandPink} !important; background:${NEWSLETTER_DARK.brandPink} !important; }
 ${prefix} .nl-dark-panel,
-${prefix} .nl-dark-panel td { background-color:${NEWSLETTER_DARK.darkPanel} !important; background:${NEWSLETTER_DARK.darkPanel} !important; color:${NEWSLETTER_DARK.darkPanelText} !important; border:1px solid ${NEWSLETTER_DARK.border} !important; }
+${prefix} .nl-dark-panel td { background-color:${NEWSLETTER_DARK.darkPanel} !important; background:${NEWSLETTER_DARK.darkPanel} !important; color:${NEWSLETTER_DARK.darkPanelText} !important; }
+${prefix} .nl-dark-panel { border:1px solid ${NEWSLETTER_DARK.border} !important; }
+${prefix} .nl-dark-panel .nl-btn-pink td { background-color:${NEWSLETTER_DARK.brandPink} !important; background:${NEWSLETTER_DARK.brandPink} !important; }
+${prefix} table.nl-btn-pink,
+${prefix} table.nl-btn-dark { background:transparent !important; background-color:transparent !important; }
 ${prefix} .nl-dark-panel .nl-heading,
 ${prefix} .nl-dark-panel h2,
 ${prefix} .nl-dark-panel p,
@@ -192,6 +196,9 @@ html.nl-preview-root .nl-btn-dark,
 html.nl-preview-root .nl-btn-dark td { background-color:#111111 !important; background:#111111 !important; }
 html.nl-preview-root .nl-dark-panel,
 html.nl-preview-root .nl-dark-panel td { background-color:#101010 !important; background:#101010 !important; color:#FFFFFF !important; border:0 !important; }
+html.nl-preview-root .nl-dark-panel .nl-btn-pink td { background-color:#CC2486 !important; background:#CC2486 !important; }
+html.nl-preview-root table.nl-btn-pink,
+html.nl-preview-root table.nl-btn-dark { background:transparent !important; background-color:transparent !important; }
 html.nl-preview-root .nl-dark-panel .nl-heading,
 html.nl-preview-root .nl-dark-panel h2,
 html.nl-preview-root .nl-dark-panel p,

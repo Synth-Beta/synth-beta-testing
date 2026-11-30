@@ -50,8 +50,9 @@ table {border-spacing:0;border-collapse:collapse;} img {border:0;outline:none;te
 a {color:#CC2486;} .container {width:680px;max-width:680px;}
 @media screen and (max-width:620px) {
  .container {width:100%!important;} .mobile-padding {padding-left:20px!important;padding-right:20px!important;}
- .hero-headline {font-size:32px!important;} .spotlight-col {display:block!important;width:100%!important;}
- .phone-art {margin:15px auto 0!important;width:170px!important;max-width:60%!important;}
+ .hero-headline {font-size:32px!important;} .spotlight-col {display:block!important;width:100%!important;box-sizing:border-box!important;}
+ .spotlight-copy {padding:24px 22px 6px!important;} .spotlight-art {padding:0 0 22px!important;}
+ .phone-art {margin:0 auto!important;width:150px!important;max-width:55%!important;}
 }
 ${newsletterDarkModeStyleBlock}
 </style></head>
@@ -74,12 +75,12 @@ ${edition.features?.length ? section("Your concert plans", "A timely nudge based
 ${(edition.features ?? []).map((story) => storyBlock(story)).join("")}
 ${edition.connect ? `${section("Find your people")}${storyBlock(edition.connect)}` : ""}
 <tr><td class="mobile-padding" style="padding:28px 32px 0;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="nl-dark-panel" bgcolor="#101010" style="width:100%;background:#101010;border-radius:12px;"><tr>
-<td class="spotlight-col" valign="middle" width="59%" style="padding:25px 14px 26px 26px;font-family:${FONT};color:#FFFFFF;">
+<td class="spotlight-col spotlight-copy" valign="middle" width="59%" style="padding:25px 14px 26px 26px;font-family:${FONT};color:#FFFFFF;">
 <div class="nl-eyebrow" style="font-size:12px;font-weight:800;line-height:1.5;letter-spacing:1.5px;color:#FCDC5F;text-transform:uppercase;">See it on Synth</div>
 <h2 class="nl-heading" style="font-size:24px;line-height:1.2;letter-spacing:-.4px;margin:8px 0 0;color:#FFFFFF;">Your next favorite show is out there.</h2>
 <p class="nl-panel-muted" style="font-size:15px;line-height:1.6;color:#E4DFE3;margin:11px 0 0;">Browse upcoming shows, see who's interested, and make a plan.</p>
 ${button("Explore concerts on Synth", APP_URL)}
-</td><td class="spotlight-col" width="41%" valign="middle" align="center" style="padding:14px 14px 0 0;">
+</td><td class="spotlight-col spotlight-art" width="41%" valign="middle" align="center" style="padding:14px 14px 0 0;">
 <a href="${escapeHtml(APP_URL)}" title="Explore shows on Synth"><img class="phone-art nl-phone-art" src="${escapeHtml(PHONE_IMAGE)}" width="190" alt="A preview of upcoming concert listings in the Synth app" style="display:block;width:190px;height:auto;max-width:100%;margin:0 auto;"/></a>
 </td></tr></table></td></tr>
 <tr><td class="mobile-padding" style="padding:30px 32px 33px;text-align:center;font-family:${FONT};">
