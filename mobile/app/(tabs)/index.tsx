@@ -16,7 +16,8 @@ import {
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { StyleSheet, View, RefreshControl, Platform, Pressable, Text } from 'react-native';
 import { Search } from 'lucide-react-native';
-import { useRouter, useFocusEffect, useNavigation } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
+import { useTabNavigation } from '../../lib/useTabNavigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import type { EventArg } from '@react-navigation/native';
@@ -58,7 +59,7 @@ const FRIEND_EVENT_WEAVE = { firstAt: 3, minGap: 4, maxGap: 7 };
 const JUST_ANNOUNCED_VIEWABILITY = { itemVisiblePercentThreshold: 50, minimumViewTime: 500 };
 export default function FeedScreen() {
   const router = useRouter();
-  const navigation = useNavigation();
+  const navigation = useTabNavigation();
   const insets = useSafeAreaInsets();
   const [events, setEvents] = useState<UnifiedPersonalizedEvent[]>([]);
   const [reviews, setReviews] = useState<NetworkReview[]>([]);

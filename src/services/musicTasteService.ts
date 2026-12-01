@@ -26,51 +26,31 @@ function generateDescription(topArtists: string[], topGenres: string[]): string 
 
 export class MusicTasteService {
   static async getUserMusicTaste(userId: string): Promise<MusicTasteSummary> {
-    // NOTE: user_streaming_stats_summary table has been removed - skip to fallback
-    // 1) Aggregate from user_interactions (fallback)
+    // `interactions` has no metadata column, so taste comes from the computed
+    // preferences (genres) and the artists they follow.
     try {
-      const { data: interactions, error } = await supabase
-        .from('interactions')
-        .select('event_type, entity_type, entity_id, metadata, occurred_at')
-        .eq('user_id', userId)
-        .in('event_type', ['music_pref', 'listen'])
-        .order('occurred_at', { ascending: false })
-        .limit(1000);
+      const [prefs, follows] = await Promise.all([
+        supabase.from('user_preferences').select('top_genres').eq('user_id', userId).maybeSingle(),
+        supabase
+          .from('artist_follows')
+          .select('artists(name)')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false })
+          .limit(10),
+      ]);
+      if (prefs.error && follows.error) throw prefs.error;
 
-      if (error) throw error;
-
-      const artistCounts = new Map<string, { name: string; count: number; popularity?: number }>();
-      const genreCounts = new Map<string, number>();
-
-      (interactions || []).forEach(row => {
-        const md = (row as any).metadata || {};
-        if ((row as any).entity_type === 'artist') {
-          const name = String(md.name || 'Unknown Artist');
-          const key = name.toLowerCase();
-          const prev = artistCounts.get(key) || { name, count: 0, popularity: md.popularity };
-          artistCounts.set(key, { name, count: prev.count + 1, popularity: prev.popularity ?? md.popularity });
-          const genres: string[] = Array.isArray(md.genres) ? md.genres : [];
-          genres.map(normalizeGenre).forEach(g => genreCounts.set(g, (genreCounts.get(g) || 0) + 1));
-        }
-        if ((row as any).entity_type === 'track') {
-          const artistNames: string[] = Array.isArray(md.artistNames) ? md.artistNames : [];
-          artistNames.forEach(n => {
-            const key = n.toLowerCase();
-            const prev = artistCounts.get(key) || { name: n, count: 0 };
-            artistCounts.set(key, { name: n, count: prev.count + 1, popularity: prev.popularity });
-          });
-        }
-      });
-
-      const topArtists = Array.from(artistCounts.values())
-        .sort((a, b) => (b.count - a.count) || ((b.popularity ?? 0) - (a.popularity ?? 0)))
+      const topGenres = ((prefs.data?.top_genres as string[] | null) ?? [])
+        .map(normalizeGenre)
+        .filter(Boolean)
         .slice(0, 10)
-        .map(a => ({ name: a.name, popularity: a.popularity }));
+        .map((genre, index, all) => ({ genre, count: all.length - index }));
 
-      const topGenres = Array.from(genreCounts.entries())
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 10)
-        .map(([genre, count]) => ({ genre, count }));
+      // artist_id is a single FK, so PostgREST returns one object (generated types say array).
+      const topArtists = ((follows.data as unknown as Array<{ artists: { name: string } | null }> | null) ?? [])
+        .map((row) => row.artists?.name)
+        .filter((name): name is string => Boolean(name))
+        .map((name) => ({ name }));
 
       const description = generateDescription(topArtists.map(a => a.name), topGenres.map(g => g.genre));
 

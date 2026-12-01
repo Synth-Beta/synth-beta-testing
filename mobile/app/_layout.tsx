@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, type AppStateStatus } from 'react-native';
 import { ForceUpdateScreen, useUpdateRequired } from '../src/components/ForceUpdateGate';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { Stack, useRouter, useSegments, type Href } from 'expo-router';
 import * as Linking from 'expo-linking';
 import * as QueryParams from 'expo-auth-session/build/QueryParams';
 import * as SplashScreen from 'expo-splash-screen';
@@ -64,7 +64,7 @@ const ONBOARDING_STORAGE_KEY_PREFIX = 'HAS_COMPLETED_ONBOARDING:';
 /** Set when a signed-out reader opens the newsletter location link, then restored after sign-in. */
 let pendingProfileEdit = false;
 
-const homeAfterAuth = (fallback: string) => {
+const homeAfterAuth = (fallback: Href): Href => {
   if (fallback !== '/(tabs)' || !pendingProfileEdit) return fallback;
   pendingProfileEdit = false;
   return '/profile-edit';

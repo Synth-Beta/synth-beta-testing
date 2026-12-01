@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View, Pressable, Text, Image, RefreshControl } from 'react-native';
-import { useRouter, useNavigation } from 'expo-router';
+import { useRouter } from 'expo-router';
+import { useTabNavigation } from '../../lib/useTabNavigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { Menu } from 'lucide-react-native';
@@ -73,7 +74,7 @@ async function loadCommunityReviews(): Promise<NetworkReview[]> {
 /** Community: Pick5 linking + recent public reviews from everyone on Synth. Mirrors web. */
 export default function CommunityScreen() {
   const router = useRouter();
-  const navigation = useNavigation();
+  const navigation = useTabNavigation();
   const insets = useSafeAreaInsets();
   const listRef = useRef<FlashListRef<NetworkReview>>(null);
   const [userId, setUserId] = useState<string | null>(null);

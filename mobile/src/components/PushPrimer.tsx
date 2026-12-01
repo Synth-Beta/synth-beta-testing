@@ -24,6 +24,9 @@ import { overlaySheetBottomPadding } from './navigation/SynthTabBar';
 
 // How long someone uses the app (after the tour) before the session-based ask.
 const SESSION_DELAY_MS = 45_000;
+// Never asked on this device (e.g. onboarded on web, first app open): ask almost right away.
+// Most signups onboard on web and never see the onboarding ask; 45s lost most of them.
+const FIRST_ASK_DELAY_MS = 4_000;
 
 export const PUSH_PRIMER_COPY: Record<PushPrimerReason, { title: string; body: string }> = {
   onboarding: {
@@ -67,20 +70,27 @@ export function PushPrimer() {
 
   useEffect(() => onPushPrimerRequest(r => void tryShow(r)), [tryShow]);
 
-  // Session ask: 45s into using the app, once the tour is out of the way.
+  // Session ask: 45s into using the app (4s if never asked here), once the tour is out of the way.
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
-    const start = () => {
+    let cancelled = false;
+    const start = async () => {
       if (timer) clearTimeout(timer);
-      timer = setTimeout(() => requestPushPrimer('session'), SESSION_DELAY_MS);
+      const { data: { session } } = await supabase.auth.getSession();
+      const userId = session?.user?.id;
+      if (!userId || cancelled) return;
+      const { count } = await loadPrimerState(userId);
+      if (cancelled) return;
+      timer = setTimeout(() => requestPushPrimer('session'), count === 0 ? FIRST_ASK_DELAY_MS : SESSION_DELAY_MS);
     };
-    const off = onFeatureTourClosed(start);
+    const off = onFeatureTourClosed(() => void start());
     void (async () => {
       const { data: { session } } = await supabase.auth.getSession();
       // Tour about to open: wait for onFeatureTourClosed instead.
-      if (session?.user && !(await shouldAutoOpenFeatureTour(session.user))) start();
+      if (session?.user && !(await shouldAutoOpenFeatureTour(session.user))) void start();
     })();
     return () => {
+      cancelled = true;
       off();
       if (timer) clearTimeout(timer);
     };

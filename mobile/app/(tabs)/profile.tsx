@@ -17,7 +17,8 @@ import { supabase } from '../../src/integrations/supabase/client';
 import { Settings, Pencil, Menu, Instagram, Music2 } from 'lucide-react-native';
 import { FontAwesome5 } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter, useFocusEffect, useNavigation } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
+import { useTabNavigation } from '../../lib/useTabNavigation';
 import { FriendSuggestionsRail } from '../../src/components/Feed/FriendSuggestionsRail';
 import { ProfileScreenSkeleton } from '../../src/components/skeletons/ProfileScreenSkeleton';
 import { SafeImage } from '../../src/components/SafeImage';
@@ -70,7 +71,7 @@ export default function ProfileScreen() {
   const interestedLoadedRef = useRef(false);
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const navigation = useNavigation();
+  const navigation = useTabNavigation();
 
   const loadInterested = useCallback(async (userId: string) => {
     interestedLoadedRef.current = true; // lock at entry — prevents concurrent/double loads

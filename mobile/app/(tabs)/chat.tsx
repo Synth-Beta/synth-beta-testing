@@ -14,7 +14,8 @@ import { SynthText } from '../../src/components/SynthText';
 import { SynthTokens } from '../../src/tokens/SynthTokens';
 import { ChatService, ChatThread } from '../../src/services/chatService';
 import { supabase } from '../../src/integrations/supabase/client';
-import { useRouter, useFocusEffect, useNavigation } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
+import { useTabNavigation } from '../../lib/useTabNavigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Menu, Trash2 } from 'lucide-react-native';
 import { bottomSafeContentPadding } from '../../src/components/navigation/SynthTabBar';
@@ -38,7 +39,7 @@ export default function ChatListScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const router = useRouter();
-  const navigation = useNavigation();
+  const navigation = useTabNavigation();
   const listRef = useRef<FlatList<ChatThread>>(null);
   const insets = useSafeAreaInsets();
 
@@ -141,10 +142,21 @@ export default function ChatListScreen() {
           <SynthText variant="meta" style={styles.name}>
             {item.chat_name}
           </SynthText>
-          <SynthText variant="meta" color="secondary" numberOfLines={1} style={styles.preview}>
+          <SynthText
+            variant="meta"
+            color={item.unread_count > 0 ? 'primary' : 'secondary'}
+            numberOfLines={1}
+            style={[styles.preview, item.unread_count > 0 && styles.previewUnread]}
+          >
             {preview}
           </SynthText>
         </View>
+        {item.unread_count > 0 ? (
+          <View
+            style={styles.unreadDot}
+            accessibilityLabel={`${item.unread_count} unread`}
+          />
+        ) : null}
         <Pressable
           onPress={e => {
             e.stopPropagation();
@@ -306,6 +318,16 @@ const styles = StyleSheet.create({
   },
   preview: {
     fontSize: 14,
+  },
+  previewUnread: {
+    fontWeight: '600',
+  },
+  unreadDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: SynthTokens.colors.brandPink500,
+    marginLeft: 8,
   },
   trashBtn: {
     padding: 8,

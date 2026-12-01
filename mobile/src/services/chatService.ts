@@ -113,8 +113,16 @@ export class ChatService {
     /** All chat threads for a user, newest activity first. */
     /** null on a failed fetch, so callers keep what they already show instead of blanking it. */
     static async getChats(userId: string): Promise<ChatThread[] | null> {
-        const { data, error } = await chatCore.fetchUserChats(userId);
+        const [{ data, error }, unreadRes] = await Promise.all([
+            chatCore.fetchUserChats(userId),
+            supabase.rpc('get_my_chat_unread_counts'),
+        ]);
         if (error || !data) return null;
+        // Missing counts (RPC error) just mean no dots, never a failed list.
+        const unread = new Map<string, number>(
+            ((unreadRes.data as Array<{ chat_id: string; unread_count: number | string }> | null) ?? [])
+                .map((r) => [r.chat_id, Number(r.unread_count) || 0]),
+        );
 
         return data.map((chat) => ({
             id: chat.id,
@@ -124,8 +132,7 @@ export class ChatService {
             image_url: chat.peer_avatar_url ?? undefined,
             entity_type: chat.entity_type,
             entity_id: chat.entity_id,
-            // ponytail: unread is still computed by useUnreadMessageCount, not here.
-            unread_count: 0,
+            unread_count: unread.get(chat.id) ?? 0,
         }));
     }
 

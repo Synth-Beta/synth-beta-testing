@@ -66,7 +66,6 @@ export default function SettingsScreen() {
   const [displayName, setDisplayName] = useState('');
   const [contactEmail, setContactEmail] = useState('');
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const [verified, setVerified] = useState(false);
 
   const [isPublicProfile, setIsPublicProfile] = useState(true);
   const [hasProfilePicture, setHasProfilePicture] = useState(true);
@@ -353,12 +352,6 @@ export default function SettingsScreen() {
                 {email}
               </SynthText>
             ) : null}
-            {verified ? (
-              <View style={styles.verifiedRow}>
-                <CheckCircle size={14} color={SynthTokens.colors.success} />
-                <Text style={styles.verifiedTxt}>Verified</Text>
-              </View>
-            ) : null}
           </View>
         </View>
 
@@ -462,7 +455,6 @@ export default function SettingsScreen() {
             icon={CheckCircle}
             label="Verification status"
             description="Track your verification progress"
-            rightBadge={verified ? 'Verified' : undefined}
             onPress={() => router.push('/settings/verification')}
           />
           <RowDivider />
@@ -665,8 +657,6 @@ const styles = StyleSheet.create({
   avatarInitial: { fontSize: 22, fontWeight: '700', color: SynthTokens.colors.onAccent },
   profileText: { flex: 1, minWidth: 0 },
   profileName: { fontSize: 17, fontWeight: '700', color: SynthTokens.colors.neutral900 },
-  verifiedRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
-  verifiedTxt: { fontSize: 12, fontWeight: '600', color: SynthTokens.colors.success },
   sectionLabel: {
     fontSize: 13,
     fontWeight: '600',
