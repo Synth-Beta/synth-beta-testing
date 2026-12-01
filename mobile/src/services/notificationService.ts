@@ -53,15 +53,29 @@ export class NotificationService {
         await deleteExpiredFriendAcceptedShared(supabase, userId);
     }
 
+    /**
+     * Badge count = pending friend requests + unread notifications other than friend_request.
+     * Same formula as the app-menu rows, web menu badge and push webhook, so every badge agrees.
+     */
     static async getUnreadCount(userId: string): Promise<number> {
         try {
-            const { count, error } = await supabase
-                .from('notifications')
-                .select('id', { count: 'exact', head: true })
-                .eq('user_id', userId)
-                .eq('is_read', false);
-            if (error) throw error;
-            return count || 0;
+            const [pending, other] = await Promise.all([
+                supabase
+                    .from('user_relationships')
+                    .select('id', { count: 'exact', head: true })
+                    .eq('related_user_id', userId)
+                    .eq('relationship_type', 'friend')
+                    .eq('status', 'pending'),
+                supabase
+                    .from('notifications')
+                    .select('id', { count: 'exact', head: true })
+                    .eq('user_id', userId)
+                    .eq('is_read', false)
+                    .neq('type', 'friend_request'),
+            ]);
+            if (pending.error) throw pending.error;
+            if (other.error) throw other.error;
+            return (pending.count || 0) + (other.count || 0);
         } catch (error) {
             console.error('Error fetching unread notification count:', error);
             return 0;

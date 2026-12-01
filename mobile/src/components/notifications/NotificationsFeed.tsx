@@ -75,16 +75,57 @@ export function NotificationsFeed({ friendsOnly }: NotificationsFeedProps) {
     }
 
     setCurrentUserId(user.id);
+    // Pill = the app-menu "Notifications" row (requests are counted on the Friends row).
     const [data, unread] = await Promise.all([
       NotificationService.getNotifications(user.id),
-      NotificationService.getUnreadCount(user.id),
+      supabase
+        .from('notifications')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .eq('is_read', false)
+        .neq('type', 'friend_request')
+        .then(r => r.count ?? 0),
     ]);
     const pruned = await NotificationService.pruneStaleFriendRequestNotifications(user.id, data);
+    if (friendsOnly) {
+      // The badge counts pending requests, but a request can lack a notification
+      // (old rows, or older than the 50 loaded). Show every pending request.
+      const listed = new Set(
+        pruned.filter(n => n.type === 'friend_request').map(n => String(n.data?.request_id ?? ''))
+      );
+      const { data: pending } = await supabase
+        .from('user_relationships')
+        .select('id, user_id, created_at')
+        .eq('related_user_id', user.id)
+        .eq('relationship_type', 'friend')
+        .eq('status', 'pending');
+      const missing = (pending ?? []).filter(r => !listed.has(String(r.id)));
+      if (missing.length) {
+        const { data: senders } = await supabase
+          .from('users')
+          .select('user_id, name')
+          .in('user_id', missing.map(r => r.user_id));
+        const nameOf = (id: string) => senders?.find(s => s.user_id === id)?.name || 'Someone';
+        pruned.push(
+          ...missing.map(r => ({
+            id: `pending-${r.id}`,
+            type: 'friend_request',
+            title: 'New Friend Request',
+            message: `${nameOf(r.user_id)} wants to connect with you!`,
+            actor_user_id: r.user_id,
+            created_at: r.created_at,
+            is_read: true,
+            data: { request_id: r.id, sender_id: r.user_id },
+          }))
+        );
+        pruned.sort((a, b) => b.created_at.localeCompare(a.created_at));
+      }
+    }
     setNotifications(pruned);
     setUnreadCount(unread);
     setLoading(false);
     setRefreshing(false);
-  }, []);
+  }, [friendsOnly]);
 
   useEffect(() => {
     void loadNotifications(false);
@@ -261,7 +302,6 @@ export function NotificationsFeed({ friendsOnly }: NotificationsFeedProps) {
             if (item.type === 'friend_request') {
               await NotificationService.markAsRead(item.id);
               setNotifications(prev => prev.map(n => (n.id === item.id ? { ...n, is_read: true } : n)));
-              setUnreadCount(prev => Math.max(0, prev - 1));
               const actorId =
                 item.actor_user_id ||
                 (item.data?.actor_user_id != null ? String(item.data.actor_user_id) : '');
@@ -274,7 +314,7 @@ export function NotificationsFeed({ friendsOnly }: NotificationsFeedProps) {
             }
             await NotificationService.markAsRead(item.id);
             setNotifications(prev => prev.map(n => (n.id === item.id ? { ...n, is_read: true } : n)));
-            setUnreadCount(prev => Math.max(0, prev - 1));
+            if (!item.is_read) setUnreadCount(prev => Math.max(0, prev - 1));
 
             let dest = resolveNotificationExpoPath(item.type, item.data, {
               actorUserId: item.actor_user_id,

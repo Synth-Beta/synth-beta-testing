@@ -129,6 +129,42 @@ export const NotificationsPage = ({
         }
       }
 
+      // The menu badge counts pending requests, but a request can lack a notification
+      // (old rows, or older than the 50 loaded). Show every pending request.
+      if (filter !== 'exclude_friends' && currentUserId) {
+        const listed = new Set(
+          filtered.filter(n => n.type === 'friend_request').map(n => String((n.data as any)?.request_id ?? ''))
+        );
+        const { data: pending } = await supabase
+          .from('user_relationships')
+          .select('id, user_id, created_at')
+          .eq('related_user_id', currentUserId)
+          .eq('relationship_type', 'friend')
+          .eq('status', 'pending');
+        const missing = (pending ?? []).filter(r => !listed.has(String(r.id)));
+        if (missing.length) {
+          const { data: senders } = await supabase
+            .from('users')
+            .select('user_id, name')
+            .in('user_id', missing.map(r => r.user_id));
+          const nameOf = (id: string) => senders?.find(s => s.user_id === id)?.name || 'Someone';
+          filtered = [
+            ...filtered,
+            ...missing.map(r => ({
+              id: `pending-${r.id}`,
+              user_id: currentUserId,
+              type: 'friend_request' as const,
+              title: 'New Friend Request',
+              message: `${nameOf(r.user_id)} wants to connect with you!`,
+              actor_user_id: r.user_id,
+              created_at: r.created_at,
+              is_read: true,
+              data: { request_id: r.id, sender_id: r.user_id },
+            })),
+          ].sort((a, b) => b.created_at.localeCompare(a.created_at));
+        }
+      }
+
       return { notifications: filtered, unreadCount: filtered.filter(n => !n.is_read).length };
     },
     enabled: !!currentUserId && !sessionExpired,

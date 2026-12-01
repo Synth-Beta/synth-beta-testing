@@ -72,6 +72,7 @@ async function sendExpoPushNotification(params: {
   title: string;
   body: string;
   data?: Record<string, unknown>;
+  badge: number;
 }): Promise<{ ok: true } | { ok: false; error: string; deactivate?: boolean }> {
   const accessToken = process.env.EXPO_ACCESS_TOKEN?.trim();
 
@@ -100,7 +101,7 @@ async function sendExpoPushNotification(params: {
         data: params.data ?? {},
         sound: 'default',
         priority: 'high',
-        badge: 1,
+        badge: params.badge,
         channelId: 'default',
       }),
     });
@@ -474,6 +475,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const dataPayload = { ...(record.data || {}), type: record.type } as Record<string, unknown>;
 
+  // App-icon badge = same formula as the in-app badges (mobile getUnreadCount):
+  // pending friend requests + unread notifications other than friend_request.
+  const [{ count: pendingReqs }, { count: unreadOther }] = await Promise.all([
+    supabase.from('user_relationships').select('id', { count: 'exact', head: true })
+      .eq('related_user_id', record.user_id).eq('relationship_type', 'friend').eq('status', 'pending'),
+    supabase.from('notifications').select('id', { count: 'exact', head: true })
+      .eq('user_id', record.user_id).eq('is_read', false).neq('type', 'friend_request'),
+  ]);
+  const badge = Math.max(1, (pendingReqs ?? 0) + (unreadOther ?? 0));
+
   // Initialize APNs once before the loop (only if raw iOS tokens exist).
   const hasApnsDevices = devices.some(
     (d: { device_token: string; platform: string }) => !isExpoPushToken(d.device_token) && d.platform === 'ios'
@@ -504,6 +515,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         title: record.title,
         body: record.message,
         data: dataPayload,
+        badge,
       });
       if (expoRes.ok === false) {
         errors.push(`expo:${expoRes.error}`);
@@ -556,7 +568,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const bundleId = (process.env.APNS_BUNDLE_ID ?? '').trim() || 'com.tejpatel.synth';
       const apnNotification = new ApnNotification();
       apnNotification.alert = { title: record.title, body: record.message };
-      apnNotification.badge = 1;
+      apnNotification.badge = badge;
       apnNotification.sound = 'default';
       apnNotification.topic = bundleId;
       apnNotification.payload = dataPayload;

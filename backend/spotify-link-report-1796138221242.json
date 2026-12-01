@@ -2,7 +2,7 @@
   "limit": 2000,
   "write": true,
   "inProgress": true,
-  "processed": 600,
+  "processed": 800,
   "total": 2000,
   "results": [
     {
@@ -9357,6 +9357,3185 @@
           "id": "666d8a9d-1ee7-40f9-be27-2ae1fe8ff34f",
           "name": "Zoë's Brothers",
           "score": 99
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "042b19d5-f944-4c3a-b186-6881fa35c52f",
+      "name": "B.I.G. (Brothers Igniting A Groove)",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "042fca63-3e7b-476f-8cf4-a4fcb346c3bb",
+      "name": "Dark City Strings",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0433409a-6ff9-4903-b84e-98f5c5c571a9",
+      "name": "Smith & Liddle",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "de8cb6c7-ef76-45e1-9570-b89b393fcd6e",
+          "name": "Smith & Liddle",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "04343853-5db3-485c-9532-1cbb99dd70fe",
+      "name": "Insison",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0434dcfa-823e-4645-a698-e707b053d104",
+      "name": "DJ EJ",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "04350df0-475b-4024-8126-a94c9cd881d8",
+      "name": "GVRLFRND",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "043558c1-129a-4314-80ff-20bfcabbee95",
+      "name": "Echo Town",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "3Fm48MrBhKU3QW3eoXdWzH",
+      "matched_spotify_name": "Echo Town",
+      "matched_popularity": null,
+      "matched_mbid": "6e172747-4477-478f-a6bf-ef94ac1fd181",
+      "top_candidates": [
+        {
+          "id": "6e172747-4477-478f-a6bf-ef94ac1fd181",
+          "name": "Echo Town",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "0435ff8c-ac93-4aa1-8021-a1cefce9790b",
+      "name": "Michael Simpson",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "b85828fa-82df-4e5d-99df-15c02eb0edc6",
+          "name": "Michael Simpson",
+          "score": 100
+        },
+        {
+          "id": "c1d5bc89-21ed-440b-96b5-b6c612dd0dec",
+          "name": "Michael Simpson",
+          "score": 100
+        },
+        {
+          "id": "c676bd4d-7d18-46d1-a25b-7d95e8e161c5",
+          "name": "Michael Simpson",
+          "score": 99
+        }
+      ]
+    },
+    {
+      "artist_id": "0436fb69-4678-43b1-b552-2997e1ee5d68",
+      "name": "Brett Patterson",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0437b81e-dfdc-4d7b-988a-ead7bd575c78",
+      "name": "Bethia Beadman",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "f1f4ebf9-81cd-46be-b565-90777c0dab74",
+          "name": "Bethia Beadman",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "043819f3-fcad-489c-8d4c-c2ba2ee9505e",
+      "name": "Schnuppe",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "5653a889-904b-4c2b-85a5-7bc204e28af3",
+          "name": "Schnuppe",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "04389c3e-9d07-4073-9a62-8f09080b200d",
+      "name": "PLL",
+      "tier": "tier_c_no_exact_match",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "a472f194-96a5-44ca-ae4b-d46870b06287",
+          "name": "P.L.L",
+          "score": 100
+        },
+        {
+          "id": "fae23c86-b37d-40e4-a1e8-0c55324de728",
+          "name": "Chll Pll",
+          "score": 90
+        }
+      ]
+    },
+    {
+      "artist_id": "044072b5-d6fc-413b-831c-038648e5a153",
+      "name": "Emel Mathlouthi",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0440d7ed-c379-4c05-addb-a41af486a0bb",
+      "name": "Unders",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "58wDbO29TUyzGTz7gZqOue",
+      "matched_spotify_name": "Unders",
+      "matched_popularity": null,
+      "matched_mbid": "10560d1a-35a0-4b72-867b-609b8bff2e62",
+      "top_candidates": [
+        {
+          "id": "10560d1a-35a0-4b72-867b-609b8bff2e62",
+          "name": "Unders",
+          "score": 100
+        },
+        {
+          "id": "6cf99337-ed33-4d0f-908a-71c25b87c08a",
+          "name": "Etwas Unders",
+          "score": 89
+        },
+        {
+          "id": "fbce9a2b-9e36-410d-bdeb-b6d9052ab7e6",
+          "name": "The Unders",
+          "score": 89
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "0442dbbf-e798-478b-abe9-71bb54d0468a",
+      "name": "SYNTAX (Ruby)",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "044b0ee7-e76c-4720-9f55-3dc6f8dcf896",
+      "name": "Miranda Del Sol",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "45PFKsor6a9cExACotnBs7",
+      "matched_spotify_name": "Miranda del Sol",
+      "matched_popularity": null,
+      "matched_mbid": "dc999a98-735b-4bc3-ad6c-dc6ca3a36377",
+      "top_candidates": [
+        {
+          "id": "dc999a98-735b-4bc3-ad6c-dc6ca3a36377",
+          "name": "Miranda del Sol",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "044bff61-16e4-489b-8fe2-58045b0da646",
+      "name": "A-Clark & VINNY",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0453962a-6cd5-41c2-ab06-123f2f0fadc2",
+      "name": "Blackheart Honeymoon",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "d97ad509-416a-4562-ada2-94921166f7ba",
+          "name": "Blackheart Honeymoon",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "04563282-0dbc-4454-bcdb-d071320e65a8",
+      "name": "Dungeoneering",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "db7e9019-0ba2-414b-9f91-ebfd144d097c",
+          "name": "Dungeoneering",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "0456dcc5-8eda-4c1b-97c3-6011c4e4d061",
+      "name": "The Spinouts",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "591f5111-fce6-43f6-b143-30e6e336ddbe",
+          "name": "The Spinouts",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "0458da11-88fe-4a34-a03c-a5d95d7e4d5f",
+      "name": "Soap Box Derby",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "45Nv8P8qK8SveoOoBP4l9O",
+      "matched_spotify_name": "soap box derby",
+      "matched_popularity": null,
+      "matched_mbid": "785403a2-168a-4d46-8803-4ff7add96e51",
+      "top_candidates": [
+        {
+          "id": "785403a2-168a-4d46-8803-4ff7add96e51",
+          "name": "soap box derby",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "045cffec-fab5-41cc-ac6a-2a08e6c4b450",
+      "name": "Las Edades Difíciles",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0462a660-3f93-49a8-a0fe-17e5c969640d",
+      "name": "Holy Void",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "0coscmNlDjSWvPpG2oezFv",
+      "matched_spotify_name": "Holy Void",
+      "matched_popularity": null,
+      "matched_mbid": "4bb1d02f-9767-4079-8fa4-bc87cd208607",
+      "top_candidates": [
+        {
+          "id": "4bb1d02f-9767-4079-8fa4-bc87cd208607",
+          "name": "Holy Void",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "0465642b-47c3-476c-ac1c-6fe5441e57b0",
+      "name": "Antietam",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "6tQcUYvXTgPpu4wzj5MUUL",
+      "matched_spotify_name": "Antietam",
+      "matched_popularity": null,
+      "matched_mbid": "39cb09fb-0a41-4f76-a616-62d1d65304c9",
+      "top_candidates": [
+        {
+          "id": "39cb09fb-0a41-4f76-a616-62d1d65304c9",
+          "name": "Antietam",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "0467cdbe-e2b3-4633-9efd-65d8f44fe8f4",
+      "name": "Off The Hook",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "7ab8ee83-7700-4243-a133-960298e98fdb",
+          "name": "Off the Hook",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "046b6dbd-963e-4c85-aea7-3e45f4b4f209",
+      "name": "Maxime Denuc",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "3mLu6fOzdwzWf2wyfPqdUa",
+      "matched_spotify_name": "Maxime Denuc",
+      "matched_popularity": null,
+      "matched_mbid": "2975a87d-a53b-4d3a-8b10-7382774e6be5",
+      "top_candidates": [
+        {
+          "id": "2975a87d-a53b-4d3a-8b10-7382774e6be5",
+          "name": "Maxime Denuc",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "0471d9ec-1d56-4bc5-8631-8cdae52ca7ce",
+      "name": "Daniel Obede",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0473b2fb-18a6-4f72-a377-c48a7c25018a",
+      "name": "12v Negative Earth",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "a13216ab-8d33-4b15-8425-9ab9bec035e0",
+          "name": "12v Negative Earth",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "0479ca42-0a70-4367-99f4-d5404d29718c",
+      "name": "The Dust-Ups",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "047f4d35-b959-4269-9df7-3ec878626828",
+      "name": "Brandon Alan",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0481ec01-a886-4730-9fbd-6bb38f75fc6a",
+      "name": "Paloma Lopez",
+      "tier": "tier_c_no_exact_match",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "b0ac7b45-ba99-4102-960d-5ee82b0ef561",
+          "name": "Paloma Lopez Lecoutour",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "048327e8-3bce-47c3-a2cb-ef8f69c5aabc",
+      "name": "Gafieira Rio Miami",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0485b778-323d-4bd9-8a20-ae4ef3a3dc90",
+      "name": "Getner",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0491fc49-5006-4e06-8470-d9f978311dc0",
+      "name": "Gypsy Wizard Queen",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "11fc2e84-f940-4704-b267-b3c3ee462934",
+          "name": "Gypsy Wizard Queen",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "0492aabb-2035-4a3a-bb76-200517fcd1f7",
+      "name": "Taildraggers Ultralight",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "04938f1b-3ec4-4d8f-aae8-5b82fc767bb1",
+      "name": "Telemarket",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "41dc0ba7-867c-4db0-aca8-5291990dd7da",
+          "name": "Telemarket",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "0494d062-ca26-4ece-8713-2de729860dfa",
+      "name": "Étienne Coppée",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "5q1Yjaan0oCtdJsZ9pTtjp",
+      "matched_spotify_name": "Étienne Coppée",
+      "matched_popularity": null,
+      "matched_mbid": "a5b0aa3a-03ed-4cea-b52f-21b4a95623fe",
+      "top_candidates": [
+        {
+          "id": "a5b0aa3a-03ed-4cea-b52f-21b4a95623fe",
+          "name": "Étienne Coppée",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "04951df9-3362-48f9-a9b9-96f23114cf95",
+      "name": "Pete Snodden",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "04974444-4096-4af2-a29e-eac5e1e7219b",
+      "name": "Mosher/Macbrehon",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "04979e80-72c3-463c-a9b9-1028ea55056b",
+      "name": "Rationale",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "9da6acbe-574c-4049-bda9-609afff551a5",
+          "name": "Rationale",
+          "score": 100
+        },
+        {
+          "id": "6e97a553-0f2b-4771-be30-3d6a564b202c",
+          "name": "rationale.",
+          "score": 97
+        },
+        {
+          "id": "286c6a52-7509-419a-aeb0-67822468f48b",
+          "name": "Rationale",
+          "score": 94
+        }
+      ]
+    },
+    {
+      "artist_id": "0498150f-a475-44ed-a585-acc24b313a5e",
+      "name": "Jackson Culp",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "049ad897-825c-4c40-ac2a-d542478abb59",
+      "name": "Mariachi Champaña Nevin",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "049c09f9-126d-4cc8-a61d-b0fe53a22a37",
+      "name": "Lucid Street",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "3Ntccx1OgQZ98ZRDVXxdMv",
+      "matched_spotify_name": "Lucid Street",
+      "matched_popularity": null,
+      "matched_mbid": "cc59c050-2432-4460-baf8-d2fe34f11e15",
+      "top_candidates": [
+        {
+          "id": "cc59c050-2432-4460-baf8-d2fe34f11e15",
+          "name": "Lucid Street",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "049cc9f3-036f-4cb6-9784-82b706f5082d",
+      "name": "Green Fake",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "a6d09bbb-6682-413d-a211-16a67f141c1d",
+          "name": "Green Fake",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "04a49d62-69ef-4fa9-8ab8-5edf0c21f028",
+      "name": "The Hasbens",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "04a5eff3-d741-4d3b-87df-c397a38d0b53",
+      "name": "Giorgos Kakosaios",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "04a8aefc-ec33-4a4c-b0c2-ddeb5d57af5a",
+      "name": "Bernardino Femminielli",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "dec627be-b413-468c-8021-5fc74c66e845",
+          "name": "Bernardino Femminielli",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "04aae469-7acc-48af-9f99-cf3bbd484e29",
+      "name": "Celtic Angels Ireland",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "04af3d1b-c783-4fbe-b061-5dfce9e99642",
+      "name": "Deus Ex Machina",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "cfa0a414-623f-490c-ba67-a041d9596734",
+          "name": "Deus ex machina",
+          "score": 100
+        },
+        {
+          "id": "b0d683b8-1105-4adf-9db5-23fbd2a1fef6",
+          "name": "Deus Ex Machina",
+          "score": 98
+        },
+        {
+          "id": "e00ef762-997c-4daa-bebe-234975965061",
+          "name": "Deus ex Machina",
+          "score": 95
+        }
+      ]
+    },
+    {
+      "artist_id": "04b02a23-1a5e-48a0-8be0-153a8c34fc25",
+      "name": "LPMC",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "6c87b70b-656c-441c-933c-c6cc2ee111af",
+          "name": "LPMC",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "04b0a62e-3533-4004-8bba-11192b9f8049",
+      "name": "Haiku Salut",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "79Pn5ZJIMo3zUwyooez5xo",
+      "matched_spotify_name": "Haiku Salut",
+      "matched_popularity": null,
+      "matched_mbid": "c874cf9c-e925-4a76-956c-824a1110526b",
+      "top_candidates": [
+        {
+          "id": "c874cf9c-e925-4a76-956c-824a1110526b",
+          "name": "Haiku Salut",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "04b73779-0fcd-4c61-b873-2dfcbfa2645f",
+      "name": "J.D. Webb",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "f5ca0b95-4d51-4ca7-b24c-cff119d90a2d",
+          "name": "J.D. Webb",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "04bf082f-8f5e-47a2-bbb0-554cee8f25f0",
+      "name": "Big George Brock",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "ca9739ce-d625-4296-a1c9-251fd466b5b5",
+          "name": "Big George Brock",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "04c342d8-5e04-45b6-ae4c-e655d1d83cd6",
+      "name": "Jolie",
+      "tier": "tier_c_no_exact_match",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "66932740-f510-4bc6-b4d0-160bb1f4c723",
+          "name": "Jolie Holland",
+          "score": 100
+        },
+        {
+          "id": "a8d6485d-8b22-4c32-a0a8-6d47d9bc9ab4",
+          "name": "Jolie",
+          "score": 94
+        },
+        {
+          "id": "6247aa90-8b69-4b64-87c1-ae3d884b799c",
+          "name": "Lolita Jolie",
+          "score": 92
+        }
+      ]
+    },
+    {
+      "artist_id": "04c49d3b-ff99-453e-b669-ab61c902b69d",
+      "name": "Tara Rez",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "b1497d06-7343-4244-b724-6e04de8a00fb",
+          "name": "Tara Rez",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "04c53853-6cbd-4d27-b9c2-70397e8f4213",
+      "name": "Bang Bangz",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "1b15bc10-a079-44ac-8fca-5574fbff135b",
+          "name": "Bang Bangz",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "04c81a05-ae68-4891-b04f-4527a205d03a",
+      "name": "Claudia Leitte",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "2OjoIDVPQKT9B7loZbPEfp",
+      "matched_spotify_name": "Claudia Leitte",
+      "matched_popularity": null,
+      "matched_mbid": "ff222983-7204-4b53-be2b-0971333ad53a",
+      "top_candidates": [
+        {
+          "id": "ff222983-7204-4b53-be2b-0971333ad53a",
+          "name": "Claudia Leitte",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "04cb2f5b-c5e4-465e-a5df-2f206d0ca023",
+      "name": "Nestor Torres",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "25z14Qw0e8uN0dIaWVe2Mk",
+      "matched_spotify_name": "Néstor Torres",
+      "matched_popularity": null,
+      "matched_mbid": "cdf09cd2-59e0-4953-839f-bea3bbb07b1b",
+      "top_candidates": [
+        {
+          "id": "cdf09cd2-59e0-4953-839f-bea3bbb07b1b",
+          "name": "Néstor Torres",
+          "score": 100
+        },
+        {
+          "id": "2d0cd653-0934-41fd-9b9a-beb73d4113cc",
+          "name": "Nestor Torres Diaz",
+          "score": 82
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "04cd22bf-bc9f-4bd9-accf-3e4542cd7932",
+      "name": "Ian Beattie",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "04cd9731-9b4b-4bc1-830d-70366cea6345",
+      "name": "Kokoprisci",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "5b2345b3-d70b-4385-97ec-6a27e3d8fe1e",
+          "name": "Kokoprisci",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "04d6d693-82e5-466e-a115-3e8cfabc54ea",
+      "name": "EKINOKX",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "04e3c91f-420f-4f54-b6f5-33e896c2e598",
+      "name": "Lucia Effe",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "04e44667-e265-41df-904d-e425833d6404",
+      "name": "XK Scenario",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "1OWiBvmwwqBmy0X3qRY8eS",
+      "matched_spotify_name": "XK Scenario",
+      "matched_popularity": null,
+      "matched_mbid": "dcbbd92d-dadd-4a47-8dff-583ed4deab5c",
+      "top_candidates": [
+        {
+          "id": "dcbbd92d-dadd-4a47-8dff-583ed4deab5c",
+          "name": "XK Scenario",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "04e7b29a-0315-4fc0-8cf3-3bc7fc12e6d3",
+      "name": "Jane Irving",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "9b32435f-bdfa-425f-8eb0-c199e5edee05",
+          "name": "Jane Irving",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "04e9dc0d-14a3-494f-aa01-6b082ee521af",
+      "name": "Kerry Butler",
+      "tier": "tier_b_multiple_spotify_urls",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "318c4a49-683e-4daf-a48e-d33645be2df7",
+          "name": "Kerry Butler",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "04e9edf2-4585-44de-b258-4733db466ec2",
+      "name": "Altrego",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "2DRLOTzxRNsCm9k3n73x7p",
+      "matched_spotify_name": "Altrego",
+      "matched_popularity": null,
+      "matched_mbid": "36c7fb0c-d407-4643-a3bf-0d19583302ea",
+      "top_candidates": [
+        {
+          "id": "36c7fb0c-d407-4643-a3bf-0d19583302ea",
+          "name": "Altrego",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "04eafe10-c3ab-4775-91be-34898c8b5ab2",
+      "name": "Wasted Youth Club",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "6fPbsRQTwFE5HTMNwZqyhw",
+      "matched_spotify_name": "Wasted Youth Club",
+      "matched_popularity": null,
+      "matched_mbid": "9d95102a-d52d-4e41-9e42-42b115eb271b",
+      "top_candidates": [
+        {
+          "id": "9d95102a-d52d-4e41-9e42-42b115eb271b",
+          "name": "Wasted Youth Club",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "04ed615b-18a8-480b-8d73-039c0f2ddbd5",
+      "name": "Drachmann",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "db570c8d-5406-4134-9079-ecb8bec449f5",
+          "name": "Drachmann",
+          "score": 100
+        },
+        {
+          "id": "6d116f7f-797c-447e-868b-5fefc491510f",
+          "name": "Simon Drachmann",
+          "score": 90
+        },
+        {
+          "id": "70990617-e5b8-4929-a6e7-2de7a7f3f1dd",
+          "name": "Holger Drachmann",
+          "score": 90
+        }
+      ]
+    },
+    {
+      "artist_id": "04eed3b9-8aed-4b9c-8066-97495aadd6cf",
+      "name": "The Weekenders",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "96fa0175-154c-400d-98a7-bb5760eb6655",
+          "name": "The Weekenders",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "04ef8665-4de6-4a74-91cd-1fb78ef9e9e4",
+      "name": "Whiskey and Stitches",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "04f49968-eee3-45b0-af85-e006807cd0be",
+      "name": "Mainline",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "c6825e4f-097b-4c2c-be65-2f0340189498",
+          "name": "Mainline",
+          "score": 100
+        },
+        {
+          "id": "df7b3532-1429-4370-9f50-c8308029d1a6",
+          "name": "Mainline",
+          "score": 99
+        },
+        {
+          "id": "981cb863-a8f4-4cc7-85a6-a6b35d09b2c8",
+          "name": "Mainline",
+          "score": 99
+        }
+      ]
+    },
+    {
+      "artist_id": "04f5cebd-2d51-4e5c-8527-8dc75cce6515",
+      "name": "Angelo Trabace",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "4534ddde-e6d2-4541-b592-43f37301358d",
+          "name": "Angelo Trabace",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "04faacbc-380d-4565-8ded-918a732f8731",
+      "name": "Beogradski Sindikat",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "3142e757-b0a0-41ce-9822-84ab0ede241d",
+          "name": "Beogradski Sindikat",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "04fc120e-958c-4197-a28e-b26aa8ff2165",
+      "name": "Duende Indalo",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "0MhRHIgWxrjZUdbmt4Alak",
+      "matched_spotify_name": "Duende Indalo",
+      "matched_popularity": null,
+      "matched_mbid": "315cc702-d681-4300-a5fc-f9cc0c19bb8a",
+      "top_candidates": [
+        {
+          "id": "315cc702-d681-4300-a5fc-f9cc0c19bb8a",
+          "name": "Duende Indalo",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "04fc49f2-8b52-41b5-848b-6ea8a22b0d78",
+      "name": "Solfrid Molland",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "05011bc0-8c49-4c85-9b8d-db2540437086",
+      "name": "Mina Tindle",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "1myZw5gJTFWZUrqv4Qdq2E",
+      "matched_spotify_name": "Mina Tindle",
+      "matched_popularity": null,
+      "matched_mbid": "7d87d6ba-2bec-4515-90b7-7536654f4c79",
+      "top_candidates": [
+        {
+          "id": "7d87d6ba-2bec-4515-90b7-7536654f4c79",
+          "name": "Mina Tindle",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "05019e78-dd2f-4db3-9d92-ec44c4887ab5",
+      "name": "Orville Kline",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "92096a49-ed8b-4eca-9c10-ae6277311f8d",
+          "name": "Orville Kline",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "0503f0aa-3a9e-4c86-8886-dfe8ad3de68f",
+      "name": "Carter Rubin",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "5jv5QGHCh2jdM0dOQP8JXm",
+      "matched_spotify_name": "Carter Rubin",
+      "matched_popularity": null,
+      "matched_mbid": "29a5e851-3519-42e7-89ac-a97bbaf268a5",
+      "top_candidates": [
+        {
+          "id": "29a5e851-3519-42e7-89ac-a97bbaf268a5",
+          "name": "Carter Rubin",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "0504a0c4-bdad-43b0-936e-11906fd4aab9",
+      "name": "Go Go Gadjet",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "b1dfb3d3-f975-4b8f-affc-499cf4289fe8",
+          "name": "Go Go Gadjet",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "0506f05d-d840-4d3d-bdbe-d9671544a0b3",
+      "name": "Deb Callahan",
+      "tier": "error",
+      "error": "fetch failed"
+    },
+    {
+      "artist_id": "0508f2a7-0500-45d3-850c-1aa27688c06b",
+      "name": "Oonagh Haines",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "372a1526-f06b-4320-b207-9c7ae898fab2",
+          "name": "Oonagh Haines",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "0509926a-3aff-4f08-b4fd-d15c35890c4e",
+      "name": "Blessing Jolie",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "01641e4e-edab-446a-9ac3-9d5ff604248a",
+          "name": "Blessing Jolie",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "050cd83b-6810-4ece-8d3f-35ef60360eaf",
+      "name": "Boston Brass",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "47alPJ8zTYyOto3Kkrte8N",
+      "matched_spotify_name": "Boston Brass",
+      "matched_popularity": null,
+      "matched_mbid": "7720cbb7-a07d-418a-b339-1dd05388c768",
+      "top_candidates": [
+        {
+          "id": "7720cbb7-a07d-418a-b339-1dd05388c768",
+          "name": "Boston Brass",
+          "score": 100
+        },
+        {
+          "id": "415f5575-48c1-43cb-abe0-e5156ba12c43",
+          "name": "Boston Brass Band",
+          "score": 93
+        },
+        {
+          "id": "bd4265ae-5f28-4075-a362-e5a83c1481c2",
+          "name": "The Boston Brass Ensemble",
+          "score": 92
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "050e7480-fca1-4787-89b5-90448d3fc05c",
+      "name": "Miscreance",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "2v4mzDLx1JSnxzq8CsYDzD",
+      "matched_spotify_name": "Miscreance",
+      "matched_popularity": null,
+      "matched_mbid": "8205db79-3462-4dca-a9ad-f1abbfaf547d",
+      "top_candidates": [
+        {
+          "id": "8205db79-3462-4dca-a9ad-f1abbfaf547d",
+          "name": "Miscreance",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "0510a70f-8491-47be-95ff-313ecaabc5a9",
+      "name": "Anders Widmark",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "4ZgY2pumPsq9z3kNxGTDef",
+      "matched_spotify_name": "Anders Widmark",
+      "matched_popularity": null,
+      "matched_mbid": "027117bf-7d8f-4dd2-8013-0aa17dbb128a",
+      "top_candidates": [
+        {
+          "id": "027117bf-7d8f-4dd2-8013-0aa17dbb128a",
+          "name": "Anders Widmark",
+          "score": 100
+        },
+        {
+          "id": "6b019056-efe9-4089-b7ef-5ce8ce403c7a",
+          "name": "Anders Widmark Trio",
+          "score": 87
+        },
+        {
+          "id": "1271a0d1-e4f8-49e2-9531-47407e1ce51d",
+          "name": "Anders Widmark & The Soul Quartet",
+          "score": 71
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "05113a6f-f070-49cb-9c8b-2161af7c4106",
+      "name": "LA Women",
+      "tier": "tier_c_no_exact_match",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "56f1fb96-e3fb-492b-b951-c0d93d7ad087",
+          "name": "L.A WOMEN",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "05127fed-fc17-4a4c-96e1-6dd75448a94a",
+      "name": "Summer Camargo",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "7ceccba2-0f2c-42ee-af58-7deff3a2d6a8",
+          "name": "Summer Camargo",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "05148d30-fa4d-451b-ba44-76dfb9d4a9ed",
+      "name": "MEGA-SCOPES",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "05166d24-20d3-4591-b706-0a9501c6ed74",
+      "name": "SadBoyProlific",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "0inkJpjAKDnQOv2VHBCU0Z",
+      "matched_spotify_name": "SadBoyProlific",
+      "matched_popularity": null,
+      "matched_mbid": "54165e4a-630f-4180-b6b8-b3964d45b240",
+      "top_candidates": [
+        {
+          "id": "54165e4a-630f-4180-b6b8-b3964d45b240",
+          "name": "SadBoyProlific",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "051b983f-88d7-4f4a-b9f9-50cd3ad6712b",
+      "name": "El Sótano de Manuela",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "2Tp0i0KdTbHRMKxMtK8n7O",
+      "matched_spotify_name": "El Sótano de Manuela",
+      "matched_popularity": null,
+      "matched_mbid": "fd84cd53-c73a-4959-b159-fe71406bca8c",
+      "top_candidates": [
+        {
+          "id": "fd84cd53-c73a-4959-b159-fe71406bca8c",
+          "name": "El Sótano de Manuela",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "05269a7d-1ed0-491e-b44e-ea3497be69b1",
+      "name": "Oscar Nñ",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "918765c7-9564-4893-b6cc-7ff72e5784c1",
+          "name": "Oscar Nñ",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "05294c7f-ec7f-4331-a23c-12e549291f45",
+      "name": "DoubleTake",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "4e406826-9702-49ec-a2ff-4aee560fdc2c",
+          "name": "DoubleTake",
+          "score": 100
+        },
+        {
+          "id": "af30cae7-d758-43a0-8635-144501a6b6ca",
+          "name": "Doubletake",
+          "score": 91
+        },
+        {
+          "id": "5dee60d3-36f8-4101-915c-e4d934c69f37",
+          "name": "Doubletake",
+          "score": 91
+        }
+      ]
+    },
+    {
+      "artist_id": "05299a63-abe0-4b2e-8424-9f8e0033b507",
+      "name": "Patriarkh",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "bf67d7e9-b4a4-46dc-b484-6f58f886e8f9",
+          "name": "Patriarkh",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "052c3e39-df5a-4e41-94ab-ad32a48d94e8",
+      "name": "Stacey Blanton Band",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "052e2c32-84f1-465e-ada6-88094d597aaa",
+      "name": "Lucky Me",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "a23bb13a-3843-4178-817b-f053595e6b9c",
+          "name": "Lucky Me",
+          "score": 100
+        },
+        {
+          "id": "d753fd67-ac14-4549-9069-206af4d12781",
+          "name": "Lucky Me",
+          "score": 97
+        }
+      ]
+    },
+    {
+      "artist_id": "0532df7f-250a-4a5c-a5bf-1fd64544f012",
+      "name": "Mele",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "366a6b5c-def5-4ba7-bc3f-5745af547b49",
+          "name": "Melé",
+          "score": 100
+        },
+        {
+          "id": "49449ab7-7dbc-40b1-85c6-1fbc754164bf",
+          "name": "MELE",
+          "score": 97
+        },
+        {
+          "id": "8e3f0338-dd55-46ad-9fd0-65163114f030",
+          "name": "mele",
+          "score": 95
+        }
+      ]
+    },
+    {
+      "artist_id": "0533d305-e50a-4847-a5a9-f449f9ba53b6",
+      "name": "Daft Disko",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0534e44e-ceb9-401c-b858-520ce15ec7de",
+      "name": "CITRIC",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "552208d4-90c3-4621-8e75-976e138be13a",
+          "name": "Citric",
+          "score": 100
+        },
+        {
+          "id": "34b47153-fa04-47cd-a811-5772f3917b15",
+          "name": "Citric",
+          "score": 99
+        },
+        {
+          "id": "1cb4bc71-0b14-4a19-a811-443fead90bd5",
+          "name": "Citric",
+          "score": 99
+        }
+      ]
+    },
+    {
+      "artist_id": "053602eb-2ea3-4c91-b61c-5d404b4bc544",
+      "name": "Sun V Set",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "423f31b0-9ccb-4d11-af02-a158c3e25199",
+          "name": "Sun V Set",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "053a6227-b40a-4dbe-b3d8-c8c793efc48c",
+      "name": "KENMUJO",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "7IE8VQgx2IxRnmdo0CIJCU",
+      "matched_spotify_name": "KENMUJO",
+      "matched_popularity": null,
+      "matched_mbid": "67f53ffc-7e2b-4d2c-b1c1-4ace4366c461",
+      "top_candidates": [
+        {
+          "id": "67f53ffc-7e2b-4d2c-b1c1-4ace4366c461",
+          "name": "KENMUJO",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "053b7b4a-36bb-4a12-b3db-d791f1941144",
+      "name": "Scepter of Eligos",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "a2f70bd8-d42b-46b4-a295-b299c1151887",
+          "name": "Scepter of Eligos",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "053bb462-ba5b-4eef-9793-954fdff6ce8b",
+      "name": "DJ Toons",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "05425b99-4c56-4dd7-9049-faf240c257ba",
+      "name": "Child of Destiny",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "277f1c3b-abc5-451a-b459-fdd960176aa7",
+          "name": "Child of Destiny",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "05458b43-0b50-4137-9264-29a293541302",
+      "name": "M Field",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "e19244a2-9c12-4c40-8c8d-a57cd996f5fd",
+          "name": "M Field",
+          "score": 100
+        },
+        {
+          "id": "9cb90187-4724-4603-81c3-a15b0883b9ae",
+          "name": "M-Field",
+          "score": 97
+        }
+      ]
+    },
+    {
+      "artist_id": "0548045f-13e9-4e36-b30f-b2b2abfbc1e4",
+      "name": "dodo q",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "7JbowsTFL1dSlxZdcHfBU1",
+      "matched_spotify_name": "dodo q",
+      "matched_popularity": null,
+      "matched_mbid": "f842a706-032b-4160-b4da-b2ef8ccf3d22",
+      "top_candidates": [
+        {
+          "id": "f842a706-032b-4160-b4da-b2ef8ccf3d22",
+          "name": "dodo q",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "0548509b-4feb-4d1d-bb00-9a5fb3ae8e37",
+      "name": "Fanny J",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "4UDmRorEV3n7LrvphaEKkw",
+      "matched_spotify_name": "Fanny J",
+      "matched_popularity": null,
+      "matched_mbid": "bb617b9e-219a-4304-a3e7-32b367acee07",
+      "top_candidates": [
+        {
+          "id": "bb617b9e-219a-4304-a3e7-32b367acee07",
+          "name": "Fanny J",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "054fd71c-7a98-4021-8fb5-b25eac6efb46",
+      "name": "Nitoryu",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "3bY6CqSDQb5yDetbyRPDpc",
+      "matched_spotify_name": "Nitoryu",
+      "matched_popularity": null,
+      "matched_mbid": "3e616cad-e2a6-4338-b081-c8c752bcd46c",
+      "top_candidates": [
+        {
+          "id": "3e616cad-e2a6-4338-b081-c8c752bcd46c",
+          "name": "Nitoryu",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "05524b67-12eb-4c49-b6ed-9eb13b692197",
+      "name": "Jon Gill",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0554eecb-2a3b-4cf2-ab1a-37b9b4ed9e63",
+      "name": "The Unauthorized Rolling Stones",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0561dcf3-13d8-4357-b693-b6967c62dd93",
+      "name": "Tallulah Argue",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "e668e5c6-a2b2-44a1-89f5-495fb6a6d544",
+          "name": "Tallulah Argue",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "05629185-d497-4696-aa4f-efb7fe198351",
+      "name": "noble nova",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0567af28-72e8-439f-8b0e-c8b3a372a157",
+      "name": "The Band Who Fell to Earth",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "08e865bd-a28f-40d8-a3dc-fb4335e610c7",
+          "name": "The Band Who Fell To Earth",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "056a3898-0a01-469e-813b-f54ba3344a57",
+      "name": "Mutilated Circuitry",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "93b3e4b7-3dc0-4962-9e95-efd19e98b67d",
+          "name": "Mutilated Circuitry",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "056d8126-f73d-40cf-80b6-66c491d55e4a",
+      "name": "Atheena",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "1dfbe196-e742-492a-ae5a-a8c878bc001d",
+          "name": "Atheena",
+          "score": 100
+        },
+        {
+          "id": "9fb156ec-1831-4e14-bfe0-08e3b011fb6d",
+          "name": "Atheena",
+          "score": 99
+        },
+        {
+          "id": "5c680c97-fe78-4780-92d2-9beff4734deb",
+          "name": "Atheena",
+          "score": 99
+        }
+      ]
+    },
+    {
+      "artist_id": "05707369-310e-4d87-89a6-10bc52919e73",
+      "name": "Helen Welch",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "a6255041-48c7-4d80-87ce-1ef1a302a1b4",
+          "name": "Helen Welch",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "057074e6-e995-439a-88b8-12078b872f7c",
+      "name": "skuth",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "4vdOkcx43Ugl9key4kRFDw",
+      "matched_spotify_name": "Skuth",
+      "matched_popularity": null,
+      "matched_mbid": "c4d85875-9f4f-4ff6-8822-5dd52dd93a67",
+      "top_candidates": [
+        {
+          "id": "c4d85875-9f4f-4ff6-8822-5dd52dd93a67",
+          "name": "Skuth",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "0571950a-1bc6-4223-9580-2bfbff3cda5e",
+      "name": "The CRUE Tribute Houston",
+      "tier": "skipped_tribute_pattern"
+    },
+    {
+      "artist_id": "05756b40-a59c-4a7b-ba93-eb755916ce33",
+      "name": "Nite Music",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "3f55b046-889f-4218-b704-3a0e566300e1",
+          "name": "Nite Music",
+          "score": 100
+        },
+        {
+          "id": "a89ded0a-c740-4b0a-b7e9-586e0f272025",
+          "name": "Late Nite Music Band",
+          "score": 86
+        }
+      ]
+    },
+    {
+      "artist_id": "0578fd92-4326-41af-8965-67c793af5323",
+      "name": "Jah Prayzah",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "13JLy7UFJgqRypeQGbucP3",
+      "matched_spotify_name": "Jah Prayzah",
+      "matched_popularity": null,
+      "matched_mbid": "df4b14d3-7c30-40b7-820b-f98e066e803f",
+      "top_candidates": [
+        {
+          "id": "df4b14d3-7c30-40b7-820b-f98e066e803f",
+          "name": "Jah Prayzah",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "057921d1-d651-4cac-b0a9-0e80bf24e928",
+      "name": "Roko Banana",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "bf3d2dbe-769c-419a-a501-84c9c7c6c827",
+          "name": "Roko Banana",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "05798df0-d97a-4940-9bd2-85e39b50dc02",
+      "name": "Kee_ko",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "057e1e66-f456-40a3-b4c3-bd2a5e718ba1",
+      "name": "DJ J-ME LEE",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "057f8182-12ea-45ea-9153-3f151c0a57b6",
+      "name": "Samara Jade",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "4vu9FavLWNrehgAwzUeIL2",
+      "matched_spotify_name": "Samara Jade",
+      "matched_popularity": null,
+      "matched_mbid": "5c5af947-89ed-45fe-bb42-8536847403c0",
+      "top_candidates": [
+        {
+          "id": "5c5af947-89ed-45fe-bb42-8536847403c0",
+          "name": "Samara Jade",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "058d23c6-7eed-4651-bf28-9750ba536c3a",
+      "name": "Spratleys",
+      "tier": "tier_c_no_exact_match",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "f253e271-f448-4740-9ae8-f48a8f8b1616",
+          "name": "Tim Smith’s Spratleys Rats",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "0597e3d9-0d8a-49e9-bb6e-8210532e7b7a",
+      "name": "The Anton Collection",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "059d13b2-dd24-4cb5-9fcf-79c152645386",
+      "name": "Fox Gunn",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "e2024106-0a27-4a6e-a468-88f61cad0b97",
+          "name": "Fox Gunn",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "05a40896-c771-4b33-982c-42cf54ac500c",
+      "name": "NOIR BENNY",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "3wVFNC3BeDSlSzA1xooDFK",
+      "matched_spotify_name": "NOIR BENNY",
+      "matched_popularity": null,
+      "matched_mbid": "856473b6-b947-41f2-ac3f-a7ae61085fc6",
+      "top_candidates": [
+        {
+          "id": "856473b6-b947-41f2-ac3f-a7ae61085fc6",
+          "name": "NOIR BENNY",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "05a5f107-26b6-477d-a587-42e507b7df64",
+      "name": "Sevalynn",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "6CjHJUDoAOIm2aadE4AAHR",
+      "matched_spotify_name": "Sevalynn",
+      "matched_popularity": null,
+      "matched_mbid": "94c30666-7260-4d4c-84f1-7f017b32dbef",
+      "top_candidates": [
+        {
+          "id": "94c30666-7260-4d4c-84f1-7f017b32dbef",
+          "name": "Sevalynn",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "05a5fcd7-3fee-4716-a7c8-adbb286457e2",
+      "name": "Chris Koza",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "6qEEJACVqXMjTg2tIDDqtI",
+      "matched_spotify_name": "Chris Koza",
+      "matched_popularity": null,
+      "matched_mbid": "8f38134e-7a62-41e1-bd78-046455b99688",
+      "top_candidates": [
+        {
+          "id": "8f38134e-7a62-41e1-bd78-046455b99688",
+          "name": "Chris Koza",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "05abc265-6719-4f97-8f6c-675edca8c74a",
+      "name": "Love Bug Junkie",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "05af1d67-0041-491e-9cc4-b3b46f816172",
+      "name": "Peter Holsapple",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "39df5c2a-5ad1-45d7-bc89-4fada16c9d5f",
+          "name": "Peter Holsapple",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "05b29b95-b92c-4a88-bd47-aaa35290f84b",
+      "name": "Fay Hallam",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "2c5a5156-9e57-42e8-bd66-1e0c32e22ca8",
+          "name": "Fay Hallam",
+          "score": 100
+        },
+        {
+          "id": "8e9088e2-34a1-47ad-8e09-61aa677cdf3d",
+          "name": "Fay Hallam Trinity",
+          "score": 88
+        }
+      ]
+    },
+    {
+      "artist_id": "05b46758-41bd-4838-9b6d-a3b5a24d1941",
+      "name": "Soul Kitchen",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "14ba47fd-ca5b-4b38-902a-10e2753c0fda",
+          "name": "Soul Kitchen",
+          "score": 100
+        },
+        {
+          "id": "ca41cb5f-7bbb-4571-bbb0-4dc89cac3bf0",
+          "name": "Soul Kitchen",
+          "score": 99
+        },
+        {
+          "id": "75d4af95-2918-405e-8808-d45b912b5504",
+          "name": "Soul Kitchen",
+          "score": 98
+        }
+      ]
+    },
+    {
+      "artist_id": "05b47804-791c-430f-9ced-75508f5629e3",
+      "name": "Jesse, The Ocelot",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "05b6f6f1-8db9-46ea-a384-2376eb4d77a9",
+      "name": "Mr Breathless",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "0mVqMVcS4fE4Rc2zJ6vrBo",
+      "matched_spotify_name": "Mr. Breathless",
+      "matched_popularity": null,
+      "matched_mbid": "9e3ef0fd-b0ba-47e0-b5a7-4b7e1143f4dd",
+      "top_candidates": [
+        {
+          "id": "9e3ef0fd-b0ba-47e0-b5a7-4b7e1143f4dd",
+          "name": "Mr. Breathless",
+          "score": 100
+        },
+        {
+          "id": "34fb41e5-8d04-4c4f-a629-d7f958c01441",
+          "name": "Mr. Breathless Rock'n Roll Big Band",
+          "score": 70
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "05bbbdbf-834c-40e5-924b-a67f586112de",
+      "name": "Shilla",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "0260451f-850b-49b4-ab61-5656ec9eeabf",
+          "name": "Shilla",
+          "score": 100
+        },
+        {
+          "id": "842a2751-efd4-4a9a-a880-85493eaf5ace",
+          "name": "Shilla Strelka",
+          "score": 90
+        },
+        {
+          "id": "58636e2e-6ae3-4f27-81f5-7743a057fcff",
+          "name": "Phantom Shilla",
+          "score": 90
+        }
+      ]
+    },
+    {
+      "artist_id": "05bd70b9-359d-486a-9064-1b81fa65d0b3",
+      "name": "her favorite band",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "3ctoZrsuHZ3Xl66iqykWfB",
+      "matched_spotify_name": "her favorite band",
+      "matched_popularity": null,
+      "matched_mbid": "4abe342a-edd2-4d2c-bebf-261e38c97751",
+      "top_candidates": [
+        {
+          "id": "4abe342a-edd2-4d2c-bebf-261e38c97751",
+          "name": "her favorite band",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "05c0db34-1973-4a3b-aeed-6318e8e500e7",
+      "name": "Blessed Child",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "f8885577-ba34-44d8-bc10-8ae0c33440d3",
+          "name": "Blessed Child",
+          "score": 100
+        },
+        {
+          "id": "af4a6d53-f92e-4341-b4fd-d7ea83ada824",
+          "name": "Blessed Child",
+          "score": 99
+        },
+        {
+          "id": "5b7ebb65-026d-4d1b-8f11-387c02d38530",
+          "name": "Blessed Child Opera",
+          "score": 91
+        }
+      ]
+    },
+    {
+      "artist_id": "05c37998-5df2-4621-81e4-a0f1b187c9ad",
+      "name": "Mark Sanders",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "1Yu3dT5veAXhUlM4WFuo4H",
+      "matched_spotify_name": "Mark Sanders",
+      "matched_popularity": null,
+      "matched_mbid": "a2d325a5-d947-44f1-9b7a-6d5681d25826",
+      "top_candidates": [
+        {
+          "id": "a2d325a5-d947-44f1-9b7a-6d5681d25826",
+          "name": "Mark Sanders",
+          "score": 100
+        },
+        {
+          "id": "ac154a6a-c99e-4aa2-8609-e573ce2e874a",
+          "name": "Mark Sanders",
+          "score": 90
+        },
+        {
+          "id": "3d05196b-f2dc-47f4-afb7-d6e259881723",
+          "name": "Mark Sanders",
+          "score": 90
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "05c4733d-7807-4584-baf8-83fd1015d467",
+      "name": "Hellings",
+      "tier": "tier_c_no_exact_match",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "4bf0a2f1-6939-4753-b09e-5db70a2786d5",
+          "name": "Kaat Hellings",
+          "score": 100
+        },
+        {
+          "id": "f8c514ed-5255-4bbc-a60e-d37e52ff2c61",
+          "name": "Geert Hellings",
+          "score": 98
+        },
+        {
+          "id": "8ed9bc67-55af-478d-8ec1-8ab432eb153b",
+          "name": "James Hellings",
+          "score": 98
+        }
+      ]
+    },
+    {
+      "artist_id": "05c4d73d-cecc-4624-814c-67cc151705a7",
+      "name": "Van Halen Nation",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "91a75cd2-b10f-4837-b43b-64e6aa677d5f",
+          "name": "Van Halen Nation",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "05c5d2db-9254-4410-8d8d-b322d267da1f",
+      "name": "Rhythm Nation",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "05cb0336-1c36-45c8-91cd-7a05557a72a5",
+      "name": "Color the Void",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "05cc43a7-4100-4d35-ad42-f5c8b1bca368",
+      "name": "The Parking Lot Lovers",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "05d459db-23ce-4f2f-b5bd-cbc600926f12",
+      "name": "Stephen EvEns",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "174d1c95-d667-446d-855c-7893b56b2df9",
+          "name": "Stephen EvEns",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "05d7d8a6-b617-41ec-8d27-8b453e00e644",
+      "name": "The Bottoms",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "e786dc39-4688-40bf-9a5a-25457cb90376",
+          "name": "The Bottoms",
+          "score": 100
+        },
+        {
+          "id": "6c735da8-b9c9-4cf7-b678-11aadb2cc390",
+          "name": "The Bottoms Up Blues Gang",
+          "score": 83
+        }
+      ]
+    },
+    {
+      "artist_id": "05da3aa5-01f1-49cb-af81-7e757a648ca1",
+      "name": "Graphic Nature",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "0QUcDHMfwBsMAufKXbzhkH",
+      "matched_spotify_name": "Graphic Nature",
+      "matched_popularity": null,
+      "matched_mbid": "9cee50f3-bf80-41f0-9d7d-bace4a224f37",
+      "top_candidates": [
+        {
+          "id": "9cee50f3-bf80-41f0-9d7d-bace4a224f37",
+          "name": "Graphic Nature",
+          "score": 100
+        },
+        {
+          "id": "0a1a0540-9fef-4d72-b68e-c20f32164b95",
+          "name": "Graphic Nature Audio",
+          "score": 86
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "05e49718-211e-45b2-be84-476a15d247c4",
+      "name": "Rainer Tempel",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "05e6ebbd-89a5-406e-9ff8-e0a739579107",
+      "name": "The Man From Delmonte",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "6c071406-3add-4ff4-b156-ae7501c243bf",
+          "name": "The Man From Delmonte",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "05e75672-b3c2-4b31-a060-27ac3eecf040",
+      "name": "Grumble",
+      "tier": "tier_c_no_exact_match",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "323512fd-d83f-4995-a7f6-e34d7708bec4",
+          "name": "DJ Grumble",
+          "score": 100
+        },
+        {
+          "id": "1d27ba83-12b1-4e68-bd86-c386b6f722c3",
+          "name": "Grumble",
+          "score": 92
+        },
+        {
+          "id": "6d796286-989e-439c-960e-2d932490cd3a",
+          "name": "Grumble",
+          "score": 92
+        }
+      ]
+    },
+    {
+      "artist_id": "05e92ff4-bffe-4114-9473-6abd3e6c3429",
+      "name": "Kye Alfred Hillig",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "cd202d01-6e15-481e-8310-884cd1eb90aa",
+          "name": "Kye Alfred Hillig",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "05e95b79-93d7-495a-a4a0-69a98358f657",
+      "name": "Joe Block",
+      "tier": "tier_c_no_exact_match",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "e3937b12-d0ae-4d56-a62f-2b32e71c83ad",
+          "name": "DJ Joe Block",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "05eb0350-dc31-417b-bddb-5eb4f205d7db",
+      "name": "Kenn Kweder",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "0e914b2a-23c2-47f6-a798-6a1e45c7f8ab",
+          "name": "Kenn Kweder",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "05ebe2de-04de-401d-8b22-751f8424cda5",
+      "name": "Adam Seuba",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "7hLLarNo36ZfaThr01L6XV",
+      "matched_spotify_name": "Adam Seuba",
+      "matched_popularity": null,
+      "matched_mbid": "f028ef99-b920-4139-a463-05ea27583828",
+      "top_candidates": [
+        {
+          "id": "f028ef99-b920-4139-a463-05ea27583828",
+          "name": "Adam Seuba",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "05ef059f-6b09-4128-a529-8a3b53cda997",
+      "name": "DJ RM",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "abb9bb2b-a430-434d-8ab9-a013b164761f",
+          "name": "DJ RM",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "05f5254e-ad9a-492f-a599-0940bdf70eaf",
+      "name": "Space Antelope",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "05fb7746-f1fb-45f5-8c56-0341c180346c",
+      "name": "Jason Matu",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "05fd7235-e72c-414d-896c-81c44f1b8ecb",
+      "name": "Serkan Çağrı",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "2hON1GKfPWBK5CBoLzlsGQ",
+      "matched_spotify_name": "Serkan Çağrı",
+      "matched_popularity": null,
+      "matched_mbid": "7c32c066-7d42-4b38-9dbc-e62928629df7",
+      "top_candidates": [
+        {
+          "id": "7c32c066-7d42-4b38-9dbc-e62928629df7",
+          "name": "Serkan Çağrı",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "05fda224-6a77-440d-ba51-b52f09377435",
+      "name": "Leatherhead",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "26eaf8a5-cd03-4e5c-8bdf-a679404a0a6d",
+          "name": "Leatherhead",
+          "score": 100
+        },
+        {
+          "id": "979909c3-05ed-424b-9b83-f1d5d4f672b8",
+          "name": "Leatherhead",
+          "score": 97
+        }
+      ]
+    },
+    {
+      "artist_id": "0602cd48-8e98-4a0f-8c92-7e9560315efe",
+      "name": "Viva Los Wages",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "06092334-3472-427f-893f-a782210d9577",
+      "name": "Jesse Tyler",
+      "tier": "tier_c_no_exact_match",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "eb2824a6-4a4e-46c0-bc8b-43c18a0c1419",
+          "name": "Jesse Tyler Ferguson",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "06095688-d4a2-45eb-965d-3bfc62f1866b",
+      "name": "Vivren",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "060e0f02-d6ed-44b8-8fc1-d78e0f142112",
+      "name": "Xanadu",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "a82139db-b37a-48aa-ae68-3ee1bf9ab0c5",
+          "name": "Xanadu",
+          "score": 100
+        },
+        {
+          "id": "50c99de3-b8d2-4d48-bdf1-0f3d262e5b75",
+          "name": "Xanadu",
+          "score": 99
+        },
+        {
+          "id": "164e47a2-5fe6-4143-99d0-5bd8fd6ad344",
+          "name": "Xanadu",
+          "score": 98
+        }
+      ]
+    },
+    {
+      "artist_id": "060ede4e-e1cd-4c44-b79b-1f6fa936e17b",
+      "name": "Rebel Reapers",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "061114f6-d7d2-4735-b5cf-b5f393d8a1ce",
+      "name": "Distress Call",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "74WjsnzWwkPxzHXmIearVt",
+      "matched_spotify_name": "Distress Call",
+      "matched_popularity": null,
+      "matched_mbid": "f762e74e-ff13-4309-9cf9-d2168cfd83f5",
+      "top_candidates": [
+        {
+          "id": "f762e74e-ff13-4309-9cf9-d2168cfd83f5",
+          "name": "Distress Call",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "0614a0f8-98b6-4e0e-84c8-7195a651daef",
+      "name": "Clara Pople",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "a21c829a-e7c9-4baf-863b-24b9c2702b39",
+          "name": "Clara Pople",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "06182a54-9c8b-47e2-84bb-3e146a12cc55",
+      "name": "Lady Lupine",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "e4fe0f03-6184-4d3c-99dd-0a8de76e0cd0",
+          "name": "Lady Lupine",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "061a9eb6-28b0-4a70-877e-ffb97bf84770",
+      "name": "Katsuya Sano",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "52aff44f-3ac6-4be6-843c-1e683e5a0b84",
+          "name": "Katsuya Sano",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "061cae56-91b1-438e-b922-b86f650e7611",
+      "name": "Graceé",
+      "tier": "tier_c_no_exact_match",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "d52407c8-d2cc-4feb-93d0-a0ad0e771188",
+          "name": "Gracee Shriver",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "061dd09c-b3a2-4ad5-9c4f-375c62b956f6",
+      "name": "Simply Stapleton (A Chris Stapleton Tribute Band)",
+      "tier": "skipped_tribute_pattern"
+    },
+    {
+      "artist_id": "061e1fee-f0ff-4454-b8ca-7146206167e8",
+      "name": "ZAQ",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "56TyClNQ0oVZLhK2V9KhA6",
+      "matched_spotify_name": "ZAQ",
+      "matched_popularity": null,
+      "matched_mbid": "5b7f97ee-1e50-4764-9704-7450eda4fd16",
+      "top_candidates": [
+        {
+          "id": "5b7f97ee-1e50-4764-9704-7450eda4fd16",
+          "name": "ZAQ",
+          "score": 100
+        },
+        {
+          "id": "fe559006-c2bc-41de-8bab-f87627f59edc",
+          "name": "ZaQ",
+          "score": 87
+        },
+        {
+          "id": "690f8035-8a12-4e68-bcba-98b3ee19be9e",
+          "name": "ZAQ",
+          "score": 83
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "061ff956-dbce-4cec-8c42-18213c4f0921",
+      "name": "Y’all Thought",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0621fd73-e91c-4fd7-a7a7-25f98c9ea5de",
+      "name": "Your Ex’s Pets",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "c314c388-33a3-44d0-8e05-658fdfb1f0d2",
+          "name": "Your Ex's Pets",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "0624085a-15c8-4f56-9519-b3a26916fbc3",
+      "name": "50CL",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "062574ff-192e-4c65-b8cc-a84469a1926c",
+      "name": "Cellski",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "b3fed19c-14d0-468f-a471-0f99eb4f5e0f",
+          "name": "Cellski",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "0628820e-5942-4820-b0b9-aac5c7d9afed",
+      "name": "Omar Doom",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "867747f1-62e9-4810-b3cf-e7f41027b6ba",
+          "name": "Omar Doom",
+          "score": 100
+        },
+        {
+          "id": "9366bd69-061b-46c9-8824-0f59739930ee",
+          "name": "Omar Doom",
+          "score": 95
+        }
+      ]
+    },
+    {
+      "artist_id": "0629765a-f519-4caf-937b-0195a3e7da49",
+      "name": "Ivi Adamou",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "062e7e03-6fc8-4e21-bd88-952fd7453a2d",
+      "name": "Andrew De Silva",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "fdc7f8dc-fbad-4b7c-a7f1-0fd8cd50efc0",
+          "name": "Andrew De Silva",
+          "score": 100
+        },
+        {
+          "id": "b33b34f4-86f1-45d2-b7c8-735b8c5a8e75",
+          "name": "Andrew De Silva",
+          "score": 98
+        },
+        {
+          "id": "58f7fbe1-7038-4d4b-8b26-9e5c2c181bf7",
+          "name": "Andrew De Silva",
+          "score": 98
+        }
+      ]
+    },
+    {
+      "artist_id": "062f691c-edee-4aa6-b416-316ca3032c32",
+      "name": "Drakkar Sauna",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "4dY7oPfYJC9vyMgo5o7D9D",
+      "matched_spotify_name": "Drakkar Sauna",
+      "matched_popularity": null,
+      "matched_mbid": "8d411cf8-b054-4006-b2cf-ca9f5457564b",
+      "top_candidates": [
+        {
+          "id": "8d411cf8-b054-4006-b2cf-ca9f5457564b",
+          "name": "Drakkar Sauna",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "06324bf7-d42f-4558-ba7d-098061cbde0c",
+      "name": "Wolf People",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "6ZkaJWNgRHvDBiuZsyTaZK",
+      "matched_spotify_name": "Wolf People",
+      "matched_popularity": null,
+      "matched_mbid": "bdb0ea75-4c13-4428-a072-38c919704fd1",
+      "top_candidates": [
+        {
+          "id": "bdb0ea75-4c13-4428-a072-38c919704fd1",
+          "name": "Wolf People",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "0634adde-fc09-4a1c-b5ec-1c5d567eaa16",
+      "name": "SarahKay",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "063788df-ce87-4dcf-b526-7917f5d44877",
+      "name": "Boy Apocalypse",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "2WShyNRfSXyLTHUjVFjYpr",
+      "matched_spotify_name": "Boy Apocalypse",
+      "matched_popularity": null,
+      "matched_mbid": "85e40264-b953-4078-aad6-81f037efcc41",
+      "top_candidates": [
+        {
+          "id": "85e40264-b953-4078-aad6-81f037efcc41",
+          "name": "Boy Apocalypse",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "0637f3ec-8e15-4b50-8058-309f8d06487a",
+      "name": "MAGYD CHERFI",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "4azXlO6MXTNuRmpEGbzPRp",
+      "matched_spotify_name": "Magyd Cherfi",
+      "matched_popularity": null,
+      "matched_mbid": "88c26a4d-fd9a-45e3-932c-eaaa525177e9",
+      "top_candidates": [
+        {
+          "id": "88c26a4d-fd9a-45e3-932c-eaaa525177e9",
+          "name": "Magyd Cherfi",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "0638ff27-3dfd-4c5f-89fa-03d18ed33771",
+      "name": "Valued Customer",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "c62e59cf-09f9-4b15-8b81-dd4af59c0ba5",
+          "name": "Valued Customer",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "063c148f-6d82-48ed-8704-d4ddc990cc86",
+      "name": "Kotto",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "39bdbae0-7c62-4530-b17e-62983ac905e2",
+          "name": "Kotto",
+          "score": 100
+        },
+        {
+          "id": "3e1051e0-140c-40b1-b77e-c058a9c6aa57",
+          "name": "Yaphet Kotto",
+          "score": 97
+        },
+        {
+          "id": "7b738f61-d2c1-4b2f-9828-c6e069797510",
+          "name": "Kotto Bass",
+          "score": 92
+        }
+      ]
+    },
+    {
+      "artist_id": "063cd13a-4f84-4c07-914c-7af309255e9d",
+      "name": "ÆYDRA",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "063dcabf-6553-435c-9e63-9757648d2e25",
+      "name": "Kast Off Kinks",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "2190aa4a-ea0b-4112-a733-f51e90cdb23f",
+          "name": "Kast Off Kinks",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "063f4db0-95b3-41ca-8fe3-dfbce6fabe58",
+      "name": "Mia Dyson",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "5QSZl73T85ZpZGAHSDIED6",
+      "matched_spotify_name": "Mia Dyson",
+      "matched_popularity": null,
+      "matched_mbid": "163a3323-b695-4edb-94f1-5f8ecbc51461",
+      "top_candidates": [
+        {
+          "id": "163a3323-b695-4edb-94f1-5f8ecbc51461",
+          "name": "Mia Dyson",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "0643c327-beba-438b-ade6-0fe850a16c1a",
+      "name": "Magic Ann (The Heart Tribute)",
+      "tier": "skipped_tribute_pattern"
+    },
+    {
+      "artist_id": "06461914-775c-4850-ae3c-2536ce4ea757",
+      "name": "MIJU",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "8c5cf01a-d9f8-4a07-9724-fe720e39fc6f",
+          "name": "MIJU",
+          "score": 100
+        },
+        {
+          "id": "59f7faa0-9b4c-400a-bae0-3c07c8c19b29",
+          "name": "TANJA MIJU",
+          "score": 90
+        }
+      ]
+    },
+    {
+      "artist_id": "064625c3-5550-4e3c-8f0a-5633e013de8d",
+      "name": "Avaire",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "7JJ6X2mCWvfSHjgEyAbe9R",
+      "matched_spotify_name": "Avaire",
+      "matched_popularity": null,
+      "matched_mbid": "b0e2cb00-8e92-43c1-b804-269f88b89428",
+      "top_candidates": [
+        {
+          "id": "b0e2cb00-8e92-43c1-b804-269f88b89428",
+          "name": "Avaire",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "064cc347-6416-449b-b55e-72cb802056fe",
+      "name": "Caustic Resin",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "3cevAuO37kcxi5piEwFV6M",
+      "matched_spotify_name": "Caustic Resin",
+      "matched_popularity": null,
+      "matched_mbid": "b44559f3-6d01-4d07-a81b-00e7f85227a0",
+      "top_candidates": [
+        {
+          "id": "b44559f3-6d01-4d07-a81b-00e7f85227a0",
+          "name": "Caustic Resin",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "064e89ae-4abf-4216-8b56-470d11c6dade",
+      "name": "Nebulossa",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "58M2tktuW3ZTnZGTddqejF",
+      "matched_spotify_name": "Nebulossa",
+      "matched_popularity": null,
+      "matched_mbid": "36105d8b-023f-4f5d-8075-d2ec8f891b5c",
+      "top_candidates": [
+        {
+          "id": "36105d8b-023f-4f5d-8075-d2ec8f891b5c",
+          "name": "Nebulossa",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "06505782-ea91-4a7b-9483-01d91d555c6a",
+      "name": "Karah",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "26b0459c-01dc-4861-a53c-d5866cc7570f",
+          "name": "KARAH",
+          "score": 100
+        },
+        {
+          "id": "a6228a62-88dd-4c55-aa63-283c850d4c11",
+          "name": "Karah",
+          "score": 98
+        },
+        {
+          "id": "63802950-aa7d-4aba-b64e-ad188a64b04c",
+          "name": "Karah",
+          "score": 98
+        }
+      ]
+    },
+    {
+      "artist_id": "0652dc07-944b-45cb-bac0-16cc5278241b",
+      "name": "Siwell",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "3ktDOdSifPv7lXzeyXX1J1",
+      "matched_spotify_name": "Siwell",
+      "matched_popularity": null,
+      "matched_mbid": "8919571b-e41c-416b-9356-123d4270e8e4",
+      "top_candidates": [
+        {
+          "id": "8919571b-e41c-416b-9356-123d4270e8e4",
+          "name": "Siwell",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "06558829-15f1-4d10-b273-31e52f6e66e5",
+      "name": "Morgans Mill",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0656c3da-0649-4393-8935-8b7c77f1a3d2",
+      "name": "Oi Polloi",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "a8da1963-11f3-4b42-af24-1bccf7132082",
+          "name": "Oi Polloi",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "065782ba-b571-4d9a-9ed4-bf54b9bfa4c0",
+      "name": "World’s End Press",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "7wURn2vyA8gB0Aruass5uI",
+      "matched_spotify_name": "World’s End Press",
+      "matched_popularity": null,
+      "matched_mbid": "486ad5ef-8b5a-4f16-bd22-6aec0c6a3707",
+      "top_candidates": [
+        {
+          "id": "486ad5ef-8b5a-4f16-bd22-6aec0c6a3707",
+          "name": "World’s End Press",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "0658867b-2daa-456c-91ed-357d5f5cf2b2",
+      "name": "Suns Of Rest",
+      "tier": "tier_c_no_exact_match",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "94dd66bd-766a-4d94-9e38-1bc370062c72",
+          "name": "The Suns of Rest",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "0662518d-0cba-4a5f-a17d-eb15fa6c1c04",
+      "name": "Svarttjern",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "34HkAxbpa90Btjkv8RA0wh",
+      "matched_spotify_name": "Svarttjern",
+      "matched_popularity": null,
+      "matched_mbid": "c8229399-f6af-4e47-ae39-1601d3d30f3b",
+      "top_candidates": [
+        {
+          "id": "c8229399-f6af-4e47-ae39-1601d3d30f3b",
+          "name": "Svarttjern",
+          "score": 100
         }
       ],
       "written": true
