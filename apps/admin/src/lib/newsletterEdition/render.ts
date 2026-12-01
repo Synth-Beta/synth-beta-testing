@@ -7,9 +7,14 @@ import {
 
 const FONT = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif";
 const APP_URL = "https://join.getsynth.app/";
-// Shared, already-created Synth phone mockup. Host in a public, stable asset bucket
-// before long-term production use; this is the user's supplied signed URL.
-const PHONE_IMAGE = "https://glpiolbrafqikqhnseto.supabase.co/storage/v1/object/sign/email-pictures/upcoming_shows.png?token=eyJraWQiOiI3MzI3YjBiYy01OTVmLTQzNzUtODk3My03NTcwYzE5YzkwMDYiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJlbWFpbC1waWN0dXJlcy91cGNvbWluZ19zaG93cy5wbmciLCJzY29wZSI6ImRvd25sb2FkIiwiaWF0IjoxNzkzMzAzMzU1LCJleHAiOjI0MjQwMjMzNTV9.fjTInIxYtL3v63u1QS8xWWoX9Vm05LRWPP8Lm1OexEI";
+// Phone mockups: cropped 360px copies in the private email-pictures bucket, signed until 2046.
+// shortcut: signed URLs; move to a public asset bucket for long-term use.
+const SIGNED = "https://glpiolbrafqikqhnseto.supabase.co/storage/v1/object/sign/email-pictures/";
+const PHONES = [
+  { label: "Find shows", alt: "Upcoming concert listings in the Synth app", src: `${SIGNED}phone_upcoming_shows.png?token=eyJraWQiOiI3MzI3YjBiYy01OTVmLTQzNzUtODk3My03NTcwYzE5YzkwMDYiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJlbWFpbC1waWN0dXJlcy9waG9uZV91cGNvbWluZ19zaG93cy5wbmciLCJzY29wZSI6ImRvd25sb2FkIiwiaWF0IjoxNzk2MDgzOTMwLCJleHAiOjI0MjcyMzU5MzB9.PFnWEY2rILhq9SZROmJ1RtPSzveCq7MiH687b7w-fOs` },
+  { label: "Join the community", alt: "A genre community chat in the Synth app", src: `${SIGNED}phone_connect.png?token=eyJraWQiOiI3MzI3YjBiYy01OTVmLTQzNzUtODk3My03NTcwYzE5YzkwMDYiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJlbWFpbC1waWN0dXJlcy9waG9uZV9jb25uZWN0LnBuZyIsInNjb3BlIjoiZG93bmxvYWQiLCJpYXQiOjE3OTYwODM5MzAsImV4cCI6MjQyNzIzNTkzMH0.U6-5yDwTYYVzD7sLXC-uojKPptn0IQmp3ndnxyCLcog` },
+  { label: "Rate your concerts", alt: "Concert reviews on a Synth profile", src: `${SIGNED}phone_concert_history.png?token=eyJraWQiOiI3MzI3YjBiYy01OTVmLTQzNzUtODk3My03NTcwYzE5YzkwMDYiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJlbWFpbC1waWN0dXJlcy9waG9uZV9jb25jZXJ0X2hpc3RvcnkucG5nIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc5NjA4MzkzMSwiZXhwIjoyNDI3MjM1OTMxfQ.bivPJZ0QNavDR4FubNxWNnJnCiPfH-tvCWBzSR0jgtQ` },
+];
 const escapeHtml = (value: string) => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 const button = (label: string, url: string, dark = false) =>
   `<table role="presentation" cellspacing="0" cellpadding="0" border="0" class="nl-btn ${dark ? "nl-btn-dark" : "nl-btn-pink"}" style="border-collapse:separate;margin:16px 0 0;"><tr><td class="${dark ? "nl-btn-dark" : "nl-btn-pink"}" bgcolor="${dark ? "#111111" : "#CC2486"}" style="border-radius:99px;background:${dark ? "#111111" : "#CC2486"};"><a href="${escapeHtml(url)}" style="font-family:${FONT};display:inline-block;padding:13px 20px;color:#FFFFFF;text-decoration:none;font-size:15px;font-weight:800;line-height:1.3;">${escapeHtml(label)} &rarr;</a></td></tr></table>`;
@@ -50,9 +55,8 @@ table {border-spacing:0;border-collapse:collapse;} img {border:0;outline:none;te
 a {color:#CC2486;} .container {width:680px;max-width:680px;}
 @media screen and (max-width:620px) {
  .container {width:100%!important;} .mobile-padding {padding-left:20px!important;padding-right:20px!important;}
- .hero-headline {font-size:32px!important;} .spotlight-col {display:block!important;width:100%!important;box-sizing:border-box!important;}
- .spotlight-copy {padding:24px 22px 6px!important;} .spotlight-art {padding:0 0 22px!important;}
- .phone-art {margin:0 auto!important;width:150px!important;max-width:55%!important;}
+ .hero-headline {font-size:32px!important;}
+ .spotlight-copy {padding:24px 22px 4px!important;} .spotlight-phones {padding:22px 8px 22px!important;}
 }
 ${newsletterDarkModeStyleBlock}
 </style></head>
@@ -75,14 +79,15 @@ ${edition.features?.length ? section("Your concert plans", "A timely nudge based
 ${(edition.features ?? []).map((story) => storyBlock(story)).join("")}
 ${edition.connect ? `${section("Find your people")}${storyBlock(edition.connect)}` : ""}
 <tr><td class="mobile-padding" style="padding:28px 32px 0;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="nl-dark-panel" bgcolor="#101010" style="width:100%;background:#101010;border-radius:12px;"><tr>
-<td class="spotlight-col spotlight-copy" valign="middle" width="59%" style="padding:25px 14px 26px 26px;font-family:${FONT};color:#FFFFFF;">
+<td class="spotlight-copy" style="padding:26px 26px 4px;font-family:${FONT};color:#FFFFFF;">
 <div class="nl-eyebrow" style="font-size:12px;font-weight:800;line-height:1.5;letter-spacing:1.5px;color:#FCDC5F;text-transform:uppercase;">See it on Synth</div>
 <h2 class="nl-heading" style="font-size:24px;line-height:1.2;letter-spacing:-.4px;margin:8px 0 0;color:#FFFFFF;">Your next favorite show is out there.</h2>
 <p class="nl-panel-muted" style="font-size:15px;line-height:1.6;color:#E4DFE3;margin:11px 0 0;">Browse upcoming shows, see who's interested, and make a plan.</p>
 ${button("Explore concerts on Synth", APP_URL)}
-</td><td class="spotlight-col spotlight-art" width="41%" valign="middle" align="center" style="padding:14px 14px 0 0;">
-<a href="${escapeHtml(APP_URL)}" title="Explore shows on Synth"><img class="phone-art nl-phone-art" src="${escapeHtml(PHONE_IMAGE)}" width="190" alt="A preview of upcoming concert listings in the Synth app" style="display:block;width:190px;height:auto;max-width:100%;margin:0 auto;"/></a>
-</td></tr></table></td></tr>
+</td></tr>
+<tr><td class="spotlight-phones" style="padding:24px 16px 26px;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
+${PHONES.map((phone) => `<td width="33%" align="center" valign="top" style="padding:0 6px;font-family:${FONT};"><a href="${escapeHtml(APP_URL)}" title="${escapeHtml(phone.label)} on Synth"><img class="nl-phone-art" src="${escapeHtml(phone.src)}" width="160" alt="${escapeHtml(phone.alt)}" style="display:block;width:100%;max-width:160px;height:auto;margin:0 auto;"/></a><div class="nl-panel-muted" style="font-size:13px;line-height:1.4;font-weight:700;color:#E4DFE3;margin-top:10px;">${escapeHtml(phone.label)}</div></td>`).join("")}
+</tr></table></td></tr></table></td></tr>
 <tr><td class="mobile-padding" style="padding:30px 32px 33px;text-align:center;font-family:${FONT};">
 <div class="nl-footer-title" style="font-size:15px;font-weight:800;color:#171717;">Discover, Connect, Share.</div>
 <div class="nl-footer-meta" style="font-size:13px;line-height:1.7;margin-top:9px;color:#787B85;"><a class="nl-link" href="https://getsynth.app/" style="color:#CC2486;">Website</a>&nbsp; · &nbsp;<a class="nl-link" href="https://www.instagram.com/getsynth.app/" style="color:#CC2486;">Instagram</a></div>

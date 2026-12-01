@@ -1,7 +1,7 @@
 # Graph Report - synth-beta-testing  (2026-11-30)
 
 ## Corpus Check
-- 1912 files · ~2,836,056 words
+- 1912 files · ~2,836,109 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 70 file(s) not represented in the graph (top: .css 31, (none) 20, .example 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b743caa8`
+- Built from commit: `6a801a12`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -577,12 +577,12 @@
 ## Surprising Connections (you probably didn't know these)
 - `Task 5: Push ask at end of onboarding (iOS)` --references--> `recordPrimerShown()`  [INFERRED]
   docs/superpowers/plans/2026-10-24-onboarding-solid.md → mobile/lib/pushPrimer.ts
+- `Testing` --references--> `validateOnboardingProfile()`  [INFERRED]
+  docs/superpowers/specs/2026-10-24-onboarding-solid-design.md → packages/synth-shared/src/onboardingRules.ts
 - `Data layer` --references--> `updateUsername()`  [INFERRED]
   docs/superpowers/specs/2026-08-07-mandatory-email-collection-design.md → src/services/usernameService.ts
 - `Existing users (retrofit) — hard block, safety-framed, no dismiss` --references--> `updateUsername()`  [INFERRED]
   docs/superpowers/specs/2026-08-07-mandatory-email-collection-design.md → src/services/usernameService.ts
-- `Testing` --references--> `validateOnboardingProfile()`  [INFERRED]
-  docs/superpowers/specs/2026-10-24-onboarding-solid-design.md → packages/synth-shared/src/onboardingRules.ts
 - `Task 7: End-to-end verification after the migration is applied` --references--> `EmailRequiredModal()`  [INFERRED]
   docs/superpowers/plans/2026-08-07-mandatory-email-collection.md → src/components/onboarding/EmailRequiredModal.tsx
 
@@ -2165,17 +2165,17 @@ Nodes (5): Direction, Final audit, Run it, Subtract first, Unslop
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `generateDraftsFromSource()` connect `test-newsletter-edition.ts` to `compose.ts`, `cn`, `newsletter-send/index.ts`, `time.ts`, `test-newsletter-delivery.ts`, `test-newsletter-quality.ts`, `preview-sam-quality.ts`, `nearby.ts`, `NewsletterSections.tsx`, `preview-real-edition.ts`, `newsletterEdition/render.ts`?**
-  _High betweenness centrality (0.032) - this node is a cross-community bridge._
+- **Why does `ProfileReviewCard()` connect `admin/src/components/profile/ProfileView.tsx` to `ref_lucide_react`, `cn`, `admin/src/services/reviewService.ts`, `Card`, `📸 Photo Integration Guide`?**
+  _High betweenness centrality (0.038) - this node is a cross-community bridge._
 - **What connects `apn`, `dotenv`, `jsonwebtoken` to the rest of the system?**
   _279 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `ref_lucide_react` be split into smaller, more focused modules?**
   _Cohesion score 0.0478584729981378 - nodes in this community are weakly interconnected._
-- **Why does `isMusicRelatedStory()` connect `test-newsletter-edition.ts` to `compose.ts`, `newsletter-send/index.ts`, `newsletter-send/news.ts`?**
-  _High betweenness centrality (0.030) - this node is a cross-community bridge._
+- **Why does `2. Review Photo Display` connect `📸 Photo Integration Guide` to `admin/src/components/profile/ProfileView.tsx`?**
+  _High betweenness centrality (0.038) - this node is a cross-community bridge._
 - **Should `EventReviewFlow.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.04131326949384405 - nodes in this community are weakly interconnected._
-- **Why does `ProfileReviewCard()` connect `admin/src/components/profile/ProfileView.tsx` to `ref_lucide_react`, `cn`, `admin/src/services/reviewService.ts`, `Card`, `📸 Photo Integration Guide`?**
-  _High betweenness centrality (0.022) - this node is a cross-community bridge._
 - **Should `cn` be split into smaller, more focused modules?**
   _Cohesion score 0.014568812354790215 - nodes in this community are weakly interconnected._
+- **Should `flags_for` be split into smaller, more focused modules?**
+  _Cohesion score 0.10052910052910052 - nodes in this community are weakly interconnected._
