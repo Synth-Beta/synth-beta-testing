@@ -1,5 +1,4 @@
 import * as FileSystem from 'expo-file-system/legacy';
-import { Platform } from 'react-native';
 import { supabase } from '../integrations/supabase/client';
 
 const AVATAR_ALLOWED_MIME = new Set([
@@ -10,13 +9,6 @@ const AVATAR_ALLOWED_MIME = new Set([
     'image/heic',
     'image/heif',
 ]);
-
-/** React Native file object accepted by supabase-js storage uploads. */
-type ReactNativeUploadFile = {
-    uri: string;
-    name: string;
-    type: string;
-};
 
 function decodeBase64ToBytes(b64: string): Uint8Array {
     const binary = atob(b64);
@@ -83,30 +75,8 @@ export async function uploadProfileAvatarFromUri(
         const filename = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
         const path = `${userId}/${filename}`;
 
-        if (Platform.OS !== 'web') {
-            const rnFile: ReactNativeUploadFile = {
-                uri: localUri,
-                name: filename,
-                type: contentType,
-            };
-            const { data, error } = await supabase.storage.from('profile-avatars').upload(
-                path,
-                rnFile as unknown as Blob,
-                {
-                    cacheControl: '3600',
-                    contentType,
-                    upsert: false,
-                }
-            );
-            if (!error && data?.path) {
-                const { data: publicData } = supabase.storage
-                    .from('profile-avatars')
-                    .getPublicUrl(data.path);
-                return publicData?.publicUrl ?? null;
-            }
-            console.warn('[profileAvatarUpload] RN file upload failed, trying bytes', error);
-        }
-
+        // Bytes only: a {uri,name,type} object is not a Blob/FormData, so storage-js
+        // sent it raw and the upload "succeeded" as a 0-byte file.
         let uploadBody: Blob | Uint8Array;
         let resolvedType = contentType;
 

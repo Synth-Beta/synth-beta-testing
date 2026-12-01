@@ -65,6 +65,8 @@ export const ThreadReviewCard: React.FC<ThreadReviewCardProps> = ({ review, curr
   const [isLiked, setIsLiked] = useState(review.is_liked_by_user ?? false);
   const [liking, setLiking] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  // Stores the failed URL, not a flag: FlashList reuses this component for other reviews.
+  const [badAvatar, setBadAvatar] = useState<string | null>(null);
   const commentsCount = review.comments_count ?? 0;
 
   useEffect(() => {
@@ -128,8 +130,14 @@ export const ThreadReviewCard: React.FC<ThreadReviewCardProps> = ({ review, curr
                 accessibilityRole="link"
                 accessibilityLabel={`View ${review.author.name}'s profile`}
               >
-              {review.author.avatar_url ? (
-                <Image source={{ uri: review.author.avatar_url }} style={styles.avatar} contentFit="cover" />
+              {review.author.avatar_url && review.author.avatar_url !== badAvatar ? (
+                <Image
+                  source={{ uri: review.author.avatar_url }}
+                  style={styles.avatar}
+                  contentFit="cover"
+                  recyclingKey={review.author.avatar_url}
+                  onError={() => setBadAvatar(review.author.avatar_url ?? null)}
+                />
               ) : (
                 <View style={[styles.avatar, styles.avatarFallback]}>
                   <Text style={styles.avatarLetter}>{review.author.name.charAt(0).toUpperCase()}</Text>

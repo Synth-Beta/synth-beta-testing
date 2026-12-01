@@ -25,18 +25,18 @@ export function SafeImage({
   placeholderSource = DEFAULT_PLACEHOLDER,
   ...rest
 }: SafeImageProps) {
-  const [failed, setFailed] = useState(false);
+  // Stores the failed URI, not a flag: recycled list cells reuse this component for other images.
+  const [failedUri, setFailedUri] = useState<string | null>(null);
 
-  const resolved = useMemo(() => {
-    if (failed) return null;
-    const cleaned = resolveFeedImageUri(uri);
-    if (!cleaned || !isAllowedRemoteUri(cleaned)) return null;
-    return cleaned;
-  }, [uri, failed]);
+  const cleaned = useMemo(() => {
+    const c = resolveFeedImageUri(uri);
+    return c && isAllowedRemoteUri(c) ? c : null;
+  }, [uri]);
+  const resolved = cleaned && cleaned !== failedUri ? cleaned : null;
 
   const onError = useCallback(() => {
-    setFailed(true);
-  }, []);
+    setFailedUri(cleaned);
+  }, [cleaned]);
 
   const source = resolved ? { uri: resolved } : placeholderSource;
 

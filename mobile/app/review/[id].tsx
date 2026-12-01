@@ -497,16 +497,9 @@ function CommentsSheet({
             setNewComment('');
             setReplyTo(null);
 
-            try {
-                await supabase.rpc('increment_review_count', {
-                    p_review_id: reviewId,
-                    p_field: 'comments_count',
-                    p_delta: 1,
-                });
-            } catch {
-                // RPC may not exist — ignore and just refresh
-            }
-
+            // comments_count is maintained by a database trigger on comments. (This used to call
+            // increment_review_count with wrong param names, so it always failed silently;
+            // calling it correctly would double-count, like likes_count.)
             onCommentAdded();
             const rows = await fetchComments();
             if (replySnapshot?.commentId) {

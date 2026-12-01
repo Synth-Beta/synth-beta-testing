@@ -29,9 +29,10 @@ export function useEventReviewModals(userId: string | undefined, loading: boolea
         .catch(() => {});
 
       // Update iOS badge count on login
-      import('@/services/badgeService').then(({ BadgeService }) => {
-        BadgeService.updateBadgeCount();
-      });
+      // Guarded: a stale chunk after a deploy resolved this module as undefined (SYNTH-WEB-E).
+      import('@/services/badgeService')
+        .then((m) => m?.BadgeService?.updateBadgeCount())
+        .catch(() => {});
     }
   }, [loading, userId]);
 

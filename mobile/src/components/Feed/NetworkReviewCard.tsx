@@ -122,6 +122,8 @@ export const NetworkReviewCard: React.FC<NetworkReviewCardProps> = ({
     const [isLiked, setIsLiked] = useState(review.is_liked_by_user ?? false);
     const [liking, setLiking] = useState(false);
     const [shareToChatOpen, setShareToChatOpen] = useState(false);
+    // Stores the failed URL, not a flag: FlashList reuses this component for other reviews.
+    const [badAvatar, setBadAvatar] = useState<string | null>(null);
 
     useEffect(() => {
         setLikesCount(review.likes_count ?? 0);
@@ -243,11 +245,13 @@ export const NetworkReviewCard: React.FC<NetworkReviewCardProps> = ({
                             </SynthText>
 
                             <View style={styles.reviewerRow}>
-                                {review.author.avatar_url ? (
+                                {review.author.avatar_url && review.author.avatar_url !== badAvatar ? (
                                     <Image
                                         source={{ uri: review.author.avatar_url }}
                                         style={styles.reviewerAvatar}
                                         contentFit="cover"
+                                        recyclingKey={review.author.avatar_url}
+                                        onError={() => setBadAvatar(review.author.avatar_url ?? null)}
                                     />
                                 ) : (
                                     <View style={[styles.reviewerAvatar, styles.avatarFallback]}>

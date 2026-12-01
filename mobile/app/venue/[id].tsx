@@ -66,13 +66,10 @@ interface ReviewRow {
   value_rating?: number | null;
   // PostgREST many-to-one joins return single objects, not arrays
   users?: { id: string; name: string; avatar_url?: string | null } | null;
-  events?: {
-    id: string;
-    title?: string | null;
-    artist_name?: string | null;
-    venue_name?: string | null;
-    event_date?: string | null;
-  } | null;
+  // Reviews are keyed by artist + venue + Event_date; event_id is never set.
+  Event_date?: string | null;
+  artists?: { name?: string | null } | null;
+  venues?: { name?: string | null } | null;
 }
 
 function mapEventRow(e: any, venueName: string): EventRow {
@@ -265,7 +262,7 @@ export default function VenueDetailScreen() {
           id, user_id, rating, review_text, created_at, event_id, photos, likes_count, comments_count,
           artist_performance_rating, production_rating, venue_rating, location_rating, value_rating,
           users:user_id (name, avatar_url),
-          events:event_id (id, title, artist_name, venue_name, event_date)
+          Event_date, artists:artist_id (name), venues:venue_id (name)
         `;
         const [directRes, eventLinkedRes] = await Promise.all([
           supabase.from('reviews').select(reviewsSelect)
@@ -312,9 +309,9 @@ export default function VenueDetailScreen() {
           is_liked_by_user: likedIds.has(String(rv.id)),
           connection_degree: 1,
           event_info: {
-            artist_name: rv.events?.artist_name ?? undefined,
+            artist_name: rv.artists?.name ?? undefined,
             venue_name: venueName,
-            event_date: rv.events?.event_date ?? undefined,
+            event_date: rv.Event_date ?? undefined,
           },
         })));
 

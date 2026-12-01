@@ -650,7 +650,7 @@ async function handleEvent(db: SupabaseClient, slug: string, settings: SeoSettin
     artist && !event.setlist_songs?.length
       ? db
           .from('events')
-          .select('event_date,setlist,setlist_fm_url,venue:venues(name)')
+          .select('event_date,setlist,venue:venues(name)')
           .eq('artist_id', artist.id)
           .lt('event_date', new Date().toISOString())
           .not('setlist', 'is', null)
@@ -665,7 +665,7 @@ async function handleEvent(db: SupabaseClient, slug: string, settings: SeoSettin
   for (const r of ((recent as { data: any[] | null }).data ?? [])) {
     const songs = setlistSongs(r.setlist);
     if (songs.length >= 5) {
-      recentSetlist = { date: r.event_date, venueName: r.venue?.name ?? null, songs, url: r.setlist_fm_url ?? null };
+      recentSetlist = { date: r.event_date, venueName: r.venue?.name ?? null, songs, url: null }; // events has no setlist_fm_url column; selecting it failed the whole query
       break;
     }
   }

@@ -300,21 +300,21 @@
     "semantic_hash": ""
   },
   "mobile/app/_layout.tsx": {
-    "mtime": 1796089188.9358437,
-    "seen": 1796091292.6244128,
-    "ast_hash": "a64e23eb223842dda47227bfb5d1ab61",
+    "mtime": 1796136637.7571476,
+    "seen": 1796138291.0162284,
+    "ast_hash": "fbf0943d3ed14bcc43674c04cf79265a",
     "semantic_hash": ""
   },
   "mobile/app/app-menu.tsx": {
-    "mtime": 1796075796.9216533,
-    "seen": 1796080624.9924343,
-    "ast_hash": "9a5e7f2cd4b078c8a296698c67d7051d",
+    "mtime": 1796136584.673696,
+    "seen": 1796138291.0162284,
+    "ast_hash": "a21775eecd33535dbe99c19bcb16177b",
     "semantic_hash": ""
   },
   "mobile/app/artist/[id].tsx": {
-    "mtime": 1795894510.8751748,
-    "seen": 1795908947.2828486,
-    "ast_hash": "fc200bcb384b9845d8a6d6159bad1b80",
+    "mtime": 1796137534.3128724,
+    "seen": 1796138291.0162284,
+    "ast_hash": "a071562886627fb043f81b444b0d599b",
     "semantic_hash": ""
   },
   "mobile/app/chat/[id].tsx": {
@@ -444,9 +444,9 @@
     "semantic_hash": ""
   },
   "mobile/app/user/[id].tsx": {
-    "mtime": 1795894723.8168023,
-    "seen": 1795908947.2828486,
-    "ast_hash": "ff08f43e15d99d58a901becac3e20e4f",
+    "mtime": 1796136428.6489732,
+    "seen": 1796138291.0287993,
+    "ast_hash": "fd04a8bea4cd7e36444469c2c30e9c26",
     "semantic_hash": ""
   },
   "mobile/app/venue/[id].tsx": {
@@ -1236,10 +1236,10 @@
     "semantic_hash": "a6a0ecfe331b987870e8856b98bda5da"
   },
   "packages/synth-shared/src/friendNotifications.ts": {
-    "mtime": 1791563914.269729,
-    "seen": 1791513273.7577846,
-    "ast_hash": "a1ff177ec4f29320a2d3472676b6fba6",
-    "semantic_hash": "a1ff177ec4f29320a2d3472676b6fba6"
+    "mtime": 1796136577.5586402,
+    "seen": 1796138291.0702157,
+    "ast_hash": "86c62a0be6b2bfec2f02883a470a4b06",
+    "semantic_hash": ""
   },
   "packages/synth-shared/src/friendSuggestions.ts": {
     "mtime": 1791563914.269729,
@@ -1254,9 +1254,9 @@
     "semantic_hash": "08c53da708bc2783468275489b1b2170"
   },
   "packages/synth-shared/src/index.ts": {
-    "mtime": 1795377083.4039948,
-    "seen": 1795377593.5119073,
-    "ast_hash": "73a7f72c31b22127e6e9f8cb4420c07d",
+    "mtime": 1796137491.338194,
+    "seen": 1796138291.074873,
+    "ast_hash": "675e3525d2e462e66aee1cdc8ebc6312",
     "semantic_hash": ""
   },
   "packages/synth-shared/src/notificationNavigation.ts": {
@@ -1530,9 +1530,9 @@
     "semantic_hash": "acd69ac922f2e96d76bd7344312395c2"
   },
   "src/components/MainApp.tsx": {
-    "mtime": 1796074952.7159734,
-    "seen": 1796080625.040555,
-    "ast_hash": "f36229d5a4004e7cc03f017253b55c2a",
+    "mtime": 1796136708.0405412,
+    "seen": 1796138291.0915375,
+    "ast_hash": "ef060bde9ea07429c71d74f16198630a",
     "semantic_hash": ""
   },
   "src/components/MatchesView.tsx": {
@@ -1560,9 +1560,9 @@
     "semantic_hash": "200b2f769743766f52c7152819a66ac6"
   },
   "src/components/NotificationsPage.tsx": {
-    "mtime": 1796078472.930858,
-    "seen": 1796080625.040555,
-    "ast_hash": "a5f4294c5fc16bc7f9f7606bb8746389",
+    "mtime": 1796136576.539965,
+    "seen": 1796138291.0915375,
+    "ast_hash": "114ba892c1b43f77fb3b424ebb25207e",
     "semantic_hash": ""
   },
   "src/components/OnboardingPreferencesSettings.tsx": {
@@ -1614,9 +1614,9 @@
     "semantic_hash": "36d8da00ea411e7f8328ab4265bb386f"
   },
   "src/components/SideMenu/SideMenu.tsx": {
-    "mtime": 1795895846.7018385,
-    "seen": 1795908947.284074,
-    "ast_hash": "dc2fe197cec759bf593d6da26f406f14",
+    "mtime": 1796136834.7318685,
+    "seen": 1796138291.0915375,
+    "ast_hash": "4531992730ef7232e07e44cf005c90b6",
     "semantic_hash": ""
   },
   "src/components/SkeletonCard.tsx": {
@@ -1848,9 +1848,9 @@
     "semantic_hash": "0638a38d38ff8368d45028bf00a34d09"
   },
   "src/components/discover/modals/ArtistDetailModal.tsx": {
-    "mtime": 1795127133.88854,
-    "seen": 1795127753.4365382,
-    "ast_hash": "717f0e29e3faa171801566664ebc7944",
+    "mtime": 1796137513.82681,
+    "seen": 1796138291.0938857,
+    "ast_hash": "f2d1bf665cd21768e6920e7197c7567c",
     "semantic_hash": ""
   },
   "src/components/discover/modals/VenueDetailModal.tsx": {
@@ -2190,9 +2190,9 @@
     "semantic_hash": "123bf698efe31d94d7591f812c9f2ddb"
   },
   "src/components/profile/ProfileView.tsx": {
-    "mtime": 1795895846.745325,
-    "seen": 1795908947.284074,
-    "ast_hash": "2b8504d644e1ae1751f0d25c9ae5df8f",
+    "mtime": 1796136500.527496,
+    "seen": 1796138291.1081128,
+    "ast_hash": "26391acef68e879dce9132c7c76e5d0b",
     "semantic_hash": ""
   },
   "src/components/profile/UserInfo.tsx": {
@@ -2742,9 +2742,9 @@
     "semantic_hash": ""
   },
   "src/hooks/useMenuNotificationBadgeCount.ts": {
-    "mtime": 1792000435.681895,
-    "seen": 1792000575.7707691,
-    "ast_hash": "1428a3ca742dd13f812581f550fc6755",
+    "mtime": 1796136594.1021006,
+    "seen": 1796138291.1250093,
+    "ast_hash": "87253c010036b4a7b7482297e7093e01",
     "semantic_hash": ""
   },
   "src/hooks/useModalHeaderTitle.ts": {
@@ -3768,9 +3768,9 @@
     "semantic_hash": "e1e60c988f1ce2873f5aeefbc3466d24"
   },
   "backend/spotify-artist-linker.js": {
-    "mtime": 1796079596.8341985,
-    "seen": 1796080624.986421,
-    "ast_hash": "7c938db223680e8a1f4a789d1d72f550",
+    "mtime": 1796137837.4731145,
+    "seen": 1796138291.0081804,
+    "ast_hash": "f91c1d793e4e1fa8d257435a86ad966d",
     "semantic_hash": ""
   },
   "backend/spotify-link-report-1783186274463.json": {
@@ -12144,9 +12144,9 @@
     "semantic_hash": ""
   },
   "mobile/app/i/[code].tsx": {
-    "mtime": 1795894510.8821702,
-    "seen": 1795908947.2828486,
-    "ast_hash": "0fc0c1fc832962d22c17226ba676c48b",
+    "mtime": 1796136658.516974,
+    "seen": 1796138291.0233686,
+    "ast_hash": "d5a3c3902351f1a3e51eb11705a58daf",
     "semantic_hash": ""
   },
   "mobile/src/components/invite/InviteFriendsCard.tsx": {
@@ -12162,9 +12162,9 @@
     "semantic_hash": ""
   },
   "src/pages/InvitePage.tsx": {
-    "mtime": 1795895846.779269,
-    "seen": 1795908947.284074,
-    "ast_hash": "cc1057fa27f453854e890e9cd3df3ae2",
+    "mtime": 1796136708.0373676,
+    "seen": 1796138291.1303556,
+    "ast_hash": "72f46fc03f0f327bcda9986ce6672059",
     "semantic_hash": ""
   },
   "supabase/migrations/20261026120000_notify_review_tags.sql": {
@@ -13371,6 +13371,42 @@
     "mtime": 1796089204.5940084,
     "seen": 1796091292.6244128,
     "ast_hash": "60871d85ba25b74c0ac003568cbebccc",
+    "semantic_hash": ""
+  },
+  "backend/.tmp.mjs": {
+    "mtime": 1796137837.4731145,
+    "seen": 1796138291.0043788,
+    "ast_hash": "f91c1d793e4e1fa8d257435a86ad966d",
+    "semantic_hash": ""
+  },
+  "backend/spotify-link-report-1796136594883.json": {
+    "mtime": 1796136994.3652914,
+    "seen": 1796138291.0081804,
+    "ast_hash": "9253fa13f9ea0adde241c45398712b0f",
+    "semantic_hash": ""
+  },
+  "backend/spotify-link-report-1796137255479.json": {
+    "mtime": 1796137626.8111722,
+    "seen": 1796138291.0081804,
+    "ast_hash": "a6e89ffbe7b849874f7846b91ef023c4",
+    "semantic_hash": ""
+  },
+  "packages/synth-shared/src/spotifyArtistLink.test.ts": {
+    "mtime": 1796137488.4736922,
+    "seen": 1796138291.0801058,
+    "ast_hash": "8f9f57e3497e11aade812357fddf61f2",
+    "semantic_hash": ""
+  },
+  "packages/synth-shared/src/spotifyArtistLink.ts": {
+    "mtime": 1796137486.7281795,
+    "seen": 1796138291.0801058,
+    "ast_hash": "8040224b8480815d59c0ced94e07f461",
+    "semantic_hash": ""
+  },
+  "src/hooks/usePendingInviteRedeem.ts": {
+    "mtime": 1796136691.5782428,
+    "seen": 1796138291.1250093,
+    "ast_hash": "88bdfdb2b062232dff1f40b23c1c4a5a",
     "semantic_hash": ""
   }
 }

@@ -8,7 +8,6 @@
 
 import { getOrCreateDirectChat, createChatCore, type SharedChatMessage } from '@synth/shared';
 import * as FileSystem from 'expo-file-system/legacy';
-import { Platform } from 'react-native';
 import { uploadChatImageAndGetMetadata } from '@/utils/chatImageStorage';
 import { supabase } from '../integrations/supabase/client';
 import * as chatCrypto from './chatEncryptionService';
@@ -22,13 +21,6 @@ const CHAT_IMAGE_ALLOWED_MIME = new Set([
     'image/webp',
     'image/heic',
 ]);
-
-/** React Native file object accepted by supabase-js storage uploads. */
-type ReactNativeUploadFile = {
-    uri: string;
-    name: string;
-    type: string;
-};
 
 function decodeBase64ToBytes(b64: string): Uint8Array {
     const binary = atob(b64);
@@ -212,18 +204,8 @@ export class ChatService {
             const fileName = `${Date.now()}.${ext}`;
             const storagePath = `${userId}/${fileName}`;
 
-            if (Platform.OS !== 'web') {
-                const rnFile: ReactNativeUploadFile = { uri, name: fileName, type: contentType };
-                const uploaded = await uploadChatImageAndGetMetadata(
-                    storagePath,
-                    rnFile as unknown as Blob,
-                    contentType
-                );
-                if (uploaded) return uploaded;
-
-                console.warn('[ChatService] uploadChatImage: RN file upload failed, trying bytes');
-            }
-
+            // Bytes only: a {uri,name,type} object is not a Blob/FormData, so storage-js
+            // sent it raw and the upload "succeeded" as a 0-byte file.
             let uploadBody: Blob | Uint8Array;
             let resolvedType = contentType;
 
