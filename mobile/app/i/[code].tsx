@@ -10,6 +10,7 @@ import { supabase } from '../../src/integrations/supabase/client';
 import { EventService } from '../../src/services/eventService';
 import { PressableScale } from '../../src/motion';
 import { InviteService, type InvitePreview } from '../../src/services/inviteService';
+import { showToast } from '../../src/components/Toast';
 
 const PINK = SynthTokens.colors.brandPink500;
 
@@ -30,8 +31,15 @@ export default function InviteScreen() {
   const accept = async () => {
     setBusy(true);
     const result = await InviteService.redeem(String(code));
-    await InviteService.clearPending();
     setBusy(false);
+    if (!result.ok && result.reason === 'error') {
+      // Network/server failure: keep the code and the Accept button instead of
+      // claiming the invite doesn't exist.
+      setState('preview');
+      showToast('Check your connection and tap Accept again.', { title: 'Could not accept invite' });
+      return;
+    }
+    await InviteService.clearPending();
     if (result.ok) {
       setInterested(Boolean(result.event_id));
       setState('accepted');
@@ -155,7 +163,7 @@ export default function InviteScreen() {
             <Text style={styles.linkTxt}>Continue to Synth</Text>
           </Pressable>
         ) : (
-          <Pressable style={styles.link} onPress={done}>
+          <Pressable style={styles.link} onPress={() => { void InviteService.clearPending(); done(); }}>
             <Text style={styles.linkTxt}>Not now</Text>
           </Pressable>
         )}

@@ -129,9 +129,19 @@ export async function pruneStaleFriendRequestNotifications<T extends MinimalFrie
       .filter(n => {
         const rid = n.data?.request_id;
         const rs = rid == null ? '' : String(rid);
-        return !rs || !pending.has(rs);
+        // No request_id (share-link referral) is not provably stale: keep it (matches web).
+        return !!rs && !pending.has(rs);
       })
       .map(n => n.id);
+    // The database has been writing two notifications per request (same second, two
+    // shapes). Keep the first per request_id; the extra is a duplicate row in the list.
+    const seen = new Set<string>();
+    for (const n of fr) {
+      const rs = String(n.data?.request_id ?? '');
+      if (!rs || !pending.has(rs)) continue;
+      if (seen.has(rs)) staleIds.push(n.id);
+      else seen.add(rs);
+    }
 
     if (staleIds.length > 0) {
       await client.from('notifications').delete().in('id', staleIds).eq('user_id', userId);

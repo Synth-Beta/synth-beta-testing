@@ -12,7 +12,6 @@ import type { User } from '@/types/database';
 import { VerificationStatusCard } from '@/components/verification/VerificationStatusCard';
 import { DarkModeToggle } from './DarkModeToggle';
 import { trackInteraction } from '@/services/interactionTrackingService';
-import { notificationService } from '@/services/notificationService';
 import {
   SECRET_ADMIN_PORTAL_URL,
   isSecretAdminMenuAllowed,
@@ -163,15 +162,24 @@ export const SideMenu: React.FC<SideMenuProps> = ({
         
         setUnreadNotificationsCount(notifCount || 0);
 
-        // Fetch friends count (friend requests + friend accepted / "You're now friends!")
-        const { count: friendReqCount } = await supabase
-          .from('notifications')
-          .select('*', { count: 'exact', head: true })
-          .eq('user_id', user.id)
-          .eq('is_read', false)
-          .in('type', ['friend_request', 'friend_accepted']);
-        
-        setPendingFriendRequestsCount(friendReqCount || 0);
+        // Friends count: pending requests (from user_relationships; the database writes two
+        // notifications per request) + unread "You're now friends!" notifications.
+        const [{ count: pendingCount }, { count: acceptedCount }] = await Promise.all([
+          supabase
+            .from('user_relationships')
+            .select('id', { count: 'exact', head: true })
+            .eq('related_user_id', user.id)
+            .eq('relationship_type', 'friend')
+            .eq('status', 'pending'),
+          supabase
+            .from('notifications')
+            .select('*', { count: 'exact', head: true })
+            .eq('user_id', user.id)
+            .eq('is_read', false)
+            .eq('type', 'friend_accepted'),
+        ]);
+
+        setPendingFriendRequestsCount((pendingCount || 0) + (acceptedCount || 0));
       } catch (error) {
         console.error('SideMenu: Error fetching notification counts', error);
       }

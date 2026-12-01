@@ -114,7 +114,9 @@ export default function PublicUserProfileScreen() {
           } else if (rel.status === 'pending') {
             const sentByMe = rel.user_id === user.id;
             setFriendStatus(sentByMe ? 'pending_sent' : 'pending_received');
-            setPendingRequestId(sentByMe ? rel.id : null);
+            // Both directions need the id: cancel (sent) and accept (received). Storing null for a
+            // received request made "Accept" on this profile always fail.
+            setPendingRequestId(rel.id);
           } else {
             setFriendStatus('none');
             setPendingRequestId(null);
@@ -162,7 +164,9 @@ export default function PublicUserProfileScreen() {
                 const { error } = await supabase.rpc('unfriend_user', {
                   friend_user_id: id,
                 });
-                if (!error) {
+                if (error) {
+                  showToast('Please try again.', { title: 'Could not unfriend' });
+                } else {
                   setFriendStatus('none');
                   setPendingRequestId(null);
                   try {
@@ -201,7 +205,9 @@ export default function PublicUserProfileScreen() {
                 const { error } = await supabase.rpc('cancel_friend_request', {
                   request_id: pendingRequestId,
                 });
-                if (!error) {
+                if (error) {
+                  showToast('Please try again.', { title: 'Could not cancel request' });
+                } else {
                   setFriendStatus('none');
                   setPendingRequestId(null);
                 }
@@ -265,6 +271,11 @@ export default function PublicUserProfileScreen() {
             .maybeSingle();
           setPendingRequestId((data as { id?: string } | null)?.id ?? null);
         }
+      } else {
+        showToast(
+          result.kind === 'business' ? (result.message || 'A request between you already exists.') : 'Check your connection and try again.',
+          { title: 'Could not send request' },
+        );
       }
     }
     } catch (e) {
@@ -272,7 +283,7 @@ export default function PublicUserProfileScreen() {
     } finally {
       setFriendLoading(false);
     }
-  }, [id, selfId, friendStatus, confirmAndUnfriend, confirmAndCancelRequest]);
+  }, [id, selfId, friendStatus, pendingRequestId, confirmAndUnfriend, confirmAndCancelRequest]);
 
   const isOwnProfile = !!selfId && !!id && id === selfId;
   // Matches web ProfileView `canViewInterested` and the rule

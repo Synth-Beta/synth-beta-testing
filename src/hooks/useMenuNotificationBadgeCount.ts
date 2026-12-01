@@ -25,16 +25,25 @@ export function useMenuNotificationBadgeCount(userId: string | undefined) {
           .eq('is_read', false)
           .not('type', 'in', EXCLUDED_FROM_MENU_BADGE);
 
-        // Friend request / accepted notifications (separate bucket)
-        const { count: friendReqCount } = await supabase
-          .from('notifications')
-          .select('*', { count: 'exact', head: true })
-          .eq('user_id', userId)
-          .eq('is_read', false)
-          .in('type', ['friend_request', 'friend_accepted']);
+        // Friends bucket: pending requests (counted from user_relationships, since the
+        // database writes two notifications per request) + unread "accepted" notifications.
+        const [{ count: pendingCount }, { count: acceptedCount }] = await Promise.all([
+          supabase
+            .from('user_relationships')
+            .select('id', { count: 'exact', head: true })
+            .eq('related_user_id', userId)
+            .eq('relationship_type', 'friend')
+            .eq('status', 'pending'),
+          supabase
+            .from('notifications')
+            .select('*', { count: 'exact', head: true })
+            .eq('user_id', userId)
+            .eq('is_read', false)
+            .eq('type', 'friend_accepted'),
+        ]);
 
         // Chat notifications are intentionally excluded — they show on the chat icon only
-        setCount((notifCount || 0) + (friendReqCount || 0));
+        setCount((notifCount || 0) + (pendingCount || 0) + (acceptedCount || 0));
       } catch (e) {
         console.error('useMenuNotificationBadgeCount', e);
       }

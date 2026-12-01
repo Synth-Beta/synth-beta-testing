@@ -13,7 +13,7 @@ import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { useModalHeaderTitle } from '@/hooks/useModalHeaderTitle';
 import { useDetailModalLayout, DETAIL_MODAL_Z } from '@/hooks/useDetailModalLayout';
 import { todayLocalYmd } from '@/utils/localYmd';
-import { sortEventsNearestFirst, type LatLng } from '@synth/shared';
+import { sortEventsNearestFirst, spotifyArtistUrl, type LatLng } from '@synth/shared';
 import { getViewerLocationQuiet } from '@/lib/viewerLocation';
 import {
   iosModalBackdrop,
@@ -70,6 +70,7 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
   onEventClick,
 }) => {
   const [artistImage, setArtistImage] = useState<string | null>(null);
+  const [spotifyUrl, setSpotifyUrl] = useState<string | null>(null);
   const [events, setEvents] = useState<any[]>([]);
   // Viewer location for listing upcoming shows nearest-first (never prompts; null = by date).
   const [viewerOrigin, setViewerOrigin] = useState<LatLng | null>(null);
@@ -206,7 +207,7 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
       // still appear in Tour Tracker, which only fetches upcoming rows).
       const todayYmd = todayLocalYmd();
       const [artistRes, upcomingRes, pastRes, directReviewsRes] = await Promise.all([
-        supabase.from('artists').select('id, name, image_url').eq('id', artistId).maybeSingle(),
+        supabase.from('artists').select('id, name, image_url, external_identifiers').eq('id', artistId).maybeSingle(),
         supabase.from('events').select('*, venues:venue_id(latitude, longitude)').eq('artist_id', artistId).gte('event_date', todayYmd).order('event_date', { ascending: true }).limit(UPCOMING_PAGE_SIZE),
         // Capped: artists with long histories returned thousands of rows here, and every id
         // then went into the event-linked reviews query below.
@@ -221,6 +222,7 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
       const directReviews = directReviewsRes.data || [];
 
       if (artistData?.image_url) setArtistImage(artistData.image_url);
+      setSpotifyUrl(spotifyArtistUrl(artistData?.external_identifiers));
       setHasMoreUpcomingToFetch(upcomingData.length >= UPCOMING_PAGE_SIZE);
       setEvents(eventsData);
 
@@ -640,6 +642,30 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
                   artistId={artistId}
                   userId={currentUserId}
                 />
+                {spotifyUrl && (
+                  <a
+                    href={spotifyUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Listen to ${artistName} on Spotify`}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      alignSelf: 'flex-start',
+                      padding: '6px 14px',
+                      borderRadius: 999,
+                      background: '#1DB954',
+                      color: '#000',
+                      fontWeight: 600,
+                      fontSize: 14,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    <Music size={16} aria-hidden />
+                    Spotify
+                  </a>
+                )}
               </div>
 
               {/* Reviews Section - Yelp/Google style (ABOVE events) */}

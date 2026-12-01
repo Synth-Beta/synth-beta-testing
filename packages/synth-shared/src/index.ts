@@ -345,3 +345,4 @@ export {
   loadCalendarTaste,
   type CalendarTaste,
 } from './calendarDayRank';
+export { spotifyArtistUrl } from './spotifyArtistLink';

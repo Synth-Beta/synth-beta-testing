@@ -8,11 +8,12 @@ import {
   Image,
   Share,
   Text,
+  Linking,
   Dimensions } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronLeft, Share2, Star, Users, Camera } from 'lucide-react-native';
+import { ChevronLeft, Share2, Star, Users, Camera, Music } from 'lucide-react-native';
 import { SynthText } from '../../src/components/SynthText';
 import { SynthTokens } from '../../src/tokens/SynthTokens';
 import { supabase } from '../../src/integrations/supabase/client';
@@ -29,7 +30,7 @@ import { pickFeedImageUrlFromPayload, resolveFeedImageUri } from '../../src/util
 import { SafeImage } from '../../src/components/SafeImage';
 import { getCompliantEventLinkFromPayload } from '../../src/utils/eventTicketUrl';
 import { localYmdToStartOfDayIso, todayLocalYmd } from '../../src/utils/localYmd';
-import { fetchArtistUpcomingEvents, type LatLng } from '@synth/shared';
+import { fetchArtistUpcomingEvents, spotifyArtistUrl, type LatLng } from '@synth/shared';
 import { resolveApproxUserLocationQuiet } from '../../src/hooks/useApproxUserLocation';
 import { showToast } from '../../src/components/Toast';
 
@@ -135,6 +136,7 @@ export default function ArtistDetailScreen() {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [artistId, setArtistId] = useState<string | null>(null);
   const [genres, setGenres] = useState<string[]>([]);
+  const [spotifyUrl, setSpotifyUrl] = useState<string | null>(null);
   const [upcomingEvents, setUpcomingEvents] = useState<EventRow[]>([]);
   const [pastEvents, setPastEvents] = useState<EventRow[]>([]);
   const [reviews, setReviews] = useState<NetworkReview[]>([]);
@@ -167,7 +169,7 @@ export default function ArtistDetailScreen() {
         resolvedId = raw;
         const { data } = await supabase
           .from('artists')
-          .select('id, name, image_url, genres')
+          .select('id, name, image_url, genres, external_identifiers')
           .eq('id', raw)
           .maybeSingle();
         artist = data;
@@ -176,14 +178,14 @@ export default function ArtistDetailScreen() {
         if (resolvedId) {
           const { data } = await supabase
             .from('artists')
-            .select('id, name, image_url, genres')
+            .select('id, name, image_url, genres, external_identifiers')
             .eq('id', resolvedId)
             .maybeSingle();
           artist = data;
         } else {
           const { data } = await supabase
             .from('artists')
-            .select('id, name, image_url, genres')
+            .select('id, name, image_url, genres, external_identifiers')
             .ilike('name', raw)
             .maybeSingle();
           artist = data;
@@ -218,11 +220,13 @@ export default function ArtistDetailScreen() {
         setImageUrl(resolveFeedImageUri(artist.image_url) || null);
         setArtistId(resolvedId);
         setGenres(Array.isArray(artist.genres) ? artist.genres : []);
+        setSpotifyUrl(spotifyArtistUrl(artist.external_identifiers));
       } else {
         // Artist not found in artists table — will populate name from events below
         setImageUrl(null);
         setArtistId(null);
         setGenres([]);
+        setSpotifyUrl(null);
       }
 
       const { data: { session } } = await supabase.auth.getSession();
@@ -531,6 +535,18 @@ export default function ArtistDetailScreen() {
               </Pressable>
             ) : null}
 
+            {spotifyUrl ? (
+              <Pressable
+                onPress={() => void Linking.openURL(spotifyUrl)}
+                style={styles.spotifyBtn}
+                accessibilityRole="link"
+                accessibilityLabel={`Listen to ${name} on Spotify`}
+              >
+                <Music size={16} color="#000" />
+                <Text style={styles.spotifyBtnTxt}>Spotify</Text>
+              </Pressable>
+            ) : null}
+
             {/* Reviews — above events, like web */}
             {reviews.length > 0 ? (
               <>
@@ -725,6 +741,22 @@ const styles = StyleSheet.create({
   },
   followBtnTxtOn: {
     color: SynthTokens.colors.onAccent,
+  },
+  spotifyBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: '#1DB954',
+    marginTop: 4,
+  },
+  spotifyBtnTxt: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#000',
   },
   sectionLabel: {
     marginBottom: 4,

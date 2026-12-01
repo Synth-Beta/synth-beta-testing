@@ -1,0 +1,1358 @@
+{
+  "limit": 2000,
+  "write": true,
+  "inProgress": false,
+  "stoppedForRateLimit": true,
+  "stoppedAtCandidate": 93,
+  "total": 2000,
+  "retryAfterSeconds": 1,
+  "results": [
+    {
+      "artist_id": "07b402e4-6a2b-47b6-b17b-69798fb5e3d0",
+      "name": "My’tallica",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "06b4d14f-73ec-4f23-a3dc-d8f556fc64e9",
+          "name": "My’tallica",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "0641ad3b-9e11-4bb6-9b03-5eaa728e452e",
+      "name": "Zoso – The Ultimate Led Zeppelin Tribute",
+      "tier": "skipped_tribute_pattern"
+    },
+    {
+      "artist_id": "067e4b1d-fe64-4244-a336-885862b8ac9f",
+      "name": "Meryl",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "1AT8NKdQOU0EVPu6ehN4NA",
+      "matched_spotify_name": "Meryl",
+      "matched_popularity": null,
+      "matched_mbid": "5073c6cf-1f12-4a4d-8c3d-4318da38df63",
+      "top_candidates": [],
+      "written": true
+    },
+    {
+      "artist_id": "0b8f1d10-d008-463c-be0f-8d723b9e0a76",
+      "name": "Red Not Chili Peppers",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "fe8098c6-cb0a-450e-abf1-ef459372037e",
+          "name": "Red NOT Chili Peppers",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "0b7b848f-0940-44ce-aeee-427221079756",
+      "name": "Bookends (Tribute to Simon & Garfunkel)",
+      "tier": "skipped_tribute_pattern"
+    },
+    {
+      "artist_id": "01e03fb2-0767-471d-93c4-8886f2af333e",
+      "name": "Feel Collins (Phil Collins Tribute)",
+      "tier": "skipped_tribute_pattern"
+    },
+    {
+      "artist_id": "07948a40-f80e-4e61-a7c0-e98bd23e3ddf",
+      "name": "Anders",
+      "tier": "tier_c_no_exact_match",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "ed0a2ba7-46f4-4bbc-8e8b-806bd1c6288a",
+          "name": "Christian Anders",
+          "score": 100
+        },
+        {
+          "id": "b7f99057-6dd5-4b0d-ac85-4039a36e8717",
+          "name": "Thomas Anders",
+          "score": 98
+        },
+        {
+          "id": "96fa47fc-6175-45c9-9686-7a3362671137",
+          "name": "Anders Osborne",
+          "score": 87
+        }
+      ]
+    },
+    {
+      "artist_id": "08e80071-4862-4bc8-9796-62c6344022a3",
+      "name": "ALLSTARS: The Music of ABBA",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "05b8a78a-dc52-47ad-a844-2d220db05650",
+      "name": "Mystery Ensemble",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "f1a2f7ab-1cd3-4d43-a391-3b3fe23b3cd7",
+          "name": "Mystery Ensemble",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "04e8da06-8d3c-4af4-a892-e5454bd5f637",
+      "name": "Absolute Amy (Tribute to Amy Winehouse)",
+      "tier": "skipped_tribute_pattern"
+    },
+    {
+      "artist_id": "0e2d82bc-ea9f-40e3-a5b7-46ced3650ff8",
+      "name": "The Luke Combs Experience",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0613f808-48cd-4928-a14c-91712f22ca7d",
+      "name": "Planet Floyd (German Pink Floyd Tribute)",
+      "tier": "skipped_tribute_pattern"
+    },
+    {
+      "artist_id": "0e092b66-fa26-4552-9d48-5de275072412",
+      "name": "The ELO Experience",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "01aff307-0f76-4b8e-b2b6-7bbebe38b7a1",
+      "name": "Die Toten Ärzte",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "08b78356-3801-492b-9ee7-d74c506897cf",
+      "name": "Oasis Supernova",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "42e9eb6d-d321-4079-8e13-6aab68781b98",
+          "name": "Oasis Supernova",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "0beb6177-8252-414e-a085-bed4804a2f68",
+      "name": "Swingin’ Hermlins",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "005cae30-4bb2-4da2-9ee9-ec5bad6c931a",
+      "name": "Illusion",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "01b0189d-72e4-41bc-a6ab-b6118f2a2952",
+          "name": "Illusion",
+          "score": 100
+        },
+        {
+          "id": "aec1d290-092e-438a-94b8-ebf7e8e277da",
+          "name": "Illusion of Safety",
+          "score": 97
+        },
+        {
+          "id": "d801467e-f3e4-4a45-a980-0b2d8eebf618",
+          "name": "Illusion",
+          "score": 96
+        }
+      ]
+    },
+    {
+      "artist_id": "05101bf4-c30c-4f7a-a80b-6bcba15b0c74",
+      "name": "DARI",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "cdc226bc-44b1-40de-b4d8-52fe4cab1640",
+          "name": "Dari",
+          "score": 100
+        },
+        {
+          "id": "33f11664-9722-4a0f-b91c-c21fe0ec6214",
+          "name": "Dari",
+          "score": 95
+        },
+        {
+          "id": "89225e67-a1a1-43c1-9734-f52b5d418a22",
+          "name": "Dari",
+          "score": 93
+        }
+      ]
+    },
+    {
+      "artist_id": "0aaaa8f6-6830-40bf-827d-63421534ed80",
+      "name": "West Virginia Symphony Orchestra",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "c7bb15d5-ae5a-4586-9366-13ab0ab6bb72",
+          "name": "West Virginia Symphony Orchestra",
+          "score": 100
+        },
+        {
+          "id": "535d30a4-2908-4880-955d-614aa669589c",
+          "name": "West Virginia Symphony Orchestra Parkersburg",
+          "score": 93
+        }
+      ]
+    },
+    {
+      "artist_id": "0c77da8f-86d0-4953-9284-0179f96cdf7b",
+      "name": "ONE OF THESE (A Celebration of Pink Floyd)",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "03dcebc9-e8fe-426d-9ed6-4af66c139ed2",
+      "name": "Völkerball – a Tribute to Rammstein",
+      "tier": "skipped_tribute_pattern"
+    },
+    {
+      "artist_id": "055d7a79-092a-4ae6-bbe6-5a4a72c1e776",
+      "name": "Marley’s Ghost (DE)",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "00ad0349-e8b6-4f8b-ac83-99067dab66ca",
+      "name": "Inger Lise Hope",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "7sZEBdflbL5L5PP3ybCU24",
+      "matched_spotify_name": "Inger Lise Hope",
+      "matched_popularity": null,
+      "matched_mbid": "370bcb20-816b-4f21-b219-b376fac181d0",
+      "top_candidates": [
+        {
+          "id": "370bcb20-816b-4f21-b219-b376fac181d0",
+          "name": "Inger Lise Hope",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "03d15435-68fd-4a8b-87de-63017b82cbf6",
+      "name": "Dÿse",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "4oNw4xsW0dnOW2DtLtiY6S",
+      "matched_spotify_name": "DŸSE",
+      "matched_popularity": null,
+      "matched_mbid": "90d69386-fe84-4d5f-88b8-619ac71cc8bc",
+      "top_candidates": [],
+      "written": true
+    },
+    {
+      "artist_id": "09f6d2da-3d71-4692-a8da-12905e2ce535",
+      "name": "Sunday Night Orchestra",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "7ab1dd32-e278-41d2-9f66-7ff7e0a11eb9",
+          "name": "Sunday Night Orchestra",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "0b7e47de-b94a-42f2-b13f-ce0131acd1dd",
+      "name": "Paul NJie",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0de4e8b4-688d-4c8e-9b9f-601c8fd4dc35",
+      "name": "Legend Zeppelin (The Ultimate Tribute)",
+      "tier": "skipped_tribute_pattern"
+    },
+    {
+      "artist_id": "01cb605a-9d3d-4067-9eae-c835495e5114",
+      "name": "Paul Richards",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "2360ecac-4da7-401a-8262-bb6437dbfd36",
+          "name": "Paul Richards",
+          "score": 100
+        },
+        {
+          "id": "635d5a2f-55ba-49d8-adde-3371bb8501d5",
+          "name": "Paul Richards",
+          "score": 97
+        },
+        {
+          "id": "073ada0c-7302-40a6-8957-79fb38d26bfa",
+          "name": "Paul Richards",
+          "score": 97
+        }
+      ]
+    },
+    {
+      "artist_id": "04013efb-7bba-4990-9879-751692896a8b",
+      "name": "Sheldon",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "6162ZDzd0LT28Lxdj52jjK",
+      "matched_spotify_name": "Sheldon",
+      "matched_popularity": null,
+      "matched_mbid": "388d8902-fc2c-4f93-8138-49ed045e725b",
+      "top_candidates": [
+        {
+          "id": "388d8902-fc2c-4f93-8138-49ed045e725b",
+          "name": "Sheldon",
+          "score": 100
+        },
+        {
+          "id": "37c304be-c13e-426c-8fd3-02bb511faf01",
+          "name": "Jack Sheldon",
+          "score": 95
+        },
+        {
+          "id": "a156268c-8d57-4f5e-8bc1-197ce7c2f9ed",
+          "name": "Sadboy Sheldon",
+          "score": 92
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "05fce9e5-2320-4932-868c-7e50872b35c3",
+      "name": "Matt Embree",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "07222b8e-1755-4c4c-aef7-ecd9196cb0c0",
+      "name": "Steve White",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "4921d75a-1b07-4290-8c23-148d386b059c",
+          "name": "Steve White",
+          "score": 100
+        },
+        {
+          "id": "1ec9cfe3-036f-42a1-82b9-db1a1e8848f4",
+          "name": "Steve White",
+          "score": 95
+        },
+        {
+          "id": "26c8088e-ba29-434d-8a57-59a4a7a0a12e",
+          "name": "Steve White",
+          "score": 95
+        }
+      ]
+    },
+    {
+      "artist_id": "08bd53d1-b784-4f75-bc02-636f22de05c8",
+      "name": "Kings of Lyon",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0a712a3d-6df1-4cea-a454-a2071e70c19c",
+      "name": "Magnum",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "3Nu9hoMBT4SkDcaNvmK4G1",
+      "matched_spotify_name": "Magnum",
+      "matched_popularity": null,
+      "matched_mbid": "658ace70-7f4e-4464-bcb0-9a784c94a4a6",
+      "top_candidates": [
+        {
+          "id": "658ace70-7f4e-4464-bcb0-9a784c94a4a6",
+          "name": "Magnum",
+          "score": 100
+        },
+        {
+          "id": "d4337082-87a6-448e-95e2-2e0f4086e07d",
+          "name": "Magnum Innominandum",
+          "score": 73
+        },
+        {
+          "id": "4a46a07d-c0dd-4503-9189-16c5e194c3bf",
+          "name": "Magnum",
+          "score": 73
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "0b6d1b68-5be3-451c-be9d-f06bf2ac5221",
+      "name": "Crooks",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "deb45372-9bfd-4a7f-b6f3-2728fc0e5722",
+          "name": "Crooks",
+          "score": 100
+        },
+        {
+          "id": "836c7a3a-12f9-405a-ace6-30e14510a81b",
+          "name": "William Crooks",
+          "score": 96
+        },
+        {
+          "id": "f248b42f-d885-45e9-9e4a-d728965343a1",
+          "name": "Crooks",
+          "score": 96
+        }
+      ]
+    },
+    {
+      "artist_id": "0b9d9bf3-9d0e-4fba-90fe-9040b97bc2f6",
+      "name": "Rhythm of the Dance",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "00d3482b-0764-4a4d-9611-d53d872a2f48",
+      "name": "The Pogue Traders",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "029138a3-f0bd-4dc5-8bd0-947963b91eff",
+      "name": "Supa D",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "037db7b3-b067-4f49-8f0c-3fa97369f105",
+      "name": "Agnethas Affair (ABBA Tribute)",
+      "tier": "skipped_tribute_pattern"
+    },
+    {
+      "artist_id": "03a519db-4c50-4aea-b995-8c90530c0e79",
+      "name": "Yor",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "9ff1d242-35f7-4681-af26-7ceb13dfdc70",
+          "name": "YOR",
+          "score": 100
+        },
+        {
+          "id": "3521895a-42eb-4c57-a324-27a8ff5042e6",
+          "name": "Yør",
+          "score": 99
+        },
+        {
+          "id": "2703d2e0-733a-4275-ab74-25e1130b15ee",
+          "name": "YØR",
+          "score": 99
+        }
+      ]
+    },
+    {
+      "artist_id": "059b8b1d-4001-4835-955c-a8a5418f899b",
+      "name": "NIN UK (Tribute to Nine Inch Nails)",
+      "tier": "skipped_tribute_pattern"
+    },
+    {
+      "artist_id": "060b6d60-6863-43c4-a109-22e6a8ca43fa",
+      "name": "Tainted Love",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "06a4290e-3a97-4a99-8ec5-ea7f4739b135",
+      "name": "Drew & Ellie Holcomb",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "3f5189d9-47c4-466f-849f-73e82cfc7dc3",
+          "name": "Drew & Ellie Holcomb",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "083cd867-92c5-4c4e-8c18-4dcf5880ffb6",
+      "name": "Alisha",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "5QrhSuPUQ0vDFWdb38YPHN",
+      "matched_spotify_name": "Alisha",
+      "matched_popularity": null,
+      "matched_mbid": "705810d6-4dbd-42f1-be7f-1477625b6198",
+      "top_candidates": [
+        {
+          "id": "705810d6-4dbd-42f1-be7f-1477625b6198",
+          "name": "Alisha",
+          "score": 100
+        },
+        {
+          "id": "f466e25b-757e-4d43-bed9-89ae8dbe6ee4",
+          "name": "Alisha’s Attic",
+          "score": 97
+        },
+        {
+          "id": "6b69e1fa-0dd9-4be0-a5f0-dfb46f379c8d",
+          "name": "Alisha Chinai",
+          "score": 95
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "00dbb035-c077-436a-a88f-ed53c3ab19f6",
+      "name": "Big Deep",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "4e90c125-6e77-4ce1-a2fa-5da098c8ab38",
+          "name": "Big Deep",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "00e79579-9897-4eb3-8eaa-a6c8879c4fe9",
+      "name": "HYPA (Electric Callboy Tribute)",
+      "tier": "skipped_tribute_pattern"
+    },
+    {
+      "artist_id": "018603aa-d809-42bb-b48c-d9cba71471bc",
+      "name": "The Warped Tour Band",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "025c5060-9495-48bf-a888-7eaa9573a2e5",
+      "name": "Patrick Stanke",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "04f6ea7f-9ef3-469c-9ebf-7fc5124b1f92",
+      "name": "Freundeskreis",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "3nJEogPoj1zQ6uokOgaKgk",
+      "matched_spotify_name": "Freundeskreis",
+      "matched_popularity": null,
+      "matched_mbid": "1531ee70-dbeb-487f-94ad-3e5bd18fd34a",
+      "top_candidates": [
+        {
+          "id": "1531ee70-dbeb-487f-94ad-3e5bd18fd34a",
+          "name": "Freundeskreis",
+          "score": 100
+        },
+        {
+          "id": "89eda10e-43f8-4e2f-ae90-ded6e449d5b0",
+          "name": "Bruno Gröning-Freundeskreis",
+          "score": 88
+        },
+        {
+          "id": "1ca85190-a414-4a1b-b174-476f78eb80ac",
+          "name": "Dynamo und sein Freundeskreis",
+          "score": 68
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "05a43c51-0c8e-4e44-a3cb-bf29f6781efb",
+      "name": "Roxette UK",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "22d6530b-28ce-4856-8de8-f303453b2bbc",
+          "name": "Roxette UK",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "05ff1268-2fc9-4345-a73a-1bd3decf1755",
+      "name": "Family Tree (NY)",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "064bb0cf-5346-4b9b-ac2e-2ad4078922bf",
+      "name": "Stu Allen & Mars Hotel",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "26e949f1-d1e7-430e-bbb2-324378ef8d29",
+          "name": "Stu Allen & Mars Hotel",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "081f4b9b-9c66-4f2f-979b-e9b92e6f3061",
+      "name": "A Twink and a Redhead",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "09e51c23-c892-4edb-a487-ee05a3fdd9b7",
+      "name": "Tekno",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "efcb642f-31e1-4017-8573-40fff7cbd167",
+          "name": "Tekno Tekno",
+          "score": 100
+        },
+        {
+          "id": "69589622-f38a-442f-bd97-57d733b2b201",
+          "name": "Tekno",
+          "score": 99
+        },
+        {
+          "id": "657f3072-070e-4e4f-b2fa-0a3f9dd68729",
+          "name": "Tekno",
+          "score": 97
+        }
+      ]
+    },
+    {
+      "artist_id": "0acb1ef6-2a03-4792-aa67-5ae7bc091507",
+      "name": "The Ultimate Stone Roses",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0b0f1ffb-6511-43f1-8cc4-0d958dc8cc6a",
+      "name": "Petty Theft (Tribute to Tom Petty)",
+      "tier": "skipped_tribute_pattern"
+    },
+    {
+      "artist_id": "0bd16668-8c2e-44eb-b3d4-bbc13e3927a5",
+      "name": "Czech Symphony Orchestra Prague",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0c943ab5-01d2-4ba7-8c3b-20b586b82f35",
+      "name": "Monks",
+      "tier": "tier_c_no_exact_match",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "72bfcd14-0a48-43d9-86cf-e8d0f264fb13",
+          "name": "The Monks",
+          "score": 100
+        },
+        {
+          "id": "bfca6771-edb8-410a-b819-6c2b13b24ad4",
+          "name": "The Monks",
+          "score": 96
+        },
+        {
+          "id": "f03ee079-26fa-46b6-a3bf-5929960afd64",
+          "name": "Dark Monks",
+          "score": 94
+        }
+      ]
+    },
+    {
+      "artist_id": "0d87f961-b145-481e-b2d0-95d73be2f447",
+      "name": "Ethan Azarian",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "da04f4ff-3572-4900-8fd4-9c1d6f63c348",
+          "name": "Ethan Azarian",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "0daee31a-e86a-4e41-8534-a5e75d7cf43c",
+      "name": "Domocile",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "01eb0da9-64e0-46a8-8096-1bf06d517e65",
+      "name": "Damaged Goods",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "3d7e8e8a-cb76-40d9-a18d-2e01ebb36bb6",
+          "name": "Damaged Goods",
+          "score": 100
+        },
+        {
+          "id": "20102034-5ea3-4375-9c50-14430f757b2e",
+          "name": "Damaged Goods",
+          "score": 99
+        },
+        {
+          "id": "c0c980c9-8923-4a32-ae27-e62981c60dc3",
+          "name": "Damaged Goods",
+          "score": 98
+        }
+      ]
+    },
+    {
+      "artist_id": "01f560e2-7250-4624-99ce-4bdfe2cb1768",
+      "name": "Sylvie",
+      "tier": "tier_c_no_exact_match",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "ff82ff36-5d5a-41ce-b305-0ccdef9c4cdc",
+          "name": "Sylvie Vartan",
+          "score": 100
+        },
+        {
+          "id": "00255974-5677-4ae3-9947-3bd141629a93",
+          "name": "Sylvie Courvoisier",
+          "score": 84
+        },
+        {
+          "id": "67a86764-dfab-4c09-b897-d9b538855b25",
+          "name": "Sylvie",
+          "score": 81
+        }
+      ]
+    },
+    {
+      "artist_id": "02e58347-139b-46cc-b68b-e986d9da42c5",
+      "name": "Angry Young Band: The Billy Joel Tribute",
+      "tier": "skipped_tribute_pattern"
+    },
+    {
+      "artist_id": "02f0f67c-2bea-4e44-9ab6-7dac03eed9b5",
+      "name": "Brasero",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "52e35517-649d-41c2-b380-7ab561910593",
+          "name": "Brasero",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "035be4ec-869f-408f-a0ba-fd2b69e2eec0",
+      "name": "El Potro de Sinaloa",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "0ClpuCq8RAV6Np5bVpgfyN",
+      "matched_spotify_name": "El Potro de Sinaloa",
+      "matched_popularity": null,
+      "matched_mbid": "eb84987d-548b-4754-8475-2da1de23bee4",
+      "top_candidates": [
+        {
+          "id": "eb84987d-548b-4754-8475-2da1de23bee4",
+          "name": "El Potro de Sinaloa",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "03dc7d70-f573-4737-ba0e-8036b28af7be",
+      "name": "Soundwalk Collective",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "3fo31cpxTYmcMT3m4A1RNC",
+      "matched_spotify_name": "Soundwalk Collective",
+      "matched_popularity": null,
+      "matched_mbid": "3e0770ab-96d4-4c86-b09e-191470a390c3",
+      "top_candidates": [
+        {
+          "id": "3e0770ab-96d4-4c86-b09e-191470a390c3",
+          "name": "Soundwalk Collective",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "03fa7bf4-89c8-44f6-8faa-74cd04268a5c",
+      "name": "Nirvanah (Tribut to Nirvana)",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "059d2f07-ab74-4356-b108-5ef6e59e5afc",
+      "name": "Petty & The Heartshakers",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0615e888-dedb-4389-9b72-64f61994d7f4",
+      "name": "Robert Kreis",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "9aa096b2-07a7-4109-9df8-56e086eb560b",
+          "name": "Robert Kreis",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "06fcc542-45d8-4fe8-bfa7-56f57c151ebe",
+      "name": "The Prince Experience",
+      "tier": "tier_c_no_exact_match",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "7f28fe45-234e-4f3c-a082-9be1e0042fba",
+          "name": "Gabriel Sanchez and the Prince Experience",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "0801256c-e662-4794-9cb6-6eeff580c93f",
+      "name": "Ben Chapman",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "1AbQ2l8a9JEh8FrJgf1OA9",
+      "matched_spotify_name": "Ben Chapman",
+      "matched_popularity": null,
+      "matched_mbid": "b69a553a-250c-4b1a-b4f9-8b0a802e6605",
+      "top_candidates": [],
+      "written": true
+    },
+    {
+      "artist_id": "0822e379-df1e-4db8-b04a-f2a4d6b0fa9d",
+      "name": "Shades",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "3hZYcnuncZYCJzqO9pwpAK",
+      "matched_spotify_name": "Shades",
+      "matched_popularity": null,
+      "matched_mbid": "f0e0ba82-c18e-45c9-80b8-75fa3d45e62c",
+      "top_candidates": [
+        {
+          "id": "5dc4516e-a983-46d1-ae85-ec08ec96f599",
+          "name": "Shades of Rhythm",
+          "score": 100
+        },
+        {
+          "id": "f0e0ba82-c18e-45c9-80b8-75fa3d45e62c",
+          "name": "Shades",
+          "score": 98
+        },
+        {
+          "id": "65ba5739-8575-4b79-a91a-24e8e7ede3c8",
+          "name": "Shades",
+          "score": 94
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "083c7bd2-83a0-4818-ba25-712be561244d",
+      "name": "Kings del Wepa",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "542acf0d-bdde-426a-bc9d-e157b39046c7",
+          "name": "Kings del Wepa",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "084a4fb5-a177-4476-81ed-49c68db2e837",
+      "name": "The Corps",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "e1b0ddd8-503a-4e43-906c-94b0406174ad",
+          "name": "The Corps",
+          "score": 100
+        },
+        {
+          "id": "79100930-dea8-450d-9456-9bd400ce5013",
+          "name": "The Corps",
+          "score": 98
+        },
+        {
+          "id": "9b65ebae-638e-4f53-a519-83f86feafd2b",
+          "name": "The Band of the Corps of Royal Engineers",
+          "score": 76
+        }
+      ]
+    },
+    {
+      "artist_id": "090bd950-8a31-4724-a09d-4895a6bd55cd",
+      "name": "No Duh (No Doubt Tribute)",
+      "tier": "skipped_tribute_pattern"
+    },
+    {
+      "artist_id": "092b49f2-503c-44a8-a740-7a14404f3d5b",
+      "name": "Musikkorps der Bundeswehr",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0a7b9fc0-5c08-4abf-a6a3-11ebfd67e77c",
+      "name": "Harald Krüger",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0c2c270a-4f3d-4a17-a0ca-372c07d9ffce",
+      "name": "Robert Washington aka The Black Elvis",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0cb737ec-c1e4-459d-bfdf-32f07c6afd60",
+      "name": "Sigue Sigue Sputnik",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "6GKVXdXGEOPzpilArcqBun",
+      "matched_spotify_name": "Sigue Sigue Sputnik",
+      "matched_popularity": null,
+      "matched_mbid": "4ea47188-de59-4d11-9154-657749319a41",
+      "top_candidates": [
+        {
+          "id": "4ea47188-de59-4d11-9154-657749319a41",
+          "name": "Sigue Sigue Sputnik",
+          "score": 100
+        },
+        {
+          "id": "01ca7663-2d56-497c-92ad-b60eb511710a",
+          "name": "Sigue Sigue Sputnik Electronic",
+          "score": 84
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "0d3ea553-e8b0-475a-bab3-7ee0f5f14f49",
+      "name": "Dale Hauskins",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "e2dc301f-68d2-477e-a565-2a5520631569",
+          "name": "Dale Hauskins",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "0d7538a2-2171-4815-9737-045b10fd31cf",
+      "name": "Herbert Knebels Affentheater",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "7b6862b4-84ce-45a0-94a2-028e1a1a28d4",
+          "name": "Herbert Knebels Affentheater",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "0d812c66-fff7-4594-9cba-b51eb4c80c8a",
+      "name": "dexter in the newsagent",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "3bAdh9KH0kxlwrfz7Uh5Aa",
+      "matched_spotify_name": "dexter in the newsagent",
+      "matched_popularity": null,
+      "matched_mbid": "0f2a1b88-afb4-468a-a9d1-5540c1150994",
+      "top_candidates": [
+        {
+          "id": "0f2a1b88-afb4-468a-a9d1-5540c1150994",
+          "name": "dexter in the newsagent",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "0051d83f-9a24-401d-bd37-14bb9b67604a",
+      "name": "Blackmore’s Blood",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "748d4229-ccf6-4fd3-9fda-3a90deabbc6c",
+          "name": "Blackmore's Blood",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "0075a43c-e4ac-4aef-8b4a-8dab23fec537",
+      "name": "Sanctum Sanctorium",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "540c86df-b2a6-41f3-b591-2ed49ac404c3",
+          "name": "Sanctum Sanctorium",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "00fd957a-ba79-4713-a11e-714407fff4a1",
+      "name": "Ammonite",
+      "tier": "tier_b_ambiguous_exact_matches",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "35cacecd-3b08-47ec-9cc2-4b7cad7d056c",
+          "name": "Ammonite",
+          "score": 100
+        },
+        {
+          "id": "9348ea3b-4d8c-4682-a80e-9f2842323198",
+          "name": "Ammonite",
+          "score": 99
+        },
+        {
+          "id": "cd1b5fc2-18e3-4857-acb4-adb8344f91ea",
+          "name": "Ammonite Chamber Exploration",
+          "score": 81
+        }
+      ]
+    },
+    {
+      "artist_id": "011bde5a-f2f3-4463-b915-a59ed83bcefb",
+      "name": "Dobrawa Czocher",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "7A5EBB4tls8HDFroU2Cm5p",
+      "matched_spotify_name": "Dobrawa Czocher",
+      "matched_popularity": null,
+      "matched_mbid": "8a29169a-6412-4e60-b10b-90ec5eabdf3d",
+      "top_candidates": [
+        {
+          "id": "8a29169a-6412-4e60-b10b-90ec5eabdf3d",
+          "name": "Dobrawa Czocher",
+          "score": 100
+        }
+      ],
+      "written": true
+    },
+    {
+      "artist_id": "016d4112-a36d-4a15-a0eb-5715ebfb2830",
+      "name": "SWEETS",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "a2d22a5e-53ee-443a-831a-a89bf7f7e52e",
+          "name": "SweetS",
+          "score": 100
+        },
+        {
+          "id": "e026f4dd-bf8b-451b-8f5c-dc35fdbed0c0",
+          "name": "Harry “Sweets” Edison",
+          "score": 98
+        },
+        {
+          "id": "b8813baa-84ea-4a8e-9920-3a057952557c",
+          "name": "SWEETS",
+          "score": 87
+        }
+      ]
+    },
+    {
+      "artist_id": "01a86455-869b-4694-8b40-18e1012b3209",
+      "name": "Lovesong: The Cure Tribute",
+      "tier": "skipped_tribute_pattern"
+    },
+    {
+      "artist_id": "01b27cc0-88ca-4020-94c0-4358947b92cf",
+      "name": "Brooki",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "de5b055b-f8e9-4ba0-89e0-c5c9acb701a7",
+          "name": "BROOKI",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "01c65098-6d91-416b-9a66-9819f6d606a4",
+      "name": "Wilmington Symphony Orchestra",
+      "tier": "no_results",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": []
+    },
+    {
+      "artist_id": "0219a320-afd8-475c-b9cb-d27d1e721f53",
+      "name": "The Rush Tribute Project",
+      "tier": "skipped_tribute_pattern"
+    },
+    {
+      "artist_id": "0249b0d9-65be-444e-9a12-188b41464a75",
+      "name": "TransAtlantic Ensemble",
+      "tier": "mb_no_spotify_link",
+      "matched_spotify_id": null,
+      "matched_spotify_name": null,
+      "matched_popularity": null,
+      "matched_mbid": null,
+      "top_candidates": [
+        {
+          "id": "04853efe-c948-4c58-b396-77f2ae5dc99f",
+          "name": "TransAtlantic Ensemble",
+          "score": 100
+        }
+      ]
+    },
+    {
+      "artist_id": "02890828-477b-4949-b174-547a2543edfe",
+      "name": "Winter McQuinn",
+      "tier": "tier_a_auto_link",
+      "matched_spotify_id": "6I0liQbFH687PhtMjQ4WMK",
+      "matched_spotify_name": "Winter McQuinn",
+      "matched_popularity": null,
+      "matched_mbid": "07941ed1-4db3-48c5-8ab6-290166bf87e0",
+      "top_candidates": [
+        {
+          "id": "07941ed1-4db3-48c5-8ab6-290166bf87e0",
+          "name": "Winter McQuinn",
+          "score": 100
+        },
+        {
+          "id": "7f204362-c5a0-4b7b-86e9-d65ba9107d21",
+          "name": "Winter McQuinn & The Garden Gnomes",
+          "score": 73
+        }
+      ],
+      "written": true
+    }
+  ]
+}

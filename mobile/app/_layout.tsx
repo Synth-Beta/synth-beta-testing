@@ -629,6 +629,13 @@ function RootLayout() {
 
     if (session && inAuth) {
       router.replace(homeAfterAuth(!isOnboardingComplete ? ONBOARDING_FLOW_ENTRY : needsEmail ? '/email-required' : '/(tabs)'));
+      // Existing account that opened an invite link while signed out: the code was saved, but
+      // only new-user onboarding read it, so the invite was silently dropped. Show it now.
+      if (isOnboardingComplete && !needsEmail) {
+        void InviteService.getPending().then((code) => {
+          if (code) router.push(`/i/${code}` as Href);
+        });
+      }
       return;
     }
 

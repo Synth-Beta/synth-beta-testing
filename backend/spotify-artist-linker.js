@@ -24,6 +24,14 @@
  *   node backend/spotify-artist-linker.js                  # dry run, first 200 candidates, no writes
  *   node backend/spotify-artist-linker.js --limit=1000      # dry run, first 1000 candidates
  *   node backend/spotify-artist-linker.js --limit=1000 --write   # actually writes tier-A matches
+ *   node backend/spotify-artist-linker.js --source=musicbrainz --limit=500 --write
+ *
+ * --source=musicbrainz: no Spotify API at all. Reads the Spotify link from the
+ * artist's MusicBrainz url-relations (free, no key). Only artists MusicBrainz
+ * knows get linked, which in practice means the established/mid-size acts.
+ * Tier A = one exact-name MusicBrainz artist (score >= 95, or our stored MBID)
+ * with exactly one Spotify artist URL. Paced at 3s/request (see
+ * scripts/fetch-artist-genres.mjs for why 1/s trips their 503 throttle).
  *
  * Candidates are pulled ordered by num_upcoming_events DESC, so the artists
  * that actually matter for the feed get linked first.
@@ -43,6 +51,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const LIMIT = Number(args.find((a) => a.startsWith('--limit='))?.split('=')[1] ?? 200);
 const WRITE = args.includes('--write');
+const SOURCE = args.find((a) => a.startsWith('--source='))?.split('=')[1] ?? 'spotify';
+if (SOURCE !== 'spotify' && SOURCE !== 'musicbrainz') {
+  console.error(`Unknown --source=${SOURCE} (use spotify or musicbrainz).`);
+  process.exit(1);
+}
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -53,7 +66,7 @@ if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) {
   console.error('Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY environment variables.');
   process.exit(1);
 }
-if (!SPOTIFY_CLIENT_ID || !SPOTIFY_CLIENT_SECRET) {
+if (SOURCE === 'spotify' && (!SPOTIFY_CLIENT_ID || !SPOTIFY_CLIENT_SECRET)) {
   console.error('Missing SPOTIFY_CLIENT_ID or SPOTIFY_CLIENT_SECRET environment variables.');
   process.exit(1);
 }
@@ -166,6 +179,78 @@ async function searchSpotifyArtist(token, name, attempt = 0) {
   return data.artists?.items ?? [];
 }
 
+const MB_BASE = 'https://musicbrainz.org/ws/2';
+const MB_USER_AGENT = 'SynthApp/1.0 (+https://getsynth.app)';
+const MB_DELAY_MS = 3000;
+let lastMbCallAt = 0;
+
+async function musicBrainzGet(pathname, params, attempt = 0) {
+  const wait = lastMbCallAt + MB_DELAY_MS - Date.now();
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  lastMbCallAt = Date.now();
+  const url = new URL(MB_BASE + pathname);
+  for (const [k, v] of Object.entries({ ...params, fmt: 'json' })) url.searchParams.set(k, v);
+  const resp = await fetch(url, {
+    headers: { 'User-Agent': MB_USER_AGENT, Accept: 'application/json' },
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
+  // MusicBrainz throttles in bursts with 503 + Retry-After: 1, even at this pace (seen after
+  // ~180 requests). Retrying 3s later kept getting 503, so back off 5s, 10s ... 120s
+  // (~5 min total) before giving up and stopping the run like the Spotify 429 path does.
+  if (resp.status === 503 || resp.status === 429) {
+    const retryAfter = Number(resp.headers.get('retry-after') || 60);
+    if (attempt >= 6) throw new RateLimitedError(retryAfter);
+    const backoffS = Math.max(retryAfter, Math.min(5 * 2 ** attempt, 120));
+    console.log(`  MusicBrainz busy (${resp.status}), waiting ${backoffS}s (retry ${attempt + 1}/6)`);
+    await new Promise((r) => setTimeout(r, backoffS * 1000));
+    return musicBrainzGet(pathname, params, attempt + 1);
+  }
+  if (resp.status === 404) return null;
+  if (!resp.ok) throw new Error(`MusicBrainz ${pathname} failed: ${resp.status}`);
+  return resp.json();
+}
+
+// Artists MusicBrainz already answered for (linked or not). Without this every run re-checks
+// the same top unlinked artists, since misses stay unlinked and sort first again.
+const MB_CHECKED_PATH = path.join(__dirname, 'musicbrainz-checked.json');
+const mbChecked = new Set(
+  SOURCE === 'musicbrainz' && fs.existsSync(MB_CHECKED_PATH) ? JSON.parse(fs.readFileSync(MB_CHECKED_PATH, 'utf8')) : []
+);
+function markMbChecked(artistId) {
+  mbChecked.add(artistId);
+  fs.writeFileSync(MB_CHECKED_PATH, JSON.stringify([...mbChecked]));
+}
+
+function spotifyIdsFromRelations(relations) {
+  const ids = new Set();
+  for (const rel of relations || []) {
+    const m = /open\.spotify\.com\/artist\/([A-Za-z0-9]{22})/.exec(rel?.url?.resource || '');
+    if (m) ids.add(m[1]);
+  }
+  return [...ids];
+}
+
+// Returns the same { tier, matched, top } pieces the Spotify path builds.
+async function matchViaMusicBrainz(artist) {
+  const ids = Array.isArray(artist.external_identifiers) ? artist.external_identifiers : [];
+  let mbid = ids.find((e) => e?.source === 'musicbrainz' && Array.isArray(e.identifier))?.identifier[0] ?? null;
+  let top = [];
+  if (!mbid) {
+    const found = await musicBrainzGet('/artist', { query: `artist:"${artist.name.replace(/["\\]/g, ' ')}"`, limit: '5' });
+    const hits = found?.artists ?? [];
+    top = hits.slice(0, 3).map((h) => ({ id: h.id, name: h.name, score: h.score }));
+    const exact = hits.filter((h) => h.score >= 95 && normalizeName(h.name) === normalizeName(artist.name));
+    if (hits.length === 0) return { tier: 'no_results', matched: null, top };
+    if (exact.length > 1) return { tier: 'tier_b_ambiguous_exact_matches', matched: null, top };
+    if (exact.length === 0) return { tier: 'tier_c_no_exact_match', matched: null, top };
+    mbid = exact[0].id;
+  }
+  const detail = await musicBrainzGet(`/artist/${mbid}`, { inc: 'url-rels' });
+  const spotifyIds = spotifyIdsFromRelations(detail?.relations);
+  if (spotifyIds.length === 1) return { tier: 'tier_a_auto_link', matched: { id: spotifyIds[0], name: detail.name, mbid }, top };
+  return { tier: spotifyIds.length ? 'tier_b_multiple_spotify_urls' : 'mb_no_spotify_link', matched: null, top };
+}
+
 async function fetchCandidates(limit) {
   // Artists with no spotify entry in external_identifiers yet, prioritized by
   // upcoming event count so the ones that actually surface in the feed get
@@ -206,7 +291,7 @@ async function fetchCandidates(limit) {
 
     for (const a of rows) {
       const ids = Array.isArray(a.external_identifiers) ? a.external_identifiers : [];
-      if (!ids.some((e) => e?.source === 'spotify')) {
+      if (!ids.some((e) => e?.source === 'spotify') && !mbChecked.has(a.id)) {
         withoutSpotify.push(a);
       }
     }
@@ -219,16 +304,16 @@ async function fetchCandidates(limit) {
 }
 
 async function main() {
-  console.log(`Spotify Artist Linker — ${WRITE ? 'WRITE MODE' : 'DRY RUN'}, candidate limit ${LIMIT}`);
+  console.log(`Spotify Artist Linker (${SOURCE}) — ${WRITE ? 'WRITE MODE' : 'DRY RUN'}, candidate limit ${LIMIT}`);
 
   const candidates = await fetchCandidates(LIMIT);
   console.log(`Fetched ${candidates.length} candidate artists (no spotify id yet, prioritized by upcoming events).`);
 
   const checkpointPath = path.join(__dirname, `spotify-link-report-${Date.now()}.json`);
 
-  let token = await getSpotifyToken();
+  let token = SOURCE === 'spotify' ? await getSpotifyToken() : null;
   let tokenObtainedAt = Date.now();
-  console.log('Obtained Spotify app access token.');
+  if (token) console.log('Obtained Spotify app access token.');
 
   const results = [];
   let tierACount = 0;
@@ -241,7 +326,7 @@ async function main() {
     // Client Credentials tokens expire after ~1hr; a run this size can outlast
     // that, so refresh proactively at 50min rather than let every subsequent
     // request start silently failing with 401s.
-    if (Date.now() - tokenObtainedAt > 50 * 60 * 1000) {
+    if (token && Date.now() - tokenObtainedAt > 50 * 60 * 1000) {
       token = await getSpotifyToken();
       tokenObtainedAt = Date.now();
       console.log(`  ...refreshed Spotify access token at candidate ${i + 1}/${candidates.length}`);
@@ -258,14 +343,16 @@ async function main() {
     }
 
     let items;
+    let mbResult = null;
     try {
-      items = await searchSpotifyArtist(token, artist.name);
+      if (SOURCE === 'musicbrainz') mbResult = await matchViaMusicBrainz(artist);
+      else items = await searchSpotifyArtist(token, artist.name);
     } catch (err) {
       if (err instanceof RateLimitedError) {
         // Stop the whole run rather than sleep through an hour-plus lockout --
         // save what we have and let the operator resume later once quota
         // resets, instead of silently blocking for potentially hours.
-        console.error(`\nSpotify rate limit hit at candidate ${i + 1}/${candidates.length} (${artist.name}).`);
+        console.error(`\n${SOURCE} rate limit hit at candidate ${i + 1}/${candidates.length} (${artist.name}).`);
         console.error(`Retry-After: ${err.retryAfterSeconds}s (~${Math.round(err.retryAfterSeconds / 60)} min). Stopping run.`);
         fs.writeFileSync(checkpointPath, JSON.stringify({
           limit: LIMIT, write: WRITE, inProgress: false, stoppedForRateLimit: true,
@@ -279,11 +366,15 @@ async function main() {
       continue;
     }
 
-    const normalizedOurs = normalizeName(artist.name);
-    const exactMatches = items.filter((it) => normalizeName(it.name) === normalizedOurs);
-
     let tier;
     let matched = null;
+    if (mbResult) {
+      ({ tier, matched } = mbResult);
+      items = mbResult.top;
+      if (tier === 'tier_a_auto_link') tierACount++;
+    } else {
+    const normalizedOurs = normalizeName(artist.name);
+    const exactMatches = items.filter((it) => normalizeName(it.name) === normalizedOurs);
     if (items.length === 0) {
       tier = 'no_results';
     } else if (exactMatches.length === 1) {
@@ -295,6 +386,7 @@ async function main() {
     } else {
       tier = 'tier_c_no_exact_match';
     }
+    }
 
     results.push({
       artist_id: artist.id,
@@ -303,7 +395,8 @@ async function main() {
       matched_spotify_id: matched?.id ?? null,
       matched_spotify_name: matched?.name ?? null,
       matched_popularity: matched?.popularity ?? null,
-      top_candidates: items.slice(0, 3).map((it) => ({ id: it.id, name: it.name, popularity: it.popularity })),
+      matched_mbid: matched?.mbid ?? null,
+      top_candidates: items.slice(0, 3).map((it) => ({ id: it.id, name: it.name, popularity: it.popularity, score: it.score })),
     });
 
     if (WRITE && tier === 'tier_a_auto_link') {
@@ -332,7 +425,8 @@ async function main() {
     // limit is a rolling total-request-count (not just per-second), this may
     // still hit it eventually -- that's what the RateLimitedError abort above
     // is for, so the run stops cleanly instead of blocking for hours either way.
-    await new Promise((r) => setTimeout(r, 1000));
+    if (mbResult && WRITE && (tier !== 'tier_a_auto_link' || results[results.length - 1].written)) markMbChecked(artist.id);
+    if (SOURCE === 'spotify') await new Promise((r) => setTimeout(r, 1000));
     if ((i + 1) % 25 === 0) {
       console.log(`  ...${i + 1}/${candidates.length} processed`);
     }

@@ -107,6 +107,14 @@ export const NotificationsPage = ({
             const reqId = (n.data as any)?.request_id;
             return !!reqId && !pendingIds.has(String(reqId));
           });
+          // The database writes two notifications per request; drop the extra copy.
+          const seenReq = new Set<string>();
+          for (const n of friendRequestNotifs) {
+            const reqId = String((n.data as any)?.request_id ?? '');
+            if (!reqId || !pendingIds.has(reqId)) continue;
+            if (seenReq.has(reqId)) staleNotifs.push(n);
+            else seenReq.add(reqId);
+          }
 
           if (staleNotifs.length > 0) {
             // Silently delete stale notifications from DB

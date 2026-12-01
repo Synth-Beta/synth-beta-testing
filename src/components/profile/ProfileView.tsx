@@ -11,7 +11,7 @@ import { ArrowLeft, Edit, Heart, MapPin, Calendar, Instagram, ExternalLink, Sett
 import { PassportBucketListView } from '@/components/passport/PassportBucketListView';
 import { FollowersModal } from './FollowersModal';
 import { FollowingModal } from './FollowingModal';
-import { createFriendRequest, rankFriendSuggestionsForRail } from '@synth/shared';
+import { acceptFriendRequest, createFriendRequest, rankFriendSuggestionsForRail } from '@synth/shared';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { format } from 'date-fns';
@@ -927,8 +927,11 @@ const { user, sessionExpired } = useAuth();
   const handleSendFriendRequestFromProfile = async (userId: string) => {
     try {
       const result = await createFriendRequest(supabase, userId);
-      if (result.ok || result.kind === 'business') {
+      // web tsconfig is non-strict, so narrow on 'kind' in result, not on result.ok.
+      if (result.ok || ('kind' in result && result.kind === 'business')) {
         setProfileFriendSuggestions(prev => prev.filter(s => s.user_id !== userId));
+      } else {
+        toast({ title: 'Could not send request', description: 'Check your connection and try again.', variant: 'destructive' });
       }
     } catch (error: any) {
       logger.error('Error sending friend request:', error);
@@ -1487,6 +1490,7 @@ const { user, sessionExpired } = useAuth();
 
       if (receivedRequest && receivedRequest.length > 0) {
         setFriendStatus('pending_received');
+        setPendingRequestId(receivedRequest[0].id);
         return;
       }
 
@@ -1506,13 +1510,17 @@ const { user, sessionExpired } = useAuth();
       logger.debug('Sending friend request to:', targetUserId);
 
       const result = await createFriendRequest(supabase, targetUserId);
-      if (!result.ok) {
-        if (result.kind === 'network') return;
+      if (!result.ok && 'kind' in result) {
         logger.error('Error creating friend request:', result.message);
+        toast({
+          title: 'Could not send request',
+          description: result.kind === 'business' ? (result.message || 'A request between you already exists.') : 'Check your connection and try again.',
+          variant: 'destructive',
+        });
         return;
       }
 
-      let requestId: string | null = result.requestId ?? null;
+      let requestId: string | null = ('requestId' in result ? result.requestId : null) ?? null;
       if (!requestId) {
         requestId = await FriendsService.getPendingRequestId(currentUserId, targetUserId);
       }
@@ -2062,22 +2070,23 @@ const { user, sessionExpired } = useAuth();
                       </Button>
                     )}
                     {friendStatus === 'pending_received' && (
-                      <Button 
-                        disabled 
-                        variant="outline" 
-                        size="sm" 
-                        style={{ 
-                          borderColor: 'var(--info-blue-500)',
-                          color: 'var(--info-blue-500)',
-                          backgroundColor: 'var(--state-disabled-bg)',
-                          cursor: 'not-allowed',
-                          flex: 1,
-                          minWidth: 0,
+                      <Button
+                        size="sm"
+                        disabled={!pendingRequestId}
+                        style={{ flex: 1, minWidth: 0 }}
+                        aria-label="Accept friend request"
+                        onClick={async () => {
+                          if (!pendingRequestId) return;
+                          const result = await acceptFriendRequest(supabase, pendingRequestId);
+                          if (result.ok) {
+                            setFriendStatus('friends');
+                            setPendingRequestId(null);
+                          } else {
+                            toast({ title: 'Could not accept request', description: 'Please try again.', variant: 'destructive' });
+                          }
                         }}
-                        aria-label="Friend request already sent"
-                        aria-disabled="true"
                       >
-                        Respond to Request
+                        Accept Request
                       </Button>
                     )}
                     {friendStatus === 'friends' && (

@@ -58,6 +58,7 @@ import { useShareDeepLink } from '@/hooks/useShareDeepLink';
 import { GlobalDetailModals } from './GlobalDetailModals';
 import { GlobalModals } from './GlobalModals';
 import { toast } from '@/hooks/use-toast';
+import { usePendingInviteRedeem } from '@/hooks/usePendingInviteRedeem';
 
 type ViewType =
   | 'feed'
@@ -102,6 +103,8 @@ export const MainApp = ({ onSignOut }: MainAppProps) => {
   const [profileKey, setProfileKey] = useState(0);
   const [isChatSelected, setIsChatSelected] = useState(false); // Track if a chat is selected in UnifiedChatView
   const { user, session, loading, sessionExpired, signOut, resetSessionExpired } = useAuth();
+  // Invite saved on join.getsynth.app/i/CODE ("Join on the web"): redeem once past onboarding.
+  usePendingInviteRedeem(user?.id, currentView !== 'onboarding' && currentView !== 'auth');
   const layoutMode = useWebLayoutMode();
   const menuNotificationBadgeCount = useMenuNotificationBadgeCount(user?.id);
   const webDesktopChrome = layoutMode === 'web-desktop';

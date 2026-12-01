@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { SYNTH_APP_STORE_URL } from '@/services/shareService';
 import { useInAppBrowserEscape } from '@/hooks/useInAppBrowserEscape';
 import { InAppBrowserFallbackModal } from '@/components/InAppBrowserFallbackModal';
+import { savePendingInvite } from '@/hooks/usePendingInviteRedeem';
 
 type Invite = {
   code: string;
@@ -87,6 +88,20 @@ export default function InvitePage() {
         >
           Get Synth on the App Store
         </a>
+
+        {invite && (
+          <button
+            type="button"
+            onClick={() => {
+              // Signed in: the app redeems it on load. Signed out: redeemed after sign-up/onboarding.
+              savePendingInvite(normalized);
+              window.location.assign('/');
+            }}
+            className="mt-3 w-full min-h-[44px] rounded-full border border-[#CC2486] py-3 text-base font-semibold text-[#CC2486]"
+          >
+            Join on the web instead
+          </button>
+        )}
 
         {invite && (
           <div className="mt-4 w-full rounded-2xl border border-dashed border-neutral-300 bg-[var(--neutral-0)] p-4">
