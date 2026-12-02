@@ -55,6 +55,19 @@ export function stripServerOwned(payload) {
 }
 
 /**
+ * JamBase's external identifiers for an artist, plus any stored entry from a source
+ * JamBase didn't send (e.g. Spotify ids added by backend/spotify-artist-linker.js).
+ * Replacing the list outright wiped those links on every sync that touched the artist.
+ * Returns undefined when JamBase sent none, so the caller leaves the column alone.
+ */
+export function mergeExternalIdentifiers(existing, incoming) {
+  if (!Array.isArray(incoming)) return undefined;
+  const sent = new Set(incoming.map((e) => e?.source));
+  const kept = Array.isArray(existing) ? existing.filter((e) => !sent.has(e?.source)) : [];
+  return [...incoming, ...kept];
+}
+
+/**
  * True when every field in `payload` already matches `existing` — i.e. an UPDATE
  * would be a no-op. `existing` being absent means "no stored row", so write.
  */

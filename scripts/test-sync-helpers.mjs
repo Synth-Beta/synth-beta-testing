@@ -1,6 +1,14 @@
 // Run: node scripts/test-sync-helpers.mjs
 import assert from 'node:assert/strict';
-import { sameValue } from './sync-helpers.mjs';
+import { mergeExternalIdentifiers, sameValue } from './sync-helpers.mjs';
+
+// --- mergeExternalIdentifiers -------------------------------------------------
+const spotify = { source: 'spotify', identifier: ['6I0liQbFH687PhtMjQ4WMK'] };
+const jb = { source: 'jambase', identifier: ['123'] };
+assert.deepEqual(mergeExternalIdentifiers([jb, spotify], [jb]), [jb, spotify], 'keeps a link JamBase did not send');
+assert.deepEqual(mergeExternalIdentifiers([spotify], [{ source: 'spotify', identifier: ['x'] }]), [{ source: 'spotify', identifier: ['x'] }], 'JamBase wins for sources it sends');
+assert.equal(mergeExternalIdentifiers([spotify], null), undefined, 'nothing sent: leave the column alone');
+assert.deepEqual(mergeExternalIdentifiers(null, [jb]), [jb]);
 
 // --- sameValue --------------------------------------------------------------
 assert.equal(sameValue('Union Stage', 'Union Stage'), true);

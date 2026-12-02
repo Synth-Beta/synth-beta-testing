@@ -18,7 +18,7 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 import JambaseSyncService from '../backend/jambase-sync-service.mjs';
 import { fetchGenresForArtist, isEmptyGenres } from './fetch-artist-genres.mjs';
-import { isUnchanged, stripServerOwned } from './sync-helpers.mjs';
+import { isUnchanged, mergeExternalIdentifiers, stripServerOwned } from './sync-helpers.mjs';
 import { postEventIngestReport } from '../api/_lib/eventIngestReport.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -616,6 +616,9 @@ class IncrementalSync3NF {
         // state. It also drops last_synced_at, whose fresh timestamp would make
         // every row look changed below.
         const updateData = stripServerOwned(artistData);
+        const mergedIds = mergeExternalIdentifiers(existingArtist?.external_identifiers, updateData.external_identifiers);
+        if (mergedIds) updateData.external_identifiers = mergedIds;
+        else delete updateData.external_identifiers;
         if (shouldUpdateGenres) {
           updateData.genres = mergedGenres.length > 0 ? mergedGenres : existingArray;
         }

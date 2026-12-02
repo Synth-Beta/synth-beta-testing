@@ -674,9 +674,12 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
                         }
                       }}
                     >
+                      {/* border-destructive is what scrollToFirstFieldError looks for; without it the
+                          error sat off-screen and people kept pressing the button (19 taps, Dec 1). */}
                       <SelectTrigger
                         id="acquisition_source_select"
-                        className="bg-white w-full"
+                        aria-invalid={acquisitionSourceError && acquisitionSource === null ? true : undefined}
+                        className={`bg-white w-full ${acquisitionSourceError && acquisitionSource === null ? 'border-destructive' : ''}`}
                       >
                         <SelectValue placeholder="Select a source" />
                       </SelectTrigger>

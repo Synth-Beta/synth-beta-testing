@@ -6,9 +6,9 @@
     "semantic_hash": "84fe5a9b24e7ce461bf8f9c270da65e3"
   },
   "api/push-notification-webhook.ts": {
-    "mtime": 1793658286.7405186,
-    "seen": 1793658387.1812675,
-    "ast_hash": "6301166df9615ba3dac8b89adc91d6d4",
+    "mtime": 1796155555.2659864,
+    "seen": 1796155824.843777,
+    "ast_hash": "5ed92ed4f8581bf8771ded1ced3d6cb0",
     "semantic_hash": ""
   },
   "api/setlists/search.ts": {
@@ -720,9 +720,9 @@
     "semantic_hash": ""
   },
   "mobile/src/components/notifications/NotificationsFeed.tsx": {
-    "mtime": 1795894510.9004147,
-    "seen": 1795908947.2828486,
-    "ast_hash": "050edef5b5da2789fb67bdf48d59e1a6",
+    "mtime": 1796155582.2996826,
+    "seen": 1796155824.843777,
+    "ast_hash": "8d693a8de6cf8a206c916d25ec16eee1",
     "semantic_hash": ""
   },
   "mobile/src/components/profile/ProfileMyEventsPanel.tsx": {
@@ -978,10 +978,10 @@
     "semantic_hash": "2e259cfd16d148445581b9ab30458856"
   },
   "mobile/src/services/notificationService.ts": {
-    "mtime": 1791563914.2399437,
-    "seen": 1791513273.7577846,
-    "ast_hash": "0ce2f80863b4a917aeca853ceb8bda70",
-    "semantic_hash": "0ce2f80863b4a917aeca853ceb8bda70"
+    "mtime": 1796155555.947739,
+    "seen": 1796155824.843777,
+    "ast_hash": "08d5631a1454782d89d6954b408fb386",
+    "semantic_hash": ""
   },
   "mobile/src/services/onboardingService.ts": {
     "mtime": 1794267352.6177912,
@@ -1560,9 +1560,9 @@
     "semantic_hash": "200b2f769743766f52c7152819a66ac6"
   },
   "src/components/NotificationsPage.tsx": {
-    "mtime": 1796136576.539965,
-    "seen": 1796138291.0915375,
-    "ast_hash": "114ba892c1b43f77fb3b424ebb25207e",
+    "mtime": 1796155597.7987232,
+    "seen": 1796155824.843777,
+    "ast_hash": "442fda35367415bf03bdd1630d4a05b9",
     "semantic_hash": ""
   },
   "src/components/OnboardingPreferencesSettings.tsx": {
@@ -13410,9 +13410,9 @@
     "semantic_hash": ""
   },
   "backend/spotify-link-report-1796138221242.json": {
-    "mtime": 1796154059.3763483,
-    "seen": 1796154151.8363214,
-    "ast_hash": "9ba72d7f8489223781f851569a767427",
+    "mtime": 1796155376.914715,
+    "seen": 1796155824.843777,
+    "ast_hash": "2847c95cf1c19ef4a1d756cbed29c353",
     "semantic_hash": ""
   },
   "supabase/migrations/20261201120000_friend_request_single_notification.sql": {
@@ -13425,6 +13425,24 @@
     "mtime": 1796137256.3154638,
     "seen": 1796154151.9273233,
     "ast_hash": "50c1880104e8178d4c7580aef4070ba9",
+    "semantic_hash": ""
+  },
+  "supabase/data-fixes-2026-12-01/01_clear_empty_uploads.sql": {
+    "mtime": 1796142724.8631797,
+    "seen": 1796155824.843777,
+    "ast_hash": "f2fb853fafa99066f67cff436e8de4e5",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261201130000_review_counts_single_trigger.sql": {
+    "mtime": 1796151020.754018,
+    "seen": 1796155824.843777,
+    "ast_hash": "2db1befd529cdd2d61f2fc438476c812",
+    "semantic_hash": ""
+  },
+  "supabase/rollback/20261201_review_counts_before.sql": {
+    "mtime": 1796151021.8270037,
+    "seen": 1796155824.843777,
+    "ast_hash": "817af4d3db9959a20baff672d27bad16",
     "semantic_hash": ""
   }
 }
