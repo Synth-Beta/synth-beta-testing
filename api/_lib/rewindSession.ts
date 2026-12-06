@@ -555,7 +555,6 @@ export async function handleRewindAdmin(req: VercelRequest, res: VercelResponse)
         .from('users')
         .select('user_id, name, username, email, account_status', { count: 'exact' })
         .eq('account_status', 'active')
-        .or('is_bot.is.null,is_bot.eq.false')
         .order('created_at', { ascending: false });
       if (q) {
         const safe = q.replace(/[%(),]/g, '').slice(0, 80);

@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ChevronLeft,
   ChevronRight,
   Loader2,
   RefreshCw,
+  Search,
   Send,
   ShieldOff,
   Sparkles,
@@ -16,15 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import RewindStory from '@synth/rewind/RewindStory';
 import type { Slide } from '@synth/rewind/engine/rewind.ts';
 
@@ -87,6 +80,44 @@ function userLabel(row: UserRow | null | undefined) {
   return row.user?.name || row.user?.username || row.user?.email || row.user_id.slice(0, 8);
 }
 
+function PhonePreview({
+  slides,
+  mode,
+  quizAnswers,
+  onQuizAnswer,
+  storyKey,
+}: {
+  slides: Slide[];
+  mode: 'personal' | 'community';
+  quizAnswers: number[];
+  onQuizAnswer: (q: number, a: number) => void;
+  storyKey: string;
+}) {
+  return (
+    <div className="mx-auto w-full max-w-[390px]">
+      <div
+        className="relative mx-auto overflow-hidden rounded-[28px] border border-black/15 shadow-xl bg-[#0E0E0E]"
+        style={{ width: 390, height: 780, maxWidth: '100%' }}
+      >
+        <div className="absolute inset-0">
+          <RewindStory
+            key={storyKey}
+            slides={slides}
+            mode={mode}
+            quizAnswers={quizAnswers}
+            onQuizAnswer={onQuizAnswer}
+            onClose={() => undefined}
+            onShareSummary={async () => undefined}
+            onFinish={() => undefined}
+            finishLabel="End of preview"
+            embedded
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function RewindAdminPanel() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
@@ -98,38 +129,44 @@ export default function RewindAdminPanel() {
   const [query, setQuery] = useState('');
   const [queryDraft, setQueryDraft] = useState('');
   const [testEmail, setTestEmail] = useState('pesceelauren@gmail.com');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [previewSlides, setPreviewSlides] = useState<Slide[] | null>(null);
   const [previewMode, setPreviewMode] = useState<'personal' | 'community'>('personal');
   const [previewQuiz, setPreviewQuiz] = useState<number[]>([]);
   const [previewMeta, setPreviewMeta] = useState('');
-  const [previewUserId, setPreviewUserId] = useState<string | null>(null);
-  const [previewOpen, setPreviewOpen] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
-  const [showSlideData, setShowSlideData] = useState(false);
+  const [listLoading, setListLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const limit = 50;
 
-  const previewIndex = useMemo(
-    () => (previewUserId ? users.findIndex((u) => u.user_id === previewUserId) : -1),
-    [previewUserId, users],
-  );
+  const selected = users.find((u) => u.user_id === selectedId) ?? null;
 
   const refresh = useCallback(async () => {
     setError(null);
-    const data = await adminRewind('get_settings');
-    setSettings(data.settings);
-    setStats(data.stats);
-    if (data.publicUrl) setPublicUrl(data.publicUrl);
-    const list = await adminRewind('list_users', {
-      mode: modeFilter,
-      q: query,
-      limit,
-      page,
-    });
-    setUsers(list.users ?? []);
-    setTotalUsers(Number(list.total) || (list.users?.length ?? 0));
+    setListLoading(true);
+    try {
+      const data = await adminRewind('get_settings');
+      setSettings(data.settings);
+      setStats(data.stats);
+      if (data.publicUrl) setPublicUrl(data.publicUrl);
+      const list = await adminRewind('list_users', {
+        mode: modeFilter,
+        q: query,
+        limit,
+        page,
+      });
+      const nextUsers: UserRow[] = list.users ?? [];
+      setUsers(nextUsers);
+      setTotalUsers(Number(list.total) || nextUsers.length);
+      setSelectedId((current) => {
+        if (current && nextUsers.some((u) => u.user_id === current)) return current;
+        return nextUsers[0]?.user_id ?? null;
+      });
+    } finally {
+      setListLoading(false);
+    }
   }, [modeFilter, query, page]);
 
   useEffect(() => {
@@ -139,6 +176,40 @@ export default function RewindAdminPanel() {
   useEffect(() => {
     setPage(1);
   }, [modeFilter, query]);
+
+  const loadPreview = useCallback(async (row: UserRow, force = false) => {
+    setPreviewLoading(true);
+    setSelectedId(row.user_id);
+    setError(null);
+    try {
+      const data = await adminRewind('preview_user', { userId: row.user_id, force });
+      setPreviewSlides((data.slides as Slide[]) ?? null);
+      setPreviewMode(data.mode === 'community' ? 'community' : 'personal');
+      setPreviewQuiz(Array.isArray(data.quizAnswers) ? data.quizAnswers : []);
+      setPreviewMeta(
+        `${userLabel(row)} · ${data.mode}${data.fromSnapshot ? ' · saved snapshot' : ' · freshly generated'}${
+          typeof data.showCount === 'number' ? ` · ${data.showCount} shows` : ''
+        }`,
+      );
+    } catch (err) {
+      setPreviewSlides(null);
+      setPreviewMeta(userLabel(row));
+      setError(err instanceof Error ? err.message : 'Preview failed');
+    } finally {
+      setPreviewLoading(false);
+    }
+  }, []);
+
+  // Proofread-style: selecting a recipient loads the visual preview.
+  // selectedId null is used for fixtures — do not wipe that preview.
+  useEffect(() => {
+    if (!selectedId) return;
+    const row = users.find((u) => u.user_id === selectedId);
+    if (!row) return;
+    void loadPreview(row, false);
+    // Only re-run when the selected user changes, not on every users refresh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId]);
 
   const run = async (label: string, fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -159,38 +230,6 @@ export default function RewindAdminPanel() {
     await run('Settings updated', () => adminRewind('update_settings', patch));
   };
 
-  const loadPreview = async (row: UserRow, force = false) => {
-    setPreviewLoading(true);
-    setPreviewUserId(row.user_id);
-    setPreviewOpen(true);
-    setError(null);
-    try {
-      const data = await adminRewind('preview_user', { userId: row.user_id, force });
-      setPreviewSlides((data.slides as Slide[]) ?? null);
-      setPreviewMode(data.mode === 'community' ? 'community' : 'personal');
-      setPreviewQuiz(Array.isArray(data.quizAnswers) ? data.quizAnswers : []);
-      setPreviewMeta(
-        `${userLabel(row)} · ${data.mode}${data.fromSnapshot ? ' · saved snapshot' : ' · freshly generated'}${
-          typeof data.showCount === 'number' ? ` · ${data.showCount} shows` : ''
-        }`,
-      );
-      await refresh();
-    } catch (err) {
-      setPreviewSlides(null);
-      setPreviewMeta(userLabel(row));
-      setError(err instanceof Error ? err.message : 'Preview failed');
-    } finally {
-      setPreviewLoading(false);
-    }
-  };
-
-  const stepPreview = async (delta: number) => {
-    if (previewIndex < 0) return;
-    const next = users[previewIndex + delta];
-    if (!next) return;
-    await loadPreview(next, false);
-  };
-
   const generatePage = async () => {
     const ids = users.filter((u) => !u.has_snapshot).map((u) => u.user_id).slice(0, 25);
     if (!ids.length) {
@@ -198,6 +237,23 @@ export default function RewindAdminPanel() {
       return;
     }
     await run('Generate page', () => adminRewind('generate_batch', { userIds: ids, force: false }));
+  };
+
+  const loadFixture = async (kind: 'personal' | 'community') => {
+    setBusy(true);
+    setError(null);
+    try {
+      const data = await adminRewind('preview_fixture', { kind });
+      setSelectedId(null);
+      setPreviewSlides(data.slides as Slide[]);
+      setPreviewMode(kind);
+      setPreviewQuiz(kind === 'community' ? [0, 0, 0, 0] : []);
+      setPreviewMeta(`Fixture · ${kind}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Fixture failed');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const totalPages = Math.max(1, Math.ceil(totalUsers / limit));
@@ -212,7 +268,7 @@ export default function RewindAdminPanel() {
           </CardTitle>
           <CardDescription>
             Hosted at <a className="underline" href={publicUrl} target="_blank" rel="noreferrer">{publicUrl}</a>.
-            Browse every active user&apos;s Rewind here before any public send.
+            Proofread everyone&apos;s Rewind here before any public send — pick a recipient, flip through the real experience.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -298,181 +354,172 @@ export default function RewindAdminPanel() {
         </CardContent>
       </Card>
 
-      <Tabs defaultValue="users">
+      <Tabs defaultValue="proofread">
         <TabsList>
-          <TabsTrigger value="users">Users</TabsTrigger>
-          <TabsTrigger value="preview">Fixtures</TabsTrigger>
+          <TabsTrigger value="proofread">Proofread</TabsTrigger>
+          <TabsTrigger value="tools">Fixtures & tools</TabsTrigger>
           <TabsTrigger value="distribute">Distribute</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="users" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Everyone&apos;s Rewind</CardTitle>
-              <CardDescription>
-                Active users, including people who have not opened Rewind yet. Preview generates a stable snapshot.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex flex-wrap gap-2">
-                {(['all', 'personal', 'community', 'pending', 'error'] as const).map((m) => (
-                  <Button
-                    key={m}
-                    size="sm"
-                    variant={modeFilter === m ? 'default' : 'outline'}
-                    onClick={() => setModeFilter(m)}
-                  >
-                    {m}
+        <TabsContent value="proofread" className="space-y-4">
+          <div className="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
+            <Card className="min-h-[640px]">
+              <CardHeader className="space-y-3">
+                <CardTitle className="text-base">Recipients</CardTitle>
+                <CardDescription>Active users. Click one to preview their Rewind.</CardDescription>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={queryDraft}
+                    onChange={(e) => setQueryDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') setQuery(queryDraft.trim());
+                    }}
+                    placeholder="Search email or name"
+                    className="pl-9"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {(['all', 'personal', 'community', 'pending', 'error'] as const).map((m) => (
+                    <Button
+                      key={m}
+                      type="button"
+                      size="sm"
+                      variant={modeFilter === m ? 'default' : 'outline'}
+                      onClick={() => setModeFilter(m)}
+                    >
+                      {m}
+                    </Button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" disabled={busy || listLoading} onClick={() => setQuery(queryDraft.trim())}>
+                    Search
                   </Button>
-                ))}
-                <Input
-                  className="max-w-xs"
-                  placeholder="Search name / email / username"
-                  value={queryDraft}
-                  onChange={(e) => setQueryDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') setQuery(queryDraft.trim());
-                  }}
-                />
-                <Button size="sm" variant="outline" disabled={busy} onClick={() => setQuery(queryDraft.trim())}>
-                  Search
-                </Button>
-                <Button size="sm" variant="outline" disabled={busy} onClick={() => void refresh()}>
-                  <RefreshCw className="mr-1 h-3.5 w-3.5" /> Refresh
-                </Button>
-                <Button size="sm" disabled={busy} onClick={() => void generatePage()}>
-                  Generate missing on page
-                </Button>
-              </div>
-
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>
-                  {totalUsers.toLocaleString()} users · page {page} / {totalPages}
-                </span>
-                <div className="flex gap-2">
-                  <Button size="sm" variant="outline" disabled={busy || page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
-                    <ChevronLeft className="h-3.5 w-3.5" /> Prev
+                  <Button size="sm" variant="outline" disabled={busy || listLoading} onClick={() => void refresh()}>
+                    <RefreshCw className="mr-1 h-3.5 w-3.5" /> Refresh
                   </Button>
-                  <Button size="sm" variant="outline" disabled={busy || page >= totalPages} onClick={() => setPage((p) => p + 1)}>
-                    Next <ChevronRight className="h-3.5 w-3.5" />
+                  <Button size="sm" disabled={busy} onClick={() => void generatePage()}>
+                    Generate page
                   </Button>
                 </div>
-              </div>
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>{totalUsers.toLocaleString()} · page {page}/{totalPages}</span>
+                  <div className="flex gap-1">
+                    <Button size="sm" variant="ghost" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button size="sm" variant="ghost" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="max-h-[720px] space-y-2 overflow-y-auto">
+                {listLoading ? (
+                  <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" /> Loading recipients
+                  </p>
+                ) : null}
+                {!listLoading && users.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No users in this view.</p>
+                ) : null}
+                {users.map((row) => {
+                  const active = row.user_id === selectedId;
+                  return (
+                    <button
+                      key={row.user_id}
+                      type="button"
+                      onClick={() => setSelectedId(row.user_id)}
+                      className={`w-full rounded-md border px-3 py-2 text-left transition-colors ${
+                        active ? 'border-pink-600 bg-pink-50' : 'hover:bg-muted/40'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium">{userLabel(row)}</p>
+                          <p className="truncate text-xs text-muted-foreground">{row.user?.email}</p>
+                        </div>
+                        <Badge variant="secondary">
+                          {row.mode || (row.has_snapshot ? 'ready' : 'pending')}
+                        </Badge>
+                      </div>
+                      {row.generation_error ? (
+                        <p className="mt-1 flex items-center gap-1 text-xs text-destructive">
+                          <AlertTriangle className="h-3 w-3" /> {row.generation_error.slice(0, 60)}
+                        </p>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </CardContent>
+            </Card>
 
-              <div className="rounded-md border overflow-auto max-h-[520px]">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>User</TableHead>
-                      <TableHead>Mode</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Opened</TableHead>
-                      <TableHead>Delivery</TableHead>
-                      <TableHead></TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {users.map((row) => (
-                      <TableRow key={row.user_id}>
-                        <TableCell>
-                          <div className="font-medium">{userLabel(row)}</div>
-                          <div className="text-xs text-muted-foreground">{row.user?.email}</div>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="secondary">{row.mode || (row.has_snapshot ? '—' : 'unknown')}</Badge>
-                        </TableCell>
-                        <TableCell>
-                          {row.has_snapshot ? 'ready' : row.generation_status}
-                          {row.generation_error ? (
-                            <div className="text-xs text-destructive flex items-center gap-1">
-                              <AlertTriangle className="h-3 w-3" /> {row.generation_error.slice(0, 80)}
-                            </div>
-                          ) : null}
-                          {row.personality_label ? (
-                            <div className="text-xs text-muted-foreground">{row.personality_label}</div>
-                          ) : null}
-                        </TableCell>
-                        <TableCell className="text-xs">
-                          {row.first_opened_at ? new Date(row.first_opened_at).toLocaleString() : '—'}
-                          {row.completed_at ? (
-                            <div>Done {new Date(row.completed_at).toLocaleString()}</div>
-                          ) : null}
-                        </TableCell>
-                        <TableCell className="text-xs">
-                          {row.email_sent_at ? 'Email ✓' : 'Email —'}
-                          <br />
-                          {row.notification_sent_at ? 'Notif ✓' : 'Notif —'}
-                        </TableCell>
-                        <TableCell className="space-x-1 whitespace-nowrap">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={busy || previewLoading}
-                            onClick={() => void loadPreview(row, false)}
-                          >
-                            Preview
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            disabled={busy || previewLoading}
-                            onClick={() => void loadPreview(row, true)}
-                          >
-                            Regen
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                    {!users.length ? (
-                      <TableRow>
-                        <TableCell colSpan={6} className="text-center text-muted-foreground">
-                          No users matched this filter.
-                        </TableCell>
-                      </TableRow>
-                    ) : null}
-                  </TableBody>
-                </Table>
-              </div>
-            </CardContent>
-          </Card>
+            <Card className="min-h-[640px]">
+              <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <CardTitle className="text-base">
+                    {selected ? userLabel(selected) : previewMeta.includes('Fixture') ? 'Fixture preview' : 'Pick a recipient'}
+                  </CardTitle>
+                  <CardDescription>
+                    {previewMeta || 'Choose someone on the left to see their Rewind the way they will.'}
+                  </CardDescription>
+                </div>
+                {selected ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={previewLoading || busy}
+                    onClick={() => void loadPreview(selected, true)}
+                  >
+                    Regenerate
+                  </Button>
+                ) : null}
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {previewLoading ? (
+                  <div className="flex items-center justify-center gap-2 py-24 text-sm text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" /> Building Rewind…
+                  </div>
+                ) : previewSlides?.length === 10 ? (
+                  <div className="overflow-hidden rounded-md border bg-[#F5F5F5] p-3">
+                    <PhonePreview
+                      storyKey={`${selectedId ?? 'fixture'}-${previewMode}-${previewSlides.map((s) => s.id).join('-')}`}
+                      slides={previewSlides}
+                      mode={previewMode}
+                      quizAnswers={previewQuiz}
+                      onQuizAnswer={(q, a) => {
+                        setPreviewQuiz((prev) => {
+                          const next = [...prev];
+                          next[q] = a;
+                          return next;
+                        });
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <p className="py-16 text-center text-sm text-muted-foreground">
+                    {previewSlides
+                      ? `Expected 10 slides, got ${previewSlides.length}.`
+                      : 'Select a recipient to proofread their Rewind.'}
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
 
-        <TabsContent value="preview" className="space-y-4">
+        <TabsContent value="tools" className="space-y-4">
           <Card>
             <CardHeader>
               <CardTitle>Fixtures & tools</CardTitle>
-              <CardDescription>Representative decks without touching production messaging.</CardDescription>
+              <CardDescription>Open a fixture in the Proofread preview pane without messaging anyone.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-wrap gap-2">
-              <Button
-                disabled={busy}
-                onClick={() => void run('Personal fixture', async () => {
-                  const data = await adminRewind('preview_fixture', { kind: 'personal' });
-                  setPreviewSlides(data.slides as Slide[]);
-                  setPreviewMode('personal');
-                  setPreviewQuiz([]);
-                  setPreviewMeta('Fixture · personal');
-                  setPreviewUserId(null);
-                  setPreviewOpen(true);
-                  return { slides: data.slides?.length };
-                })}
-              >
+              <Button disabled={busy} onClick={() => void loadFixture('personal')}>
                 Preview personal fixture
               </Button>
-              <Button
-                disabled={busy}
-                variant="outline"
-                onClick={() => void run('Community fixture', async () => {
-                  const data = await adminRewind('preview_fixture', { kind: 'community' });
-                  setPreviewSlides(data.slides as Slide[]);
-                  setPreviewMode('community');
-                  setPreviewQuiz([0, 0, 0, 0]);
-                  setPreviewMeta('Fixture · community');
-                  setPreviewUserId(null);
-                  setPreviewOpen(true);
-                  return { slides: data.slides?.length };
-                })}
-              >
+              <Button disabled={busy} variant="outline" onClick={() => void loadFixture('community')}>
                 Preview community fixture
               </Button>
               <Button
@@ -553,114 +600,6 @@ export default function RewindAdminPanel() {
           </Card>
         </TabsContent>
       </Tabs>
-
-      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="max-w-[440px] sm:max-w-[920px] max-h-[94vh] overflow-hidden flex flex-col gap-3 p-4 sm:p-5">
-          <DialogHeader className="space-y-1">
-            <DialogTitle>Rewind preview</DialogTitle>
-            <DialogDescription>{previewMeta || 'Loading…'}</DialogDescription>
-          </DialogHeader>
-
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={previewLoading || previewIndex <= 0}
-              onClick={() => void stepPreview(-1)}
-            >
-              <ChevronLeft className="h-3.5 w-3.5" /> Prev user
-            </Button>
-            <div className="text-xs text-muted-foreground">
-              {previewIndex >= 0 ? `${previewIndex + 1} / ${users.length} on this page` : 'Fixture'}
-            </div>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={previewLoading || previewIndex < 0 || previewIndex >= users.length - 1}
-              onClick={() => void stepPreview(1)}
-            >
-              Next user <ChevronRight className="h-3.5 w-3.5" />
-            </Button>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {previewUserId ? (
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={previewLoading}
-                onClick={() => {
-                  const row = users.find((u) => u.user_id === previewUserId);
-                  if (row) void loadPreview(row, true);
-                }}
-              >
-                Regenerate
-              </Button>
-            ) : null}
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={!previewSlides?.length}
-              onClick={() => setShowSlideData((v) => !v)}
-            >
-              {showSlideData ? 'Hide slide data' : 'Show slide data'}
-            </Button>
-          </div>
-
-          <div className="flex-1 min-h-0 overflow-auto">
-            {previewLoading ? (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground py-16 justify-center">
-                <Loader2 className="h-4 w-4 animate-spin" /> Building Rewind…
-              </div>
-            ) : previewSlides?.length === 10 ? (
-              <div className={`grid gap-4 ${showSlideData ? 'lg:grid-cols-[390px_minmax(0,1fr)]' : 'justify-center'}`}>
-                <div className="mx-auto w-full max-w-[390px]">
-                  <div
-                    className="relative mx-auto overflow-hidden rounded-[28px] border border-black/20 shadow-2xl bg-black"
-                    style={{ width: 390, height: 780 }}
-                  >
-                    <RewindStory
-                      key={`${previewUserId ?? 'fixture'}-${previewMode}-${previewSlides[0]?.id ?? 'x'}`}
-                      slides={previewSlides}
-                      mode={previewMode}
-                      quizAnswers={previewQuiz}
-                      onQuizAnswer={(q, a) => {
-                        setPreviewQuiz((prev) => {
-                          const next = [...prev];
-                          next[q] = a;
-                          return next;
-                        });
-                      }}
-                      onClose={() => setPreviewOpen(false)}
-                      onShareSummary={async () => undefined}
-                      onFinish={() => setPreviewOpen(false)}
-                      finishLabel="Done previewing"
-                      embedded
-                    />
-                  </div>
-                </div>
-                {showSlideData ? (
-                  <div className="space-y-3 overflow-auto max-h-[780px] pr-1">
-                    {previewSlides.map((slide, i) => (
-                      <div key={slide.id || i} className="rounded-lg border p-3 space-y-1">
-                        <div className="text-xs uppercase tracking-wide text-muted-foreground">
-                          {String(i + 1).padStart(2, '0')} · {slide.id} · {slide.title}
-                        </div>
-                        <div className="font-semibold">{slide.headline}</div>
-                        <p className="text-sm text-muted-foreground">{slide.body}</p>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground text-center py-8">
-                {previewSlides ? `Expected 10 slides, got ${previewSlides.length}.` : 'No slides loaded.'}
-              </p>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

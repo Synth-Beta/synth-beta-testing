@@ -77,7 +77,7 @@ export default function RewindStory({
 
   useEffect(() => {
     const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    if (!embedded) document.body.style.overflow = 'hidden';
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
       if (event.key === 'ArrowLeft') setIndex((i) => Math.max(i - 1, 0));
@@ -91,10 +91,10 @@ export default function RewindStory({
     };
     window.addEventListener('keydown', onKey);
     return () => {
-      document.body.style.overflow = prev;
+      if (!embedded) document.body.style.overflow = prev;
       window.removeEventListener('keydown', onKey);
     };
-  }, [onClose, slides.length, quizIndex, quizAnswers]);
+  }, [onClose, slides.length, quizIndex, quizAnswers, embedded]);
 
   const canAdvanceQuiz = useMemo(() => {
     if (quizIndex < 0) return true;
