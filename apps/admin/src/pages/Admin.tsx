@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -79,8 +79,10 @@ import SocialAnalyticsDashboard from '@/components/admin/social-media/SocialAnal
 import AdminStyleGuidePanel from '@/components/admin/AdminStyleGuidePanel';
 import NewsletterProofreader from '@/components/admin/newsletter/NewsletterProofreader';
 import NewsletterSections from '@/components/admin/newsletter/NewsletterSections';
-import RewindAdminPanel from '@/components/admin/rewind/RewindAdminPanel';
 import { EmailAnalyticsDashboard } from '@/components/admin/emails/EmailAnalyticsDashboard';
+
+// Lazy: keep Rewind UI out of the initial Admin bundle so a Rewind crash cannot blank the whole admin app.
+const RewindAdminPanel = React.lazy(() => import('@/components/admin/rewind/RewindAdminPanel'));
 import {
   PlatformComparison,
   RecentPostRow,
@@ -3564,7 +3566,15 @@ export default function Admin() {
           </TabsContent>
 
           <TabsContent value="rewind" className="space-y-6">
-            <RewindAdminPanel />
+            <Suspense
+              fallback={
+                <div className="flex items-center gap-2 text-sm text-muted-foreground p-6">
+                  <Loader2 className="h-4 w-4 animate-spin" /> Loading Synth Rewind…
+                </div>
+              }
+            >
+              <RewindAdminPanel />
+            </Suspense>
           </TabsContent>
 
           <TabsContent value="email-analytics" className="space-y-6">

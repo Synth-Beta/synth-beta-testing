@@ -37,8 +37,6 @@ export default defineConfig({
     alias: {
       "@": path.resolve(__dirname, "./src"),
       "@synth/shared": path.resolve(__dirname, "../../packages/synth-shared/src/index.ts"),
-      // Consumer Rewind UI (visual admin preview of the real experience).
-      "@synth/rewind": path.resolve(__dirname, "../../src/features/synth-rewind"),
       // Importer lives outside apps/admin, so resolve shared deps from this app's install.
       zod: path.resolve(__dirname, "node_modules/zod"),
       fflate: path.resolve(__dirname, "node_modules/fflate"),

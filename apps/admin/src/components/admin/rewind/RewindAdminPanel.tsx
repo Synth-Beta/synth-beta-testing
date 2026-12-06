@@ -18,8 +18,8 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import RewindStory from '@synth/rewind/RewindStory';
-import type { Slide } from '@synth/rewind/engine/rewind.ts';
+import RewindStory from './story/RewindStory';
+import type { Slide } from './story/engine/rewind.ts';
 
 type Settings = {
   year: number;
@@ -142,48 +142,70 @@ export default function RewindAdminPanel() {
   const limit = 50;
 
   const selected = users.find((u) => u.user_id === selectedId) ?? null;
+  const totalPages = Math.max(1, Math.ceil(totalUsers / limit) || 1);
 
-  const refresh = useCallback(async () => {
-    setError(null);
+  const refreshList = useCallback(async () => {
     setListLoading(true);
+    setError(null);
     try {
-      const data = await adminRewind('get_settings');
-      setSettings(data.settings);
-      setStats(data.stats);
-      if (data.publicUrl) setPublicUrl(data.publicUrl);
       const list = await adminRewind('list_users', {
         mode: modeFilter,
         q: query,
         limit,
         page,
       });
-      const nextUsers: UserRow[] = list.users ?? [];
+      const nextUsers: UserRow[] = Array.isArray(list.users) ? list.users : [];
       setUsers(nextUsers);
       setTotalUsers(Number(list.total) || nextUsers.length);
       setSelectedId((current) => {
         if (current && nextUsers.some((u) => u.user_id === current)) return current;
-        return nextUsers[0]?.user_id ?? null;
+        // Keep selection empty until click — avoids auto-generating everyone’s Rewind.
+        if (current && !nextUsers.some((u) => u.user_id === current)) return null;
+        return current;
       });
+    } catch (err) {
+      setUsers([]);
+      setTotalUsers(0);
+      setError(err instanceof Error ? err.message : 'Failed to load recipients');
     } finally {
       setListLoading(false);
     }
   }, [modeFilter, query, page]);
 
+  const refreshSettings = useCallback(async () => {
+    try {
+      const data = await adminRewind('get_settings');
+      setSettings(data.settings ?? null);
+      setStats(data.stats ?? null);
+      if (data.publicUrl) setPublicUrl(data.publicUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load Rewind settings');
+    }
+  }, []);
+
   useEffect(() => {
-    void refresh().catch((err) => setError(err instanceof Error ? err.message : 'Failed to load'));
-  }, [refresh]);
+    void refreshSettings();
+  }, [refreshSettings]);
+
+  useEffect(() => {
+    void refreshList();
+  }, [refreshList]);
 
   useEffect(() => {
     setPage(1);
   }, [modeFilter, query]);
 
-  const loadPreview = useCallback(async (row: UserRow, force = false) => {
-    setPreviewLoading(true);
+  const loadPreview = async (row: UserRow, force = false) => {
     setSelectedId(row.user_id);
+    setPreviewLoading(true);
     setError(null);
     try {
       const data = await adminRewind('preview_user', { userId: row.user_id, force });
-      setPreviewSlides((data.slides as Slide[]) ?? null);
+      const slides = (data.slides as Slide[]) ?? null;
+      if (!slides || slides.length !== 10) {
+        throw new Error(`Rewind returned ${slides?.length ?? 0} slides (need 10).`);
+      }
+      setPreviewSlides(slides);
       setPreviewMode(data.mode === 'community' ? 'community' : 'personal');
       setPreviewQuiz(Array.isArray(data.quizAnswers) ? data.quizAnswers : []);
       setPreviewMeta(
@@ -191,6 +213,8 @@ export default function RewindAdminPanel() {
           typeof data.showCount === 'number' ? ` · ${data.showCount} shows` : ''
         }`,
       );
+      // Refresh row badges without clearing the preview.
+      void refreshList();
     } catch (err) {
       setPreviewSlides(null);
       setPreviewMeta(userLabel(row));
@@ -198,18 +222,7 @@ export default function RewindAdminPanel() {
     } finally {
       setPreviewLoading(false);
     }
-  }, []);
-
-  // Proofread-style: selecting a recipient loads the visual preview.
-  // selectedId null is used for fixtures — do not wipe that preview.
-  useEffect(() => {
-    if (!selectedId) return;
-    const row = users.find((u) => u.user_id === selectedId);
-    if (!row) return;
-    void loadPreview(row, false);
-    // Only re-run when the selected user changes, not on every users refresh.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedId]);
+  };
 
   const run = async (label: string, fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -218,7 +231,7 @@ export default function RewindAdminPanel() {
     try {
       const result = await fn();
       setMessage(`${label} OK${typeof result === 'object' && result ? `: ${JSON.stringify(result).slice(0, 180)}` : ''}`);
-      await refresh();
+      await Promise.all([refreshSettings(), refreshList()]);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Action failed');
     } finally {
@@ -242,21 +255,24 @@ export default function RewindAdminPanel() {
   const loadFixture = async (kind: 'personal' | 'community') => {
     setBusy(true);
     setError(null);
+    setSelectedId(null);
+    setPreviewLoading(true);
     try {
       const data = await adminRewind('preview_fixture', { kind });
-      setSelectedId(null);
-      setPreviewSlides(data.slides as Slide[]);
+      const slides = data.slides as Slide[];
+      if (!slides || slides.length !== 10) throw new Error('Fixture did not return 10 slides.');
+      setPreviewSlides(slides);
       setPreviewMode(kind);
       setPreviewQuiz(kind === 'community' ? [0, 0, 0, 0] : []);
       setPreviewMeta(`Fixture · ${kind}`);
     } catch (err) {
+      setPreviewSlides(null);
       setError(err instanceof Error ? err.message : 'Fixture failed');
     } finally {
+      setPreviewLoading(false);
       setBusy(false);
     }
   };
-
-  const totalPages = Math.max(1, Math.ceil(totalUsers / limit));
 
   return (
     <div className="space-y-6">
@@ -268,7 +284,7 @@ export default function RewindAdminPanel() {
           </CardTitle>
           <CardDescription>
             Hosted at <a className="underline" href={publicUrl} target="_blank" rel="noreferrer">{publicUrl}</a>.
-            Proofread everyone&apos;s Rewind here before any public send — pick a recipient, flip through the real experience.
+            Proofread like the newsletter: pick a recipient on the left, see their live Rewind on the right.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -281,7 +297,7 @@ export default function RewindAdminPanel() {
 
           {!settings ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading settings…
+              <Loader2 className="h-4 w-4 animate-spin" /> Loading settings… (recipients still load below)
             </div>
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
@@ -366,7 +382,7 @@ export default function RewindAdminPanel() {
             <Card className="min-h-[640px]">
               <CardHeader className="space-y-3">
                 <CardTitle className="text-base">Recipients</CardTitle>
-                <CardDescription>Active users. Click one to preview their Rewind.</CardDescription>
+                <CardDescription>Click a person to load their Rewind preview.</CardDescription>
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
@@ -396,7 +412,7 @@ export default function RewindAdminPanel() {
                   <Button size="sm" variant="outline" disabled={busy || listLoading} onClick={() => setQuery(queryDraft.trim())}>
                     Search
                   </Button>
-                  <Button size="sm" variant="outline" disabled={busy || listLoading} onClick={() => void refresh()}>
+                  <Button size="sm" variant="outline" disabled={busy || listLoading} onClick={() => void refreshList()}>
                     <RefreshCw className="mr-1 h-3.5 w-3.5" /> Refresh
                   </Button>
                   <Button size="sm" disabled={busy} onClick={() => void generatePage()}>
@@ -422,7 +438,9 @@ export default function RewindAdminPanel() {
                   </p>
                 ) : null}
                 {!listLoading && users.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No users in this view.</p>
+                  <p className="text-sm text-muted-foreground">
+                    No users in this view. If this persists, apply the Rewind migrations and confirm `/api/admin/rewind` is reachable.
+                  </p>
                 ) : null}
                 {users.map((row) => {
                   const active = row.user_id === selectedId;
@@ -430,7 +448,7 @@ export default function RewindAdminPanel() {
                     <button
                       key={row.user_id}
                       type="button"
-                      onClick={() => setSelectedId(row.user_id)}
+                      onClick={() => void loadPreview(row, false)}
                       className={`w-full rounded-md border px-3 py-2 text-left transition-colors ${
                         active ? 'border-pink-600 bg-pink-50' : 'hover:bg-muted/40'
                       }`}
@@ -513,7 +531,7 @@ export default function RewindAdminPanel() {
           <Card>
             <CardHeader>
               <CardTitle>Fixtures & tools</CardTitle>
-              <CardDescription>Open a fixture in the Proofread preview pane without messaging anyone.</CardDescription>
+              <CardDescription>Load a fixture into the Proofread preview pane.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-wrap gap-2">
               <Button disabled={busy} onClick={() => void loadFixture('personal')}>
@@ -547,7 +565,6 @@ export default function RewindAdminPanel() {
               <CardTitle>Test sends only until approved</CardTitle>
               <CardDescription>
                 Public mass send buttons stay blocked until “Approve public distribution” is on.
-                Delivery is idempotent per user.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -578,7 +595,7 @@ export default function RewindAdminPanel() {
                     disabled={busy || !settings?.public_distribution_approved}
                     variant="destructive"
                     onClick={() => {
-                      if (!window.confirm('Send the Rewind announcement email to all eligible subscribers? This cannot be undone for those recipients.')) return;
+                      if (!window.confirm('Send the Rewind announcement email to all eligible subscribers?')) return;
                       void run('Public emails', () => adminRewind('send_announcement_emails'));
                     }}
                   >
@@ -588,7 +605,7 @@ export default function RewindAdminPanel() {
                     disabled={busy || !settings?.public_distribution_approved}
                     variant="destructive"
                     onClick={() => {
-                      if (!window.confirm('Send in-app notifications to all active users? Idempotent per user.')) return;
+                      if (!window.confirm('Send in-app notifications to all active users?')) return;
                       void run('Public notifications', () => adminRewind('send_announcement_notifications'));
                     }}
                   >
