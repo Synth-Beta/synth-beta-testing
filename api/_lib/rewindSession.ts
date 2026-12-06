@@ -456,35 +456,161 @@ export async function handleRewindAdmin(req: VercelRequest, res: VercelResponse)
 
     if (action === 'list_users') {
       const mode = String(body.mode ?? 'all');
-      const q = String(body.q ?? '').trim().toLowerCase();
+      const q = String(body.q ?? '').trim();
       const limit = Math.min(100, Math.max(1, Number(body.limit) || 50));
-      let query = db
-        .from('user_synth_rewind')
-        .select('user_id, mode, generation_status, generation_error, first_opened_at, completed_at, personality_label, email_sent_at, notification_sent_at, updated_at')
-        .eq('year', YEAR)
-        .order('updated_at', { ascending: false })
-        .limit(limit);
-      if (mode === 'personal' || mode === 'community') query = query.eq('mode', mode);
-      if (mode === 'error') query = query.eq('generation_status', 'error');
-      const { data: rows, error } = await query;
-      if (error) return res.status(500).json({ ok: false, error: error.message });
-      const ids = (rows ?? []).map((r) => r.user_id);
-      const { data: users } = ids.length
-        ? await db.from('users').select('user_id, name, username, email').in('user_id', ids)
-        : { data: [] as any[] };
-      const byId = new Map((users ?? []).map((u) => [u.user_id, u]));
-      let list = (rows ?? []).map((r) => ({
-        ...r,
-        user: byId.get(r.user_id) ?? null,
-      }));
-      if (q) {
-        list = list.filter((row) => {
-          const u = row.user as { name?: string; username?: string; email?: string } | null;
-          const hay = `${u?.name ?? ''} ${u?.username ?? ''} ${u?.email ?? ''} ${row.user_id}`.toLowerCase();
-          return hay.includes(q);
+      const page = Math.max(1, Number(body.page) || 1);
+      const from = (page - 1) * limit;
+      const to = from + limit - 1;
+
+      type RewindBits = {
+        user_id: string;
+        mode: string | null;
+        generation_status: string | null;
+        generation_error: string | null;
+        first_opened_at: string | null;
+        completed_at: string | null;
+        personality_label: string | null;
+        email_sent_at: string | null;
+        notification_sent_at: string | null;
+        updated_at: string | null;
+        has_snapshot: boolean;
+      };
+
+      const attachRewind = async (userIds: string[]) => {
+        if (!userIds.length) return new Map<string, RewindBits>();
+        const { data: rows } = await db
+          .from('user_synth_rewind')
+          .select('user_id, mode, generation_status, generation_error, first_opened_at, completed_at, personality_label, email_sent_at, notification_sent_at, updated_at, slides_snapshot')
+          .eq('year', YEAR)
+          .in('user_id', userIds);
+        const map = new Map<string, RewindBits>();
+        for (const r of rows ?? []) {
+          map.set(r.user_id, {
+            user_id: r.user_id,
+            mode: r.mode ?? null,
+            generation_status: r.generation_status ?? null,
+            generation_error: r.generation_error ?? null,
+            first_opened_at: r.first_opened_at ?? null,
+            completed_at: r.completed_at ?? null,
+            personality_label: r.personality_label ?? null,
+            email_sent_at: r.email_sent_at ?? null,
+            notification_sent_at: r.notification_sent_at ?? null,
+            updated_at: r.updated_at ?? null,
+            has_snapshot: Array.isArray(r.slides_snapshot) && r.slides_snapshot.length === 10,
+          });
+        }
+        return map;
+      };
+
+      // Known rewind modes / errors: page from rewind rows.
+      if (mode === 'personal' || mode === 'community' || mode === 'error') {
+        let query = db
+          .from('user_synth_rewind')
+          .select('user_id, mode, generation_status, generation_error, first_opened_at, completed_at, personality_label, email_sent_at, notification_sent_at, updated_at, slides_snapshot', { count: 'exact' })
+          .eq('year', YEAR)
+          .order('updated_at', { ascending: false })
+          .range(from, to);
+        if (mode === 'personal' || mode === 'community') query = query.eq('mode', mode);
+        if (mode === 'error') query = query.eq('generation_status', 'error');
+        const { data: rows, error, count } = await query;
+        if (error) return res.status(500).json({ ok: false, error: error.message });
+        const ids = (rows ?? []).map((r) => r.user_id);
+        let usersQuery = db.from('users').select('user_id, name, username, email, account_status');
+        if (ids.length) usersQuery = usersQuery.in('user_id', ids);
+        const { data: users } = ids.length ? await usersQuery : { data: [] as any[] };
+        const byId = new Map((users ?? []).map((u) => [u.user_id, u]));
+        let list = (rows ?? []).map((r) => ({
+          user_id: r.user_id,
+          mode: r.mode ?? null,
+          generation_status: r.generation_status ?? 'pending',
+          generation_error: r.generation_error ?? null,
+          first_opened_at: r.first_opened_at ?? null,
+          completed_at: r.completed_at ?? null,
+          personality_label: r.personality_label ?? null,
+          email_sent_at: r.email_sent_at ?? null,
+          notification_sent_at: r.notification_sent_at ?? null,
+          updated_at: r.updated_at ?? null,
+          has_snapshot: Array.isArray(r.slides_snapshot) && r.slides_snapshot.length === 10,
+          user: byId.get(r.user_id) ?? null,
+        }));
+        if (q) {
+          const needle = q.toLowerCase();
+          list = list.filter((row) => {
+            const u = row.user as { name?: string; username?: string; email?: string } | null;
+            const hay = `${u?.name ?? ''} ${u?.username ?? ''} ${u?.email ?? ''} ${row.user_id}`.toLowerCase();
+            return hay.includes(needle);
+          });
+        }
+        return res.status(200).json({
+          ok: true,
+          users: list,
+          page,
+          limit,
+          total: count ?? list.length,
         });
       }
-      return res.status(200).json({ ok: true, users: list });
+
+      // Default / pending: every active user (so you can preview before anyone opens Rewind).
+      let usersQuery = db
+        .from('users')
+        .select('user_id, name, username, email, account_status', { count: 'exact' })
+        .eq('account_status', 'active')
+        .or('is_bot.is.null,is_bot.eq.false')
+        .order('created_at', { ascending: false });
+      if (q) {
+        const safe = q.replace(/[%(),]/g, '').slice(0, 80);
+        if (safe) {
+          usersQuery = usersQuery.or(
+            `email.ilike.%${safe}%,name.ilike.%${safe}%,username.ilike.%${safe}%`,
+          );
+        }
+      }
+      if (mode === 'pending') {
+        const { data: readyRows } = await db
+          .from('user_synth_rewind')
+          .select('user_id')
+          .eq('year', YEAR)
+          .eq('generation_status', 'ready');
+        const readyIds = (readyRows ?? []).map((r) => r.user_id).filter(Boolean);
+        if (readyIds.length && readyIds.length <= 200) {
+          usersQuery = usersQuery.not(
+            'user_id',
+            'in',
+            `(${readyIds.map((id) => `"${id}"`).join(',')})`,
+          );
+        }
+      }
+      const { data: users, error, count } = await usersQuery.range(from, to);
+      if (error) return res.status(500).json({ ok: false, error: error.message });
+      const ids = (users ?? []).map((u) => u.user_id);
+      const rewindById = await attachRewind(ids);
+      let list = (users ?? []).map((u) => {
+        const rewind = rewindById.get(u.user_id);
+        return {
+          user_id: u.user_id,
+          mode: rewind?.mode ?? null,
+          generation_status: rewind?.generation_status ?? 'pending',
+          generation_error: rewind?.generation_error ?? null,
+          first_opened_at: rewind?.first_opened_at ?? null,
+          completed_at: rewind?.completed_at ?? null,
+          personality_label: rewind?.personality_label ?? null,
+          email_sent_at: rewind?.email_sent_at ?? null,
+          notification_sent_at: rewind?.notification_sent_at ?? null,
+          updated_at: rewind?.updated_at ?? null,
+          has_snapshot: rewind?.has_snapshot ?? false,
+          user: { name: u.name, username: u.username, email: u.email },
+        };
+      });
+      if (mode === 'pending') {
+        list = list.filter((row) => !row.has_snapshot);
+      }
+      return res.status(200).json({
+        ok: true,
+        users: list,
+        page,
+        limit,
+        total: count ?? list.length,
+      });
     }
 
     if (action === 'preview_user') {
@@ -493,7 +619,7 @@ export async function handleRewindAdmin(req: VercelRequest, res: VercelResponse)
       const settings = await loadSettings(db);
       const force = Boolean(body.force);
       const existing = await getUserRow(db, userId);
-      if (!force && existing?.generation_status === 'ready' && Array.isArray(existing.slides_snapshot)) {
+      if (!force && existing?.generation_status === 'ready' && Array.isArray(existing.slides_snapshot) && existing.slides_snapshot.length === 10) {
         return res.status(200).json({
           ok: true,
           mode: existing.mode,
@@ -502,8 +628,8 @@ export async function handleRewindAdmin(req: VercelRequest, res: VercelResponse)
           fromSnapshot: true,
         });
       }
-      const generated = await generateDeck(db, userId, settings.cutoff_at, Array.isArray(existing?.quiz_answers) ? existing!.quiz_answers as number[] : []);
-      if (force || !existing?.slides_snapshot) {
+      try {
+        const generated = await generateDeck(db, userId, settings.cutoff_at, Array.isArray(existing?.quiz_answers) ? existing!.quiz_answers as number[] : []);
         await upsertUserRow(db, userId, {
           mode: generated.mode,
           slides_snapshot: generated.slides,
@@ -514,13 +640,74 @@ export async function handleRewindAdmin(req: VercelRequest, res: VercelResponse)
           quiz_answers: generated.quiz_answers,
           engine_version: REWIND_ENGINE_VERSION,
         });
+        return res.status(200).json({
+          ok: true,
+          mode: generated.mode,
+          slides: generated.slides,
+          personality: generated.personality_label,
+          fromSnapshot: false,
+          showCount: generated.input.shows.length,
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Generation failed';
+        await upsertUserRow(db, userId, {
+          generation_status: 'error',
+          generation_error: message,
+        });
+        return res.status(500).json({ ok: false, error: message });
+      }
+    }
+
+    if (action === 'generate_batch') {
+      const userIds = Array.isArray(body.userIds)
+        ? body.userIds.map((id: unknown) => String(id).trim()).filter(Boolean).slice(0, 25)
+        : [];
+      if (!userIds.length) return res.status(400).json({ ok: false, error: 'userIds required (max 25)' });
+      const settings = await loadSettings(db);
+      const force = Boolean(body.force);
+      const results: Array<{ userId: string; ok: boolean; mode?: string; error?: string }> = [];
+      for (const userId of userIds) {
+        try {
+          const existing = await getUserRow(db, userId);
+          if (!force && existing?.generation_status === 'ready' && Array.isArray(existing.slides_snapshot) && existing.slides_snapshot.length === 10) {
+            results.push({ userId, ok: true, mode: existing.mode ?? undefined });
+            continue;
+          }
+          const generated = await generateDeck(
+            db,
+            userId,
+            settings.cutoff_at,
+            Array.isArray(existing?.quiz_answers) ? existing!.quiz_answers as number[] : [],
+          );
+          await upsertUserRow(db, userId, {
+            mode: generated.mode,
+            slides_snapshot: generated.slides,
+            input_fingerprint: generated.fingerprint,
+            generation_status: 'ready',
+            generation_error: null,
+            personality_label: generated.personality_label,
+            quiz_answers: generated.quiz_answers,
+            engine_version: REWIND_ENGINE_VERSION,
+          });
+          results.push({ userId, ok: true, mode: generated.mode });
+        } catch (err) {
+          const message = err instanceof Error ? err.message : 'Generation failed';
+          try {
+            await upsertUserRow(db, userId, {
+              generation_status: 'error',
+              generation_error: message,
+            });
+          } catch {
+            // ignore secondary write failure
+          }
+          results.push({ userId, ok: false, error: message });
+        }
       }
       return res.status(200).json({
         ok: true,
-        mode: generated.mode,
-        slides: generated.slides,
-        personality: generated.personality_label,
-        fromSnapshot: false,
+        generated: results.filter((r) => r.ok).length,
+        failed: results.filter((r) => !r.ok).length,
+        results,
       });
     }
 

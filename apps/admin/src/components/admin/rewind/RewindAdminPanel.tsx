@@ -1,5 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Loader2, RefreshCw, Send, ShieldOff, Sparkles } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  RefreshCw,
+  Send,
+  ShieldOff,
+  Sparkles,
+} from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,6 +18,13 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 type Settings = {
   year: number;
@@ -40,14 +56,27 @@ type UserRow = {
   personality_label: string | null;
   email_sent_at: string | null;
   notification_sent_at: string | null;
+  has_snapshot?: boolean;
   user: { name?: string; username?: string; email?: string } | null;
 };
+
+type Slide = {
+  id?: string;
+  title?: string;
+  headline?: string;
+  body?: string;
+  stats?: Array<{ label: string; value: string | number }>;
+  items?: Array<{ id?: string; name?: string }>;
+  image?: string;
+  quote?: string;
+};
+
+type ModeFilter = 'all' | 'personal' | 'community' | 'pending' | 'error';
 
 async function adminRewind(action: string, body: Record<string, unknown> = {}) {
   const { data: sessionData } = await supabase.auth.getSession();
   const token = sessionData.session?.access_token;
   if (!token) throw new Error('Sign in again.');
-  // Admin UI is on getsynth.app; Rewind API lives on join (same project, CORS open for API).
   const base = (import.meta as any).env?.VITE_JOIN_ORIGIN || 'https://join.getsynth.app';
   const response = await fetch(`${base}/api/admin/rewind`, {
     method: 'POST',
@@ -62,19 +91,36 @@ async function adminRewind(action: string, body: Record<string, unknown> = {}) {
   return json;
 }
 
+function userLabel(row: UserRow | null | undefined) {
+  if (!row) return '—';
+  return row.user?.name || row.user?.username || row.user?.email || row.user_id.slice(0, 8);
+}
+
 export default function RewindAdminPanel() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [publicUrl, setPublicUrl] = useState('https://join.getsynth.app/rewind/2026');
   const [users, setUsers] = useState<UserRow[]>([]);
-  const [modeFilter, setModeFilter] = useState<'all' | 'personal' | 'community' | 'error'>('all');
+  const [totalUsers, setTotalUsers] = useState(0);
+  const [page, setPage] = useState(1);
+  const [modeFilter, setModeFilter] = useState<ModeFilter>('all');
   const [query, setQuery] = useState('');
+  const [queryDraft, setQueryDraft] = useState('');
   const [testEmail, setTestEmail] = useState('pesceelauren@gmail.com');
-  const [previewSlides, setPreviewSlides] = useState<any[] | null>(null);
+  const [previewSlides, setPreviewSlides] = useState<Slide[] | null>(null);
   const [previewMeta, setPreviewMeta] = useState('');
+  const [previewUserId, setPreviewUserId] = useState<string | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const limit = 50;
+
+  const previewIndex = useMemo(
+    () => (previewUserId ? users.findIndex((u) => u.user_id === previewUserId) : -1),
+    [previewUserId, users],
+  );
 
   const refresh = useCallback(async () => {
     setError(null);
@@ -82,13 +128,23 @@ export default function RewindAdminPanel() {
     setSettings(data.settings);
     setStats(data.stats);
     if (data.publicUrl) setPublicUrl(data.publicUrl);
-    const list = await adminRewind('list_users', { mode: modeFilter, q: query, limit: 75 });
+    const list = await adminRewind('list_users', {
+      mode: modeFilter,
+      q: query,
+      limit,
+      page,
+    });
     setUsers(list.users ?? []);
-  }, [modeFilter, query]);
+    setTotalUsers(Number(list.total) || (list.users?.length ?? 0));
+  }, [modeFilter, query, page]);
 
   useEffect(() => {
     void refresh().catch((err) => setError(err instanceof Error ? err.message : 'Failed to load'));
   }, [refresh]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [modeFilter, query]);
 
   const run = async (label: string, fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -109,6 +165,47 @@ export default function RewindAdminPanel() {
     await run('Settings updated', () => adminRewind('update_settings', patch));
   };
 
+  const loadPreview = async (row: UserRow, force = false) => {
+    setPreviewLoading(true);
+    setPreviewUserId(row.user_id);
+    setPreviewOpen(true);
+    setError(null);
+    try {
+      const data = await adminRewind('preview_user', { userId: row.user_id, force });
+      setPreviewSlides(data.slides ?? null);
+      setPreviewMeta(
+        `${userLabel(row)} · ${data.mode}${data.fromSnapshot ? ' · saved snapshot' : ' · freshly generated'}${
+          typeof data.showCount === 'number' ? ` · ${data.showCount} shows` : ''
+        }`,
+      );
+      await refresh();
+    } catch (err) {
+      setPreviewSlides(null);
+      setPreviewMeta(userLabel(row));
+      setError(err instanceof Error ? err.message : 'Preview failed');
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  const stepPreview = async (delta: number) => {
+    if (previewIndex < 0) return;
+    const next = users[previewIndex + delta];
+    if (!next) return;
+    await loadPreview(next, false);
+  };
+
+  const generatePage = async () => {
+    const ids = users.filter((u) => !u.has_snapshot).map((u) => u.user_id).slice(0, 25);
+    if (!ids.length) {
+      setMessage('Everyone on this page already has a snapshot.');
+      return;
+    }
+    await run('Generate page', () => adminRewind('generate_batch', { userIds: ids, force: false }));
+  };
+
+  const totalPages = Math.max(1, Math.ceil(totalUsers / limit));
+
   return (
     <div className="space-y-6">
       <Card>
@@ -119,7 +216,7 @@ export default function RewindAdminPanel() {
           </CardTitle>
           <CardDescription>
             Hosted at <a className="underline" href={publicUrl} target="_blank" rel="noreferrer">{publicUrl}</a>.
-            Global release stays off until you enable it. Public emails/notifications stay locked until distribution is approved.
+            Browse every active user&apos;s Rewind here before any public send.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -208,19 +305,21 @@ export default function RewindAdminPanel() {
       <Tabs defaultValue="users">
         <TabsList>
           <TabsTrigger value="users">Users</TabsTrigger>
-          <TabsTrigger value="preview">Preview</TabsTrigger>
+          <TabsTrigger value="preview">Fixtures</TabsTrigger>
           <TabsTrigger value="distribute">Distribute</TabsTrigger>
         </TabsList>
 
         <TabsContent value="users" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Recap users</CardTitle>
-              <CardDescription>Filter personal vs community. Regenerate from the preview tab.</CardDescription>
+              <CardTitle>Everyone&apos;s Rewind</CardTitle>
+              <CardDescription>
+                Active users, including people who have not opened Rewind yet. Preview generates a stable snapshot.
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex flex-wrap gap-2">
-                {(['all', 'personal', 'community', 'error'] as const).map((m) => (
+                {(['all', 'personal', 'community', 'pending', 'error'] as const).map((m) => (
                   <Button
                     key={m}
                     size="sm"
@@ -233,14 +332,38 @@ export default function RewindAdminPanel() {
                 <Input
                   className="max-w-xs"
                   placeholder="Search name / email / username"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  value={queryDraft}
+                  onChange={(e) => setQueryDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') setQuery(queryDraft.trim());
+                  }}
                 />
+                <Button size="sm" variant="outline" disabled={busy} onClick={() => setQuery(queryDraft.trim())}>
+                  Search
+                </Button>
                 <Button size="sm" variant="outline" disabled={busy} onClick={() => void refresh()}>
                   <RefreshCw className="mr-1 h-3.5 w-3.5" /> Refresh
                 </Button>
+                <Button size="sm" disabled={busy} onClick={() => void generatePage()}>
+                  Generate missing on page
+                </Button>
               </div>
-              <div className="rounded-md border overflow-auto max-h-[420px]">
+
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>
+                  {totalUsers.toLocaleString()} users · page {page} / {totalPages}
+                </span>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="outline" disabled={busy || page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                    <ChevronLeft className="h-3.5 w-3.5" /> Prev
+                  </Button>
+                  <Button size="sm" variant="outline" disabled={busy || page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+                    Next <ChevronRight className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </div>
+
+              <div className="rounded-md border overflow-auto max-h-[520px]">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -256,14 +379,14 @@ export default function RewindAdminPanel() {
                     {users.map((row) => (
                       <TableRow key={row.user_id}>
                         <TableCell>
-                          <div className="font-medium">{row.user?.name || row.user?.username || '—'}</div>
+                          <div className="font-medium">{userLabel(row)}</div>
                           <div className="text-xs text-muted-foreground">{row.user?.email}</div>
                         </TableCell>
                         <TableCell>
-                          <Badge variant="secondary">{row.mode || '—'}</Badge>
+                          <Badge variant="secondary">{row.mode || (row.has_snapshot ? '—' : 'unknown')}</Badge>
                         </TableCell>
                         <TableCell>
-                          {row.generation_status}
+                          {row.has_snapshot ? 'ready' : row.generation_status}
                           {row.generation_error ? (
                             <div className="text-xs text-destructive flex items-center gap-1">
                               <AlertTriangle className="h-3 w-3" /> {row.generation_error.slice(0, 80)}
@@ -284,19 +407,22 @@ export default function RewindAdminPanel() {
                           <br />
                           {row.notification_sent_at ? 'Notif ✓' : 'Notif —'}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="space-x-1 whitespace-nowrap">
                           <Button
                             size="sm"
                             variant="outline"
-                            disabled={busy}
-                            onClick={() => void run('Preview user', async () => {
-                              const data = await adminRewind('preview_user', { userId: row.user_id, force: false });
-                              setPreviewSlides(data.slides);
-                              setPreviewMeta(`${row.user?.email || row.user_id} · ${data.mode} · snapshot=${data.fromSnapshot}`);
-                              return { mode: data.mode, slides: data.slides?.length };
-                            })}
+                            disabled={busy || previewLoading}
+                            onClick={() => void loadPreview(row, false)}
                           >
                             Preview
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={busy || previewLoading}
+                            onClick={() => void loadPreview(row, true)}
+                          >
+                            Regen
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -304,7 +430,7 @@ export default function RewindAdminPanel() {
                     {!users.length ? (
                       <TableRow>
                         <TableCell colSpan={6} className="text-center text-muted-foreground">
-                          No Rewind rows yet. Opening Rewind creates them.
+                          No users matched this filter.
                         </TableCell>
                       </TableRow>
                     ) : null}
@@ -318,7 +444,7 @@ export default function RewindAdminPanel() {
         <TabsContent value="preview" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Fixtures & regenerate</CardTitle>
+              <CardTitle>Fixtures & tools</CardTitle>
               <CardDescription>Representative decks without touching production messaging.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-wrap gap-2">
@@ -328,6 +454,8 @@ export default function RewindAdminPanel() {
                   const data = await adminRewind('preview_fixture', { kind: 'personal' });
                   setPreviewSlides(data.slides);
                   setPreviewMeta('Fixture · personal');
+                  setPreviewUserId(null);
+                  setPreviewOpen(true);
                   return { slides: data.slides?.length };
                 })}
               >
@@ -340,6 +468,8 @@ export default function RewindAdminPanel() {
                   const data = await adminRewind('preview_fixture', { kind: 'community' });
                   setPreviewSlides(data.slides);
                   setPreviewMeta('Fixture · community');
+                  setPreviewUserId(null);
+                  setPreviewOpen(true);
                   return { slides: data.slides?.length };
                 })}
               >
@@ -362,26 +492,6 @@ export default function RewindAdminPanel() {
               </Button>
             </CardContent>
           </Card>
-
-          {previewSlides ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>Slide preview</CardTitle>
-                <CardDescription>{previewMeta} · {previewSlides.length} slides</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3 max-h-[480px] overflow-auto">
-                {previewSlides.map((slide, i) => (
-                  <div key={slide.id || i} className="rounded-lg border p-3">
-                    <div className="text-xs uppercase tracking-wide text-muted-foreground">
-                      {String(i + 1).padStart(2, '0')} · {slide.id} · {slide.title}
-                    </div>
-                    <div className="font-semibold text-lg">{slide.headline}</div>
-                    <p className="text-sm text-muted-foreground">{slide.body}</p>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          ) : null}
         </TabsContent>
 
         <TabsContent value="distribute" className="space-y-4">
@@ -443,6 +553,92 @@ export default function RewindAdminPanel() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle>Rewind preview</DialogTitle>
+            <DialogDescription>{previewMeta || 'Loading…'}</DialogDescription>
+          </DialogHeader>
+
+          <div className="flex items-center justify-between gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={previewLoading || previewIndex <= 0}
+              onClick={() => void stepPreview(-1)}
+            >
+              <ChevronLeft className="h-3.5 w-3.5" /> Prev user
+            </Button>
+            <div className="text-xs text-muted-foreground">
+              {previewIndex >= 0 ? `${previewIndex + 1} / ${users.length} on this page` : 'Fixture'}
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={previewLoading || previewIndex < 0 || previewIndex >= users.length - 1}
+              onClick={() => void stepPreview(1)}
+            >
+              Next user <ChevronRight className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+
+          {previewUserId ? (
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={previewLoading}
+                onClick={() => {
+                  const row = users.find((u) => u.user_id === previewUserId);
+                  if (row) void loadPreview(row, true);
+                }}
+              >
+                Regenerate
+              </Button>
+            </div>
+          ) : null}
+
+          <div className="flex-1 overflow-auto space-y-3 pr-1 min-h-[240px]">
+            {previewLoading ? (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground py-8 justify-center">
+                <Loader2 className="h-4 w-4 animate-spin" /> Building Rewind…
+              </div>
+            ) : previewSlides?.length ? (
+              previewSlides.map((slide, i) => (
+                <div key={slide.id || i} className="rounded-lg border p-3 space-y-1">
+                  <div className="text-xs uppercase tracking-wide text-muted-foreground">
+                    {String(i + 1).padStart(2, '0')} · {slide.id} · {slide.title}
+                  </div>
+                  <div className="font-semibold text-lg">{slide.headline}</div>
+                  <p className="text-sm text-muted-foreground">{slide.body}</p>
+                  {slide.stats?.length ? (
+                    <ul className="text-xs text-muted-foreground grid gap-1 pt-1">
+                      {slide.stats.map((stat) => (
+                        <li key={`${stat.label}-${stat.value}`} className="flex justify-between gap-3">
+                          <span>{stat.label}</span>
+                          <strong className="text-foreground">{stat.value}</strong>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {slide.items?.length ? (
+                    <div className="text-xs text-muted-foreground pt-1">
+                      {slide.items.slice(0, 5).map((item) => item.name).filter(Boolean).join(' · ')}
+                    </div>
+                  ) : null}
+                  {slide.quote ? <blockquote className="text-sm italic border-l-2 pl-3">{slide.quote}</blockquote> : null}
+                  {slide.image ? (
+                    <img src={slide.image} alt="" className="mt-2 h-28 w-full rounded-md object-cover" />
+                  ) : null}
+                </div>
+              ))
+            ) : (
+              <p className="text-sm text-muted-foreground text-center py-8">No slides loaded.</p>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
