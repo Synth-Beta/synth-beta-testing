@@ -46,8 +46,6 @@ export async function loadRewindInputServer(
       )
       .eq('user_id', userId)
       .eq('is_draft', false)
-      .gte('Event_date', `${YEAR}-01-01`)
-      .lte('Event_date', cutoff)
       .order('Event_date', { ascending: true }),
     client
       .from('passport_entries')
@@ -219,6 +217,5 @@ export async function loadRewindInputServer(
     bucketList: bucketList.length ? bucketList : undefined,
     followedArtists: followedArtists.length ? followedArtists : undefined,
     topStreamingArtists: topStreaming.length ? topStreaming : undefined,
-    savedArtists: bucketList.length ? bucketList : undefined,
   };
 }

@@ -31,6 +31,7 @@ import { unregisterExpoPushToken } from '../lib/pushTokenSync';
 import { supabase } from '../src/integrations/supabase/client';
 import { SynthTokens } from '../src/tokens/SynthTokens';
 import { useDarkMode } from '../src/theme/themePreference';
+import { canShowRewindMenu } from '../src/features/synth-rewind/rewindAccess';
 
 export default function AppMenuScreen() {
   const router = useRouter();
@@ -41,6 +42,7 @@ export default function AppMenuScreen() {
   const [accountType, setAccountType] = useState<string | null>(null);
   // TOP SECRET: Lauren-only Admin tab. Default false — never flash for others.
   const [showSecretAdmin, setShowSecretAdmin] = useState(false);
+  const [showRewind, setShowRewind] = useState(false);
   const [friendReqUnread, setFriendReqUnread] = useState(0);
   const [notifUnread, setNotifUnread] = useState(0);
 
@@ -68,6 +70,7 @@ export default function AppMenuScreen() {
         accountType: (row as { account_type?: string } | null)?.account_type,
       }),
     );
+    setShowRewind(await canShowRewindMenu(supabase, user.id));
 
     // Count actual pending requests, not notifications: the database writes two
     // notifications per request, which showed "2" for one request.
@@ -169,14 +172,16 @@ export default function AppMenuScreen() {
             router.push('/stats');
           }}
         />
-        <MenuRow
-          icon={<Sparkles size={22} color={SynthTokens.colors.neutral900} />}
-          label="Synth Rewind 2026"
-          onPress={() => {
-            close();
-            router.push('/rewind' as any);
-          }}
-        />
+        {showRewind ? (
+          <MenuRow
+            icon={<Sparkles size={22} color={SynthTokens.colors.neutral900} />}
+            label="Synth Rewind 2026"
+            onPress={() => {
+              close();
+              router.push('/rewind' as any);
+            }}
+          />
+        ) : null}
         {/*
           TOP SECRET — Admin tab for pesceelauren@gmail.com / @lauren ONLY.
           Do not show for other admins or users. See secretAdminAccess.ts.

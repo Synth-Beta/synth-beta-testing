@@ -192,10 +192,8 @@ export default function RewindPage() {
     return () => { cancelled = true; };
   }, [mode, quizAnswers]);
 
-  const stableKey = useMemo(
-    () => `${userId}-${mode}-${YEAR}-${slides?.[8]?.headline ?? ''}`,
-    [userId, mode, slides],
-  );
+  // Do not key on personality/headline — quiz completion must not remount to slide 1.
+  const stableKey = useMemo(() => `${userId}-${mode}-${YEAR}`, [userId, mode]);
 
   if (loading) {
     return (

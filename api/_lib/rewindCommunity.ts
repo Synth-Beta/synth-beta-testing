@@ -31,6 +31,10 @@ type AttendanceRow = {
   artist_id: string | null;
   venue_id: string | null;
   Event_date: string | null;
+  rating: number | null;
+  review_text: string | null;
+  was_there: boolean | null;
+  is_public: boolean | null;
   genre_tags: string[] | null;
   artists?: { name?: string | null; image_url?: string | null; genres?: string[] | null } | null;
   venues?: { name?: string | null } | null;
@@ -59,13 +63,25 @@ const normalizeGenre = (value: string) => normalizeLabel(value).toLowerCase();
 const isCancelled = (status?: string | null) => /cancel/i.test(String(status ?? ''));
 
 const eventDateOf = (row: AttendanceRow) =>
-  String(row.Event_date ?? row.events?.event_date ?? '').slice(0, 10);
+  String(row.events?.event_date ?? row.Event_date ?? '').slice(0, 10);
 
 const withinSnapshot = (ymd: string, cutoffUtc: Date) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return false;
   if (ymd < `${YEAR}-01-01` || ymd > `${YEAR}-12-31`) return false;
   const end = cutoffUtc.toISOString().slice(0, 10);
-  return ymd <= end;
+  const today = new Date().toISOString().slice(0, 10);
+  const cap = end < today ? end : today;
+  return ymd <= cap;
+};
+
+/** Match personal Rewind eligibility: attended, real review, or rated — public only. */
+const isEligiblePublicAttendance = (row: AttendanceRow) => {
+  if (row.is_public === false) return false;
+  if (row.was_there === true) return true;
+  const text = String(row.review_text ?? '').trim();
+  if (text && text !== 'ATTENDANCE_ONLY') return true;
+  if (typeof row.rating === 'number' && row.rating > 0) return true;
+  return false;
 };
 
 type RankBucket = {
@@ -98,11 +114,9 @@ export async function computeRewind2026Community(
     db
       .from('reviews')
       .select(
-        'user_id, event_id, artist_id, venue_id, Event_date, genre_tags, artists(name, image_url, genres), venues(name), events(event_status, event_date, genres, artist_id, venue_id)',
+        'user_id, event_id, artist_id, venue_id, Event_date, rating, review_text, was_there, is_public, genre_tags, artists(name, image_url, genres), venues(name), events(event_status, event_date, genres, artist_id, venue_id)',
       )
       .eq('is_draft', false)
-      .gte('Event_date', `${YEAR}-01-01`)
-      .lte('Event_date', `${YEAR}-12-31`)
       .order('user_id'),
   )) as AttendanceRow[];
 
@@ -116,6 +130,7 @@ export async function computeRewind2026Community(
 
   for (const row of rows) {
     if (isCancelled(row.events?.event_status)) continue;
+    if (!isEligiblePublicAttendance(row)) continue;
     const ymd = eventDateOf(row);
     if (!withinSnapshot(ymd, cutoffUtc)) continue;
     const userId = String(row.user_id);

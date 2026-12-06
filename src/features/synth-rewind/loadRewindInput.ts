@@ -38,6 +38,7 @@ export async function loadRewindInput(
       .select('name, username, location_city, location_state, latitude, longitude')
       .eq('user_id', userId)
       .maybeSingle(),
+    // Per-user fetch is small; date eligibility is applied in memory on events.event_date.
     client
       .from('reviews')
       .select(
@@ -45,8 +46,6 @@ export async function loadRewindInput(
       )
       .eq('user_id', userId)
       .eq('is_draft', false)
-      .gte('Event_date', `${YEAR}-01-01`)
-      .lte('Event_date', cutoff)
       .order('Event_date', { ascending: true }),
     fetchPassportUnlockProgress(client, userId),
     client.from('artist_follows').select('artist_id, artists(id, name, image_url)').eq('user_id', userId).limit(40),
@@ -215,7 +214,7 @@ export async function loadRewindInput(
     bucketList: bucketList.length ? bucketList : undefined,
     followedArtists: followedArtists.length ? followedArtists : undefined,
     topStreamingArtists: topStreaming.length ? topStreaming : undefined,
-    savedArtists: bucketList.length ? bucketList : undefined,
+    // Do not mirror bucketList into savedArtists (avoids duplicate wishlist/saved slides).
   };
 }
 

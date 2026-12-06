@@ -16,6 +16,7 @@ import {
   SECRET_ADMIN_PORTAL_URL,
   isSecretAdminMenuAllowed,
 } from '@synth/shared';
+import { canShowRewindMenu } from '@/features/synth-rewind/rewindAccess';
 
 export interface SideMenuProps {
 /**
@@ -93,6 +94,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
   const [userProfile, setUserProfile] = useState<User | null>(null);
   // TOP SECRET: Lauren-only Admin tab. Default false — never flash for others.
   const [showSecretAdmin, setShowSecretAdmin] = useState(false);
+  const [showRewind, setShowRewind] = useState(false);
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
   const [pendingFriendRequestsCount, setPendingFriendRequestsCount] = useState(0);
 
@@ -104,10 +106,13 @@ export const SideMenu: React.FC<SideMenuProps> = ({
       if (!user) {
         setUserProfile(null);
         setShowSecretAdmin(false);
+        setShowRewind(false);
         return;
       }
 
       try {
+        void canShowRewindMenu(supabase as any, user.id).then(setShowRewind);
+
         const { data, error } = await supabase
           .from('users')
           .select('name, username, avatar_url, account_type')
@@ -341,19 +346,21 @@ export const SideMenu: React.FC<SideMenuProps> = ({
               }}
             />
 
-            <MenuCategory
-              label="Synth Rewind 2026"
-              icon="star"
-              onPress={() => {
-                try {
-                  trackInteraction.click('view', 'side_menu_rewind', { source: 'side_menu' });
-                } catch (error) {
-                  console.error('Error tracking menu click:', error);
-                }
-                onClose();
-                window.location.assign('/rewind/2026');
-              }}
-            />
+            {showRewind ? (
+              <MenuCategory
+                label="Synth Rewind 2026"
+                icon="star"
+                onPress={() => {
+                  try {
+                    trackInteraction.click('view', 'side_menu_rewind', { source: 'side_menu' });
+                  } catch (error) {
+                    console.error('Error tracking menu click:', error);
+                  }
+                  onClose();
+                  window.location.assign('/rewind/2026');
+                }}
+              />
+            ) : null}
 
             {/*
               TOP SECRET — Admin tab for pesceelauren@gmail.com / @lauren ONLY.

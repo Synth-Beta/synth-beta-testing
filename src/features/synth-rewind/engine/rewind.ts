@@ -31,7 +31,14 @@ export function buildRewind(input:Input):Slide[] | null {
  if(input.stamps?.length)fallback.push({id:'passport',title:'Your concert passport',headline:`${input.stamps.length} stamps`,body:'A collection of live music milestones.',items:input.stamps.slice(0,5)});
  if((input.friendsMade??0)>0)fallback.push({id:'crew',title:'Music brought you together',headline:`${input.friendsMade} new Synth friends`,body:'More people to share the music with.'});
  const photos=shows.filter(s=>s.photo);if(photos.length)fallback.push({id:'photos',title:'A moment worth keeping',headline:eventName(photos[0]),body:'From your own concert photos.',image:photos[0].photo});
- for(const [id,title,items] of [['wishlist','Still on your list',input.bucketList],['saved','Your next possible encore',input.savedArtists],['streaming','Beyond the stage',input.topStreamingArtists],['following','Artists on your radar',input.followedArtists]] as const){if(items?.length)fallback.push({id,title,headline:items[0].name,body:id==='streaming'?'From your connected listening history.':'From the artists you have saved or followed.',items:items.slice(0,5)});}
+ // Wishlist/saved share the same bucket source — emit at most one. Streaming/follows are current (not year stats).
+ const lifetimeLists:Array<readonly[string,string,Named[]|undefined,string]>=[
+  ['wishlist','Still on your list',input.bucketList,'Artists on your current must-see list.'],
+  ['saved','Your next possible encore',input.savedArtists&&!input.bucketList?.length?input.savedArtists:undefined,'Artists you have saved right now.'],
+  ['streaming','Beyond the stage',input.topStreamingArtists,'From your connected listening history (current, not a 2026 concert count).'],
+  ['following','Artists on your radar',input.followedArtists,'Artists you follow right now — not limited to 2026 shows.'],
+ ];
+ for(const [id,title,items,body] of lifetimeLists){if(items?.length)fallback.push({id,title,headline:items[0].name,body,items:items.slice(0,5)});}
  const first=shows[0],last=shows[n-1]; fallback.push({id:'first',title:'Where the year began',headline:eventName(first),body:`Your earliest logged show of ${year}: ${first.date}.`,image:first.artists[0]?.image});
  if(n>1)fallback.push({id:'last',title:'Your latest logged encore',headline:eventName(last),body:last.date,image:last.artists[0]?.image});
  // Editorial interludes are explicitly non-statistical; never manufacture facts to fill slots.

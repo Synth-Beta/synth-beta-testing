@@ -286,6 +286,14 @@ export default function RewindStory({
               <button type="button" className="srw2-secondary" style={{ marginTop: 18 }} disabled={busy} onClick={() => void share()}>
                 Share my Rewind
               </button>
+              <button
+                type="button"
+                className="srw2-secondary"
+                style={{ marginTop: 10 }}
+                onClick={() => setIndex(0)}
+              >
+                Replay
+              </button>
             </div>
           )}
 
@@ -375,10 +383,10 @@ function PosterSlide({
   return (
     <div>
       <div className={ticket ? 'srw2-ticket' : 'srw2-poster'}>
-        {slide.image && !ticket ? (
+        {slide.image ? (
           <img src={slide.image} alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
         ) : null}
-        <div className={ticket ? undefined : 'srw2-poster-copy'}>
+        <div className={ticket ? 'srw2-ticket-copy' : 'srw2-poster-copy'}>
           <h1 ref={headingRef} tabIndex={-1}>{slide.headline}</h1>
           <p>{slide.body}</p>
           {slide.quote ? <blockquote className="srw2-quote">{slide.quote}</blockquote> : null}
