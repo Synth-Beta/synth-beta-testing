@@ -36,8 +36,8 @@
 .srw2 *::after { box-sizing: border-box; }
 .srw2--pink { --bg: var(--pink); --fg: var(--white); --accent: var(--ink); --button: var(--ink); }
 .srw2--black { --bg: var(--ink); --fg: var(--white); --accent: var(--pink); --button: var(--pink); }
-.srw2--light { --bg: var(--soft); --fg: var(--ink); --accent: var(--deep); --button: var(--deep); }
-.srw2--paper { --bg: var(--paper); --fg: var(--ink); --accent: var(--pink); --button: var(--pink); }
+.srw2--light { --bg: var(--soft); --fg: var(--pink); --accent: var(--deep); --button: var(--deep); }
+.srw2--paper { --bg: var(--paper); --fg: var(--pink); --accent: var(--deep); --button: var(--pink); }
 
 .srw2-shell {
   max-width: 560px;
