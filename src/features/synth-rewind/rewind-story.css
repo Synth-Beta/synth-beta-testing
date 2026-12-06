@@ -17,6 +17,20 @@
   background: var(--bg, var(--pink));
   box-sizing: border-box;
 }
+/* Admin / iframe-style preview: fill the parent phone frame */
+.srw2--embedded {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  overflow: hidden;
+}
+.srw2--embedded .srw2-shell {
+  min-height: 100%;
+  height: 100%;
+  max-width: none;
+  overflow: auto;
+}
 .srw2 *,
 .srw2 *::before,
 .srw2 *::after { box-sizing: border-box; }

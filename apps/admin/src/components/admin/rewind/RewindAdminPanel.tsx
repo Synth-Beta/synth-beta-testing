@@ -25,6 +25,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import RewindStory from '@synth/rewind/RewindStory';
+import type { Slide } from '@synth/rewind/engine/rewind.ts';
 
 type Settings = {
   year: number;
@@ -58,17 +60,6 @@ type UserRow = {
   notification_sent_at: string | null;
   has_snapshot?: boolean;
   user: { name?: string; username?: string; email?: string } | null;
-};
-
-type Slide = {
-  id?: string;
-  title?: string;
-  headline?: string;
-  body?: string;
-  stats?: Array<{ label: string; value: string | number }>;
-  items?: Array<{ id?: string; name?: string }>;
-  image?: string;
-  quote?: string;
 };
 
 type ModeFilter = 'all' | 'personal' | 'community' | 'pending' | 'error';
@@ -108,10 +99,13 @@ export default function RewindAdminPanel() {
   const [queryDraft, setQueryDraft] = useState('');
   const [testEmail, setTestEmail] = useState('pesceelauren@gmail.com');
   const [previewSlides, setPreviewSlides] = useState<Slide[] | null>(null);
+  const [previewMode, setPreviewMode] = useState<'personal' | 'community'>('personal');
+  const [previewQuiz, setPreviewQuiz] = useState<number[]>([]);
   const [previewMeta, setPreviewMeta] = useState('');
   const [previewUserId, setPreviewUserId] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [showSlideData, setShowSlideData] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -172,7 +166,9 @@ export default function RewindAdminPanel() {
     setError(null);
     try {
       const data = await adminRewind('preview_user', { userId: row.user_id, force });
-      setPreviewSlides(data.slides ?? null);
+      setPreviewSlides((data.slides as Slide[]) ?? null);
+      setPreviewMode(data.mode === 'community' ? 'community' : 'personal');
+      setPreviewQuiz(Array.isArray(data.quizAnswers) ? data.quizAnswers : []);
       setPreviewMeta(
         `${userLabel(row)} · ${data.mode}${data.fromSnapshot ? ' · saved snapshot' : ' · freshly generated'}${
           typeof data.showCount === 'number' ? ` · ${data.showCount} shows` : ''
@@ -452,7 +448,9 @@ export default function RewindAdminPanel() {
                 disabled={busy}
                 onClick={() => void run('Personal fixture', async () => {
                   const data = await adminRewind('preview_fixture', { kind: 'personal' });
-                  setPreviewSlides(data.slides);
+                  setPreviewSlides(data.slides as Slide[]);
+                  setPreviewMode('personal');
+                  setPreviewQuiz([]);
                   setPreviewMeta('Fixture · personal');
                   setPreviewUserId(null);
                   setPreviewOpen(true);
@@ -466,7 +464,9 @@ export default function RewindAdminPanel() {
                 variant="outline"
                 onClick={() => void run('Community fixture', async () => {
                   const data = await adminRewind('preview_fixture', { kind: 'community' });
-                  setPreviewSlides(data.slides);
+                  setPreviewSlides(data.slides as Slide[]);
+                  setPreviewMode('community');
+                  setPreviewQuiz([0, 0, 0, 0]);
                   setPreviewMeta('Fixture · community');
                   setPreviewUserId(null);
                   setPreviewOpen(true);
@@ -555,13 +555,13 @@ export default function RewindAdminPanel() {
       </Tabs>
 
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
-          <DialogHeader>
+        <DialogContent className="max-w-[440px] sm:max-w-[920px] max-h-[94vh] overflow-hidden flex flex-col gap-3 p-4 sm:p-5">
+          <DialogHeader className="space-y-1">
             <DialogTitle>Rewind preview</DialogTitle>
             <DialogDescription>{previewMeta || 'Loading…'}</DialogDescription>
           </DialogHeader>
 
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <Button
               size="sm"
               variant="outline"
@@ -583,8 +583,8 @@ export default function RewindAdminPanel() {
             </Button>
           </div>
 
-          {previewUserId ? (
-            <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            {previewUserId ? (
               <Button
                 size="sm"
                 variant="secondary"
@@ -596,45 +596,67 @@ export default function RewindAdminPanel() {
               >
                 Regenerate
               </Button>
-            </div>
-          ) : null}
+            ) : null}
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={!previewSlides?.length}
+              onClick={() => setShowSlideData((v) => !v)}
+            >
+              {showSlideData ? 'Hide slide data' : 'Show slide data'}
+            </Button>
+          </div>
 
-          <div className="flex-1 overflow-auto space-y-3 pr-1 min-h-[240px]">
+          <div className="flex-1 min-h-0 overflow-auto">
             {previewLoading ? (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground py-8 justify-center">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground py-16 justify-center">
                 <Loader2 className="h-4 w-4 animate-spin" /> Building Rewind…
               </div>
-            ) : previewSlides?.length ? (
-              previewSlides.map((slide, i) => (
-                <div key={slide.id || i} className="rounded-lg border p-3 space-y-1">
-                  <div className="text-xs uppercase tracking-wide text-muted-foreground">
-                    {String(i + 1).padStart(2, '0')} · {slide.id} · {slide.title}
+            ) : previewSlides?.length === 10 ? (
+              <div className={`grid gap-4 ${showSlideData ? 'lg:grid-cols-[390px_minmax(0,1fr)]' : 'justify-center'}`}>
+                <div className="mx-auto w-full max-w-[390px]">
+                  <div
+                    className="relative mx-auto overflow-hidden rounded-[28px] border border-black/20 shadow-2xl bg-black"
+                    style={{ width: 390, height: 780 }}
+                  >
+                    <RewindStory
+                      key={`${previewUserId ?? 'fixture'}-${previewMode}-${previewSlides[0]?.id ?? 'x'}`}
+                      slides={previewSlides}
+                      mode={previewMode}
+                      quizAnswers={previewQuiz}
+                      onQuizAnswer={(q, a) => {
+                        setPreviewQuiz((prev) => {
+                          const next = [...prev];
+                          next[q] = a;
+                          return next;
+                        });
+                      }}
+                      onClose={() => setPreviewOpen(false)}
+                      onShareSummary={async () => undefined}
+                      onFinish={() => setPreviewOpen(false)}
+                      finishLabel="Done previewing"
+                      embedded
+                    />
                   </div>
-                  <div className="font-semibold text-lg">{slide.headline}</div>
-                  <p className="text-sm text-muted-foreground">{slide.body}</p>
-                  {slide.stats?.length ? (
-                    <ul className="text-xs text-muted-foreground grid gap-1 pt-1">
-                      {slide.stats.map((stat) => (
-                        <li key={`${stat.label}-${stat.value}`} className="flex justify-between gap-3">
-                          <span>{stat.label}</span>
-                          <strong className="text-foreground">{stat.value}</strong>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                  {slide.items?.length ? (
-                    <div className="text-xs text-muted-foreground pt-1">
-                      {slide.items.slice(0, 5).map((item) => item.name).filter(Boolean).join(' · ')}
-                    </div>
-                  ) : null}
-                  {slide.quote ? <blockquote className="text-sm italic border-l-2 pl-3">{slide.quote}</blockquote> : null}
-                  {slide.image ? (
-                    <img src={slide.image} alt="" className="mt-2 h-28 w-full rounded-md object-cover" />
-                  ) : null}
                 </div>
-              ))
+                {showSlideData ? (
+                  <div className="space-y-3 overflow-auto max-h-[780px] pr-1">
+                    {previewSlides.map((slide, i) => (
+                      <div key={slide.id || i} className="rounded-lg border p-3 space-y-1">
+                        <div className="text-xs uppercase tracking-wide text-muted-foreground">
+                          {String(i + 1).padStart(2, '0')} · {slide.id} · {slide.title}
+                        </div>
+                        <div className="font-semibold">{slide.headline}</div>
+                        <p className="text-sm text-muted-foreground">{slide.body}</p>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
             ) : (
-              <p className="text-sm text-muted-foreground text-center py-8">No slides loaded.</p>
+              <p className="text-sm text-muted-foreground text-center py-8">
+                {previewSlides ? `Expected 10 slides, got ${previewSlides.length}.` : 'No slides loaded.'}
+              </p>
             )}
           </div>
         </DialogContent>

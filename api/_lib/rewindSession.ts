@@ -625,6 +625,7 @@ export async function handleRewindAdmin(req: VercelRequest, res: VercelResponse)
           mode: existing.mode,
           slides: existing.slides_snapshot,
           personality: existing.personality_label,
+          quizAnswers: Array.isArray(existing.quiz_answers) ? existing.quiz_answers : [],
           fromSnapshot: true,
         });
       }
@@ -645,6 +646,7 @@ export async function handleRewindAdmin(req: VercelRequest, res: VercelResponse)
           mode: generated.mode,
           slides: generated.slides,
           personality: generated.personality_label,
+          quizAnswers: generated.quiz_answers ?? [],
           fromSnapshot: false,
           showCount: generated.input.shows.length,
         });

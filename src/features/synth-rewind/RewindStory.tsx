@@ -13,6 +13,8 @@ export type RewindStoryProps = {
   onFinish: () => void;
   finishLabel?: string;
   cutoffYmd?: string;
+  /** Fill a parent frame (admin preview) instead of covering the viewport. */
+  embedded?: boolean;
 };
 
 const WAVE = [18, 42, 60, 30, 82, 100, 55, 38, 88, 48, 26, 70, 40, 16];
@@ -54,6 +56,7 @@ export default function RewindStory({
   onFinish,
   finishLabel = 'Find my next show',
   cutoffYmd,
+  embedded = false,
 }: RewindStoryProps) {
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -131,7 +134,12 @@ export default function RewindStory({
   const maxMonth = Math.max(1, ...(slide.chart ?? [1]));
 
   return (
-    <section className={`srw2 srw2--${theme}`} role="dialog" aria-modal="true" aria-label="Synth Rewind 2026">
+    <section
+      className={`srw2 srw2--${theme}${embedded ? ' srw2--embedded' : ''}`}
+      role="dialog"
+      aria-modal={!embedded}
+      aria-label="Synth Rewind 2026"
+    >
       <div className="srw2-shell">
         <header className="srw2-top">
           <img src="https://getsynth.app/Logos/Main%20logo%20black%20background.png" alt="Synth" width={40} height={40} />

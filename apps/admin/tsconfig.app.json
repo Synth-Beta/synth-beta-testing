@@ -23,7 +23,8 @@
 
     "paths": {
       "@/*": ["./src/*"],
-      "@synth/shared": ["../../packages/synth-shared/src/index.ts"]
+      "@synth/shared": ["../../packages/synth-shared/src/index.ts"],
+      "@synth/rewind/*": ["../../src/features/synth-rewind/*"]
     }
   },
   "include": ["src"]
