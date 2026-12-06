@@ -430,6 +430,12 @@ export const NotificationsPage = ({
 
     const data = notification.data as any;
 
+    // Synth Rewind announcement (hosted web experience — no App Store update required).
+    if (data?.synth_rewind || data?.path === '/rewind/2026') {
+      window.location.assign(typeof data?.url === 'string' ? data.url : '/rewind/2026');
+      return;
+    }
+
     // Navigate based on notification type and available data
     switch (notification.type) {
       case 'artist_new_event':

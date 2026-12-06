@@ -742,6 +742,19 @@ serve(async (req) => {
         return json(400, { ok: false, error: "editionDate is required. Production send uses approved drafts only." });
       }
 
+      // 2026-12-07 Rewind announcement: only send once the feature is live and recipients still qualify.
+      if (editionDate === "2026-12-07") {
+        const etDate = new Intl.DateTimeFormat("en-CA", {
+          timeZone: "America/New_York",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        }).format(new Date());
+        if (etDate < "2026-12-07") {
+          return json(409, { ok: false, error: "Synth Rewind is not available yet. Wait until December 7, 2026 (Eastern) before sending." });
+        }
+      }
+
       await reconcileNewsletterDelivery(adminClient, editionDate);
       const drafts = await readAll(() => adminClient
         .from("newsletter_drafts")

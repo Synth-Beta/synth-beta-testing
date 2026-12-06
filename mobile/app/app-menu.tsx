@@ -169,6 +169,14 @@ export default function AppMenuScreen() {
             router.push('/stats');
           }}
         />
+        <MenuRow
+          icon={<Sparkles size={22} color={SynthTokens.colors.neutral900} />}
+          label="Synth Rewind 2026"
+          onPress={() => {
+            close();
+            router.push('/rewind' as any);
+          }}
+        />
         {/*
           TOP SECRET — Admin tab for pesceelauren@gmail.com / @lauren ONLY.
           Do not show for other admins or users. See secretAdminAccess.ts.

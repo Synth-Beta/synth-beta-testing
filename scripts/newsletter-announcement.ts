@@ -2,6 +2,10 @@
  * One-off product-update email in the Setlist layout, sent through the normal
  * newsletter pipeline (drafts -> admin approval -> "Send approved now").
  *
+ * For the Monday 2026-12-07 Synth Rewind announcement (custom HTML, not Setlist),
+ * use scripts/newsletter-rewind-2026.ts instead — generate/send crons also replace
+ * that date automatically and resume personalized Setlist on 2026-12-14.
+ *
  *   npx tsx scripts/newsletter-announcement.ts <preview.html>   write a preview only
  *   npx tsx scripts/newsletter-announcement.ts --save           create drafts for EDITION_DATE
  *

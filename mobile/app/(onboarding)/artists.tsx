@@ -209,6 +209,25 @@ export default function ArtistsScreen() {
             router.replace(`/i/${inviteCode}?welcome=1` as any);
             return;
         }
+        // Welcome-email CTA: open Lauren's profile after onboarding.
+        try {
+            const { loadPendingProfileLink, clearPendingProfileLink } = await import('../../lib/profileDeepLinkStorage');
+            const pending = await loadPendingProfileLink();
+            if (pending?.username) {
+                const { data } = await supabase
+                    .from('users')
+                    .select('user_id')
+                    .eq('username', pending.username)
+                    .maybeSingle();
+                if (data?.user_id) {
+                    await clearPendingProfileLink();
+                    router.replace(`/user/${data.user_id}` as any);
+                    return;
+                }
+            }
+        } catch {
+            // Fall through to Home.
+        }
         // End onboarding on Home (feed), not Discover.
         // No trailing slash — '/(tabs)/' is not a valid typed route and every other
         // call site in the app uses this form (_layout, share, email-required, post).

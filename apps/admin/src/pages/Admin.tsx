@@ -79,6 +79,7 @@ import SocialAnalyticsDashboard from '@/components/admin/social-media/SocialAnal
 import AdminStyleGuidePanel from '@/components/admin/AdminStyleGuidePanel';
 import NewsletterProofreader from '@/components/admin/newsletter/NewsletterProofreader';
 import NewsletterSections from '@/components/admin/newsletter/NewsletterSections';
+import RewindAdminPanel from '@/components/admin/rewind/RewindAdminPanel';
 import { EmailAnalyticsDashboard } from '@/components/admin/emails/EmailAnalyticsDashboard';
 import {
   PlatformComparison,
@@ -242,6 +243,7 @@ export default function Admin() {
         'events',
         'moderation',
         'news',
+        'rewind',
         'email-analytics',
         ...(canProofreadNewsletters ? ['newsletter-proof', 'newsletter-sections'] : []),
         'style-guide',
@@ -3559,6 +3561,10 @@ export default function Admin() {
                 </div>
               </CardContent>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="rewind" className="space-y-6">
+            <RewindAdminPanel />
           </TabsContent>
 
           <TabsContent value="email-analytics" className="space-y-6">

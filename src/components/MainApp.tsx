@@ -666,13 +666,23 @@ export const MainApp = ({ onSignOut }: MainAppProps) => {
   useEffect(() => {
     if (loading || !user?.id) return;
     let pending: string | null = null;
+    let pendingProfileId: string | null = null;
     try {
       pending = sessionStorage.getItem('synth:openView');
       if (pending === 'profile-edit') sessionStorage.removeItem('synth:openView');
+      pendingProfileId = sessionStorage.getItem('synth:openUserProfileId');
+      if (pendingProfileId) {
+        sessionStorage.removeItem('synth:openUserProfileId');
+        sessionStorage.removeItem('synth:openUserProfileUsername');
+      }
     } catch {
       return;
     }
     if (pending === 'profile-edit') setCurrentView('profile-edit');
+    if (pendingProfileId) {
+      setProfileUserId(pendingProfileId);
+      setCurrentView('profile');
+    }
   }, [loading, user?.id]);
 
   const handleProfileSettings = () => {

@@ -21,6 +21,10 @@ import {
   editionCalendarDate,
   isNewsletterSendWindow,
 } from '../newsletterSchedule.js';
+import {
+  isSynthRewindAvailable,
+  specialNewsletterEdition,
+} from '../synthRewind.js';
 
 function secureEquals(a: string, b: string): boolean {
   const ab = Buffer.from(a);
@@ -38,7 +42,12 @@ const readAll = async (makeQuery: () => any) => {
   }
 };
 
+/** Matches supabase/functions/newsletter-send injectUnsubscribeLink (incl. {{unsubscribe_url}}). */
 const injectUnsubscribeLink = (html: string, unsubscribeUrl: string) => {
+  const safe = unsubscribeUrl.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  if (html.includes('{{unsubscribe_url}}')) {
+    return html.replaceAll('{{unsubscribe_url}}', safe);
+  }
   if (/>\s*Unsubscribe\s*</i.test(html)) {
     return html.replace(
       /href="[^"]*"\s*style="color:#8A8F98;text-decoration:underline;">Unsubscribe<\/a>/i,
@@ -82,6 +91,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   });
   const editionDate = editionCalendarDate(now);
   try {
+    if (specialNewsletterEdition(editionDate) === 'synth-rewind-2026' && !isSynthRewindAvailable(now)) {
+      return res.status(200).json({
+        ok: true,
+        skipped: true,
+        editionDate,
+        reason: 'Synth Rewind is not available yet; not sending the Dec 7 announcement.',
+      });
+    }
+
     await reconcileNewsletterDelivery(db, editionDate);
     const rows = await readAll(() => db
       .from('newsletter_drafts')

@@ -35,6 +35,8 @@ const ResetPassword = React.lazy(() => import("./pages/ResetPassword").then(m =>
 const NotFound = React.lazy(() => import("./pages/NotFound").then(m => ({ default: m.default })));
 const SharePage = React.lazy(() => import("./pages/SharePage").then(m => ({ default: m.SharePage })));
 const InvitePage = React.lazy(() => import("./pages/InvitePage"));
+const UserProfileDeepLinkPage = React.lazy(() => import("./pages/UserProfileDeepLinkPage"));
+const RewindPage = React.lazy(() => import("./pages/RewindPage"));
 
 // Component to handle deep links and auth callbacks
 /** Pick Five's Connect button lands here; MainApp opens Settings > Pick Five (after sign-in if needed). */
@@ -158,6 +160,9 @@ const App = () => {
               <Route path="/i/:code" element={<InvitePage />} />
               <Route path="/connect/pickfive" element={<ConnectPickFiveLink />} />
               <Route path="/profile-edit" element={<ProfileEditLink />} />
+              <Route path="/u/:username" element={<UserProfileDeepLinkPage />} />
+              <Route path="/rewind" element={<RewindPage />} />
+              <Route path="/rewind/:year" element={<RewindPage />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/not-found" element={<NotFound />} />
 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

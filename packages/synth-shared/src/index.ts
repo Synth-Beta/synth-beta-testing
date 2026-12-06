@@ -346,3 +346,25 @@ export {
   type CalendarTaste,
 } from './calendarDayRank';
 export { spotifyArtistUrl } from './spotifyArtistLink';
+export {
+  SYNTH_REWIND_YEAR,
+  SYNTH_REWIND_PATH,
+  SYNTH_REWIND_SCHEME,
+  JOIN_SYNTH_ORIGIN,
+  PENDING_REWIND_STORAGE_KEY,
+  type PendingRewind,
+  defaultRewindYear,
+  buildRewindAppUrl,
+  buildRewindSchemeUrl,
+  parseRewindUrl,
+} from './synthRewind';
+export {
+  SYNTH_PROFILE_PATH_PREFIX,
+  PENDING_PROFILE_STORAGE_KEY,
+  SYNTH_WELCOME_PROFILE_USERNAME,
+  type PendingProfileLink,
+  normalizeProfileUsername,
+  buildProfileAppUrl,
+  buildWelcomeLaurenProfileUrl,
+  parseProfileUrl,
+} from './profileDeepLink';

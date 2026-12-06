@@ -341,6 +341,20 @@ export const SideMenu: React.FC<SideMenuProps> = ({
               }}
             />
 
+            <MenuCategory
+              label="Synth Rewind 2026"
+              icon="star"
+              onPress={() => {
+                try {
+                  trackInteraction.click('view', 'side_menu_rewind', { source: 'side_menu' });
+                } catch (error) {
+                  console.error('Error tracking menu click:', error);
+                }
+                onClose();
+                window.location.assign('/rewind/2026');
+              }}
+            />
+
             {/*
               TOP SECRET — Admin tab for pesceelauren@gmail.com / @lauren ONLY.
               Do not show for other admins or users. See secretAdminAccess.ts.

@@ -18,6 +18,10 @@ import {
   editionCalendarDate,
   isNewsletterGenerateWindow,
 } from '../newsletterSchedule.js';
+import {
+  generateSynthRewind2026Drafts,
+  specialNewsletterEdition,
+} from '../synthRewind.js';
 
 function secureEquals(a: string, b: string): boolean {
   const ab = Buffer.from(a);
@@ -92,9 +96,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
     }
 
-    const generated = await generateDraftsFromSource(await loadEditionSource(db, now), now, editionDate);
+    // 2026-12-07 only: Rewind announcement replaces personalized Setlist (resumes 2026-12-14).
+    const generated = specialNewsletterEdition(editionDate) === 'synth-rewind-2026'
+      ? await generateSynthRewind2026Drafts(db, { editionDate })
+      : await generateDraftsFromSource(await loadEditionSource(db, now), now, editionDate);
     if (!generated.drafts.length) {
-      return res.status(500).json({ ok: false, error: 'No drafts were built for this edition.' });
+      return res.status(500).json({
+        ok: false,
+        error: specialNewsletterEdition(editionDate) === 'synth-rewind-2026'
+          ? 'No newsletter subscribers available for the Rewind announcement.'
+          : 'No drafts were built for this edition.',
+        held: generated.held,
+      });
     }
 
     let replaced = 0;

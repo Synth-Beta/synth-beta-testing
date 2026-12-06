@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const {questions,score,personalities,buildSlides}=require('./.test-build/rewindData.js');
+for(const k of Object.keys(personalities)) assert.equal(score(Object.fromEntries(questions.map((_,i)=>[i,k]))),k);
+assert.equal(score({}),null);
+assert.equal(score({0:'rail',1:'festival',2:'rail',3:'festival',4:'scholar',5:'explorer',6:'spontaneous'}),'festival');
+const empty={artists:[],genres:[]};
+assert.deepEqual(buildSlides(empty).map(s=>s.id),['intro','quiz','bucket','end']);
+assert.deepEqual(buildSlides(empty,{shows:0,artists:[]}).map(s=>s.id),['intro','quiz','bucket','end']);
+assert(buildSlides(empty,{shows:1,artists:[]}).some(s=>s.id==='personal-shows'));
+assert(!buildSlides({...empty,peakMonth:'fake'}).some(s=>s.id==='month'));
+assert(buildSlides({...empty,peakMonth:'August'}).some(s=>s.id==='month'));
+console.log('All Rewind data and scoring tests passed.');

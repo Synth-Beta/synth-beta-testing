@@ -435,6 +435,70 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     );
   }
 
+  // /api/rewind + /api/admin/rewind (Hobby 12-function cap — stay on share.ts).
+  if (req.query.rewind === 'session') {
+    const { handleRewindSession } = await import('./_lib/rewindSession.js');
+    return handleRewindSession(req, res);
+  }
+  if (req.query.rewind === 'admin') {
+    const { handleRewindAdmin } = await import('./_lib/rewindSession.js');
+    return handleRewindAdmin(req, res);
+  }
+
+  // /api/rewind-2026 (rewritten here: Hobby 12-function cap). Community snapshot
+  // refresh (cron/service) or public read of sanitized rankings — never includes counts.
+  if (req.query.rewind === '1' || req.query.rewind === 'refresh') {
+    const { createClient } = await import('@supabase/supabase-js');
+    const {
+      computeRewind2026Community,
+      sanitizeCommunityForClient,
+      REWIND_SNAPSHOT_CUTOFF_UTC,
+    } = await import('./_lib/rewindCommunity.js');
+    const { YEAR } = await import('../src/features/synth-rewind/rewindData.js');
+    const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!supabaseUrl || !serviceKey) {
+      res.setHeader('Cache-Control', 'private, no-store');
+      return res.status(500).json({ error: 'Rewind is not configured.' });
+    }
+    const db = createClient(supabaseUrl, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    if (req.query.rewind === 'refresh') {
+      const cronSecret = process.env.CRON_SECRET;
+      const auth = String(req.headers.authorization ?? '');
+      if (!cronSecret || auth !== `Bearer ${cronSecret}`) {
+        return res.status(401).json({ error: 'Unauthorized' });
+      }
+      const computed = await computeRewind2026Community(db, REWIND_SNAPSHOT_CUTOFF_UTC);
+      const snapshot = sanitizeCommunityForClient(computed.community);
+      const { error } = await db.from('synth_rewind_community_snapshots').upsert({
+        year: YEAR,
+        snapshot,
+        cutoff_at: computed.cutoffAt,
+        computed_at: new Date().toISOString(),
+      });
+      if (error) return res.status(500).json({ error: error.message });
+      res.setHeader('Cache-Control', 'private, no-store');
+      // Do not echo contributingUsers / counts to callers.
+      return res.status(200).json({ ok: true, year: YEAR, cutoffAt: computed.cutoffAt, snapshot });
+    }
+
+    const { data, error } = await db
+      .from('synth_rewind_community_snapshots')
+      .select('snapshot, cutoff_at')
+      .eq('year', YEAR)
+      .maybeSingle();
+    if (error) return res.status(500).json({ error: error.message });
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    return res.status(200).json({
+      year: YEAR,
+      cutoffAt: data?.cutoff_at ?? null,
+      community: sanitizeCommunityForClient((data?.snapshot as any) ?? { artists: [], genres: [] }),
+    });
+  }
+
   // /api/og (rewritten here; see api/_lib/ogPoster.ts). Before the crawler
   // redirects below, which would otherwise bounce the image request.
   if (isOgRequest(req.query, req.url)) {

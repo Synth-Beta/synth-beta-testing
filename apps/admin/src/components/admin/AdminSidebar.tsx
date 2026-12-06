@@ -10,6 +10,7 @@ import {
   Search,
   Share2,
   Shield,
+  Sparkles,
   Ticket,
   Users,
 } from 'lucide-react';
@@ -42,6 +43,7 @@ const ADMIN_NAV: { label: string; items: AdminNavItem[] }[] = [
     label: 'Content',
     items: [
       { tab: 'news', label: 'In the News', icon: Newspaper },
+      { tab: 'rewind', label: 'Synth Rewind', icon: Sparkles },
       { tab: 'style-guide', label: 'Style Guide', icon: BookOpen },
     ],
   },

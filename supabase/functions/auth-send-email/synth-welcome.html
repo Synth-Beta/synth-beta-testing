@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Welcome to Synth</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #f4f4f4;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #171717;
+    }
+
+    a {
+      color: #d71f83;
+    }
+
+    @media only screen and (max-width: 620px) {
+      .email-container {
+        width: 100% !important;
+      }
+
+      .mobile-padding {
+        padding-left: 24px !important;
+        padding-right: 24px !important;
+      }
+
+      .hero-title {
+        font-size: 34px !important;
+        line-height: 1.05 !important;
+      }
+
+      .section-title {
+        font-size: 24px !important;
+      }
+      .feature-image-col, .feature-copy-col {
+        display:block !important;
+        width:100% !important;
+        box-sizing:border-box !important;
+      }
+      .feature-image-col {
+        padding:20px 16px 6px !important;
+        border-radius:12px 12px 0 0 !important;
+      }
+      .feature-image-col img {
+        margin:0 auto !important;
+        width:158px !important;
+        max-width:65% !important;
+      }
+      .feature-copy-col {
+        padding:18px 22px 24px !important;
+      }
+    }
+  </style>
+</head>
+
+<body style="margin:0; padding:0; background:#f4f4f4;">
+
+  <!-- PREHEADER -->
+  <div style="display:none; max-height:0; overflow:hidden; opacity:0; color:transparent;">
+    Confirm your email and start keeping track of the shows, artists, and nights you never want to forget.
+  </div>
+
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#f4f4f4;">
+    <tr>
+      <td align="center" style="padding:24px 12px;">
+
+        <table
+          role="presentation"
+          class="email-container"
+          width="680"
+          cellspacing="0"
+          cellpadding="0"
+          border="0"
+          style="width:680px; max-width:680px; background:#ffffff;"
+        >
+
+          <!-- HEADER -->
+          <tr>
+            <td class="mobile-padding" style="padding:28px 32px 24px 32px; background:#ffffff;">
+
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td valign="middle" style="padding-right:14px;">
+                    <img
+                      src="https://getsynth.app/Logos/Main%20logo%20black%20background.png"
+                      width="48"
+                      height="48"
+                      alt="Synth"
+                      style="display:block; width:48px; height:48px; border-radius:10px;"
+                    >
+                  </td>
+
+                  <td valign="middle">
+                    <div style="
+                      font-size:21px;
+                      line-height:1.2;
+                      font-weight:750;
+                      color:#171717;
+                      letter-spacing:-0.2px;
+                    ">
+                      Welcome to Synth
+                    </div>
+
+                    <div style="
+                      margin-top:4px;
+                      font-size:16px;
+                      line-height:1.4;
+                      color:#626978;
+                    ">
+                      Your live music life, all in one place.
+                    </div>
+                  </td>
+                </tr>
+              </table>
+
+            </td>
+          </tr>
+
+
+          <!-- PERSONAL WELCOME: tokens are populated server-side from Lauren's public Synth profile before sending. -->
+          <tr>
+            <td class="mobile-padding" style="padding:0 32px 24px 32px;background:#ffffff;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border:1px solid #e6e0e5;border-radius:12px;border-collapse:separate;background:#fff9fc;">
+                <tr>
+                  <td width="84" valign="top" style="width:84px;padding:20px 0 20px 16px;">
+                    <a href="__SYNTH_LAUREN_PROFILE_URL__" style="text-decoration:none;">
+                      <img src="__SYNTH_LAUREN_AVATAR_URL__" width="64" height="64" alt="Lauren" style="display:block;width:64px;height:64px;border-radius:50%;object-fit:cover;border:0;background:#f5dce9;color:#9d1768;font-size:12px;" />
+                    </a>
+                  </td>
+                  <td valign="top" style="padding:20px 16px 20px 12px;">
+                    <div style="font-size:11px;line-height:1.4;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:#9d1768;margin:0 0 7px;">Welcome to Synth!</div>
+                    <div style="font-size:20px;line-height:1.2;font-weight:800;color:#171717;letter-spacing:-0.35px;margin:0 0 8px;">Hey I'm Lauren, one of the co-founders!</div>
+                    <div style="font-size:15px;line-height:1.55;color:#414550;margin:0 0 12px;">I'm so excited you're here! One of my favorite parts of live music is the people, so I'd love to hear about the shows you've been to and what you have coming up. Once you're set up, send me a friend request, I'd love to connect!</div>
+                    <div style="font-size:14px;line-height:1.4;font-weight:750;color:#171717;">Lauren Pesce</div>
+                    <div style="font-size:12px;line-height:1.5;color:#626978;margin:2px 0 12px;">Chief Product Officer, Synth</div>
+                    <a href="__SYNTH_LAUREN_PROFILE_URL__" style="display:inline-block;color:#9d1768;font-size:14px;line-height:1.4;font-weight:800;text-decoration:underline;">Let's be friends on Synth &rarr;</a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- HERO -->
+          <tr>
+            <td
+              class="mobile-padding"
+              style="
+                padding:42px 32px 40px 32px;
+                background:#d42185;
+                color:#ffffff;
+              "
+            >
+
+              <div style="
+                font-size:15px;
+                font-weight:800;
+                letter-spacing:2.1px;
+                text-transform:uppercase;
+                margin-bottom:14px;
+              ">
+                YOUR SHOWS. YOUR PEOPLE. YOUR SYNTH.
+              </div>
+
+              <div
+                class="hero-title"
+                style="
+                  font-size:40px;
+                  line-height:1.05;
+                  letter-spacing:-1.3px;
+                  font-weight:800;
+                  margin:0 0 18px 0;
+                "
+              >
+                Your concert history just found a home.
+              </div>
+
+              <div style="
+                font-size:18px;
+                line-height:1.55;
+                font-weight:600;
+                max-width:560px;
+              ">
+                Keep the shows you loved, remember the moments that mattered,
+                and find the people who were there too.
+              </div>
+
+            </td>
+          </tr>
+
+
+          <!-- MAIN CONTENT -->
+          <tr>
+            <td class="mobile-padding" style="padding:18px 32px 8px 32px;">
+
+              <!-- VERIFY CARD -->
+              <table
+                role="presentation"
+                width="100%"
+                cellspacing="0"
+                cellpadding="0"
+                border="0"
+                style="
+                  width:100%;
+                  background:#fff4f8;
+                  border:1px solid #dedede;
+                  margin-bottom:28px;
+                "
+              >
+                <tr>
+                  <td style="padding:28px 24px 30px 24px;">
+
+                    <div style="
+                      color:#9d1768;
+                      font-size:15px;
+                      font-weight:800;
+                      text-transform:uppercase;
+                      letter-spacing:2px;
+                      margin-bottom:8px;
+                    ">
+                      ONE MORE THING
+                    </div>
+
+                    <div
+                      class="section-title"
+                      style="
+                        color:#171717;
+                        font-size:26px;
+                        line-height:1.18;
+                        font-weight:800;
+                        margin-bottom:10px;
+                        letter-spacing:-0.4px;
+                      "
+                    >
+                      Confirm your email to get started.
+                    </div>
+
+                    <div style="
+                      color:#626978;
+                      font-size:17px;
+                      line-height:1.55;
+                      margin-bottom:24px;
+                    ">
+                      You're one click away from your Synth account.
+                      Verify your email, then start building your live music history.
+                    </div>
+
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                      <tr>
+                        <td
+                          align="center"
+                          bgcolor="#d42185"
+                          style="
+                            border-radius:999px;
+                            background:#d42185;
+                          "
+                        >
+                          <a
+                            href="{{ .ConfirmationURL }}"
+                            style="
+                              display:inline-block;
+                              padding:14px 25px;
+                              color:#ffffff;
+                              font-size:16px;
+                              line-height:1;
+                              font-weight:800;
+                              text-decoration:none;
+                              border-radius:999px;
+                            "
+                          >
+                            Confirm my account
+                          </a>
+                        </td>
+                      </tr>
+                    </table>
+
+                  </td>
+                </tr>
+              </table>
+
+
+              <!-- WHAT YOU CAN DO -->
+              <div style="
+                font-size:25px;
+                line-height:1.2;
+                font-weight:800;
+                color:#171717;
+                margin:0 0 16px 0;
+                letter-spacing:-0.4px;
+              ">
+                Make Synth yours.
+              </div>
+
+
+              <!-- FEATURE CARDS: Images and CTAs link to Synth. Replace each feature URL with a verified deep link if available. -->
+              <!-- FEATURE 1 -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border:1px solid #e6e0e5;border-radius:12px;border-collapse:separate;background:#fff;margin-bottom:18px;">
+                <tr>
+                  <td class="feature-image-col" width="39%" align="center" valign="middle" style="width:39%;padding:18px 8px 18px 18px;background:#fff9fc;border-radius:12px 0 0 12px;">
+                    <a href="https://getsynth.app/" style="display:block;text-decoration:none;" aria-label="Start your concert history">
+                      <img src="https://glpiolbrafqikqhnseto.supabase.co/storage/v1/object/sign/email-pictures/concert_history.png?token=eyJraWQiOiI3MzI3YjBiYy01OTVmLTQzNzUtODk3My03NTcwYzE5YzkwMDYiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJlbWFpbC1waWN0dXJlcy9jb25jZXJ0X2hpc3RvcnkucG5nIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc5MzMwMzMwOSwiZXhwIjoyNDI0MDIzMzA5fQ.YI22mxgUIcUrWMaI9i2e30OedmFqxtR6mYqZwt7kdWQ" alt="Your past concerts and reviews on Synth" width="190" style="display:block;width:190px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;" />
+                    </a>
+                  </td>
+                  <td class="feature-copy-col" width="61%" valign="middle" style="width:61%;padding:22px 20px 22px 17px;">
+                    <div style="color:#9d1768;font-size:12px;font-weight:800;letter-spacing:1.6px;line-height:1.5;margin:0 0 8px;text-transform:uppercase;">KEEP THE SHOW</div>
+                    <div style="color:#171717;font-size:21px;font-weight:800;letter-spacing:-0.35px;line-height:1.22;margin:0 0 10px;">Build your concert history.</div>
+                    <div style="color:#626978;font-size:15px;line-height:1.55;margin:0 0 17px;">Add the shows you’ve been to, rate the night, write down what you remember, and keep your live music life in one place.</div>
+                    <a href="https://getsynth.app/" style="display:inline-block;background:#d42185;color:#fff;font-size:13px;font-weight:800;text-decoration:none;padding:12px 16px;border-radius:24px;line-height:1.25;">Start your concert history &rarr;</a>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- FEATURE 2 -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border:1px solid #e6e0e5;border-radius:12px;border-collapse:separate;background:#fff;margin-bottom:18px;">
+                <tr>
+                  <td class="feature-image-col" width="39%" align="center" valign="middle" style="width:39%;padding:18px 8px 18px 18px;background:#fff9fc;border-radius:12px 0 0 12px;">
+                    <a href="https://getsynth.app/" style="display:block;text-decoration:none;" aria-label="Discover upcoming shows">
+                      <img src="https://glpiolbrafqikqhnseto.supabase.co/storage/v1/object/sign/email-pictures/upcoming_shows.png?token=eyJraWQiOiI3MzI3YjBiYy01OTVmLTQzNzUtODk3My03NTcwYzE5YzkwMDYiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJlbWFpbC1waWN0dXJlcy91cGNvbWluZ19zaG93cy5wbmciLCJzY29wZSI6ImRvd25sb2FkIiwiaWF0IjoxNzkzMzAzMzU1LCJleHAiOjI0MjQwMjMzNTV9.fjTInIxYtL3v63u1QS8xWWoX9Vm05LRWPP8Lm1OexEI" alt="Discover upcoming concerts on Synth" width="190" style="display:block;width:190px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;" />
+                    </a>
+                  </td>
+                  <td class="feature-copy-col" width="61%" valign="middle" style="width:61%;padding:22px 20px 22px 17px;">
+                    <div style="color:#9d1768;font-size:12px;font-weight:800;letter-spacing:1.6px;line-height:1.5;margin:0 0 8px;text-transform:uppercase;">FIND THE SHOW</div>
+                    <div style="color:#171717;font-size:21px;font-weight:800;letter-spacing:-0.35px;line-height:1.22;margin:0 0 10px;">See what’s coming next.</div>
+                    <div style="color:#626978;font-size:15px;line-height:1.55;margin:0 0 17px;">Follow artists, find upcoming shows, and keep track of the concerts already on your radar.</div>
+                    <a href="https://getsynth.app/" style="display:inline-block;background:#d42185;color:#fff;font-size:13px;font-weight:800;text-decoration:none;padding:12px 16px;border-radius:24px;line-height:1.25;">Discover upcoming shows &rarr;</a>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- FEATURE 3 -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border:1px solid #e6e0e5;border-radius:12px;border-collapse:separate;background:#fff;margin-bottom:18px;">
+                <tr>
+                  <td class="feature-image-col" width="39%" align="center" valign="middle" style="width:39%;padding:18px 8px 18px 18px;background:#fff9fc;border-radius:12px 0 0 12px;">
+                    <a href="https://getsynth.app/" style="display:block;text-decoration:none;" aria-label="Connect with fans">
+                      <img src="https://glpiolbrafqikqhnseto.supabase.co/storage/v1/object/sign/email-pictures/connect.png?token=eyJraWQiOiI3MzI3YjBiYy01OTVmLTQzNzUtODk3My03NTcwYzE5YzkwMDYiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJlbWFpbC1waWN0dXJlcy9jb25uZWN0LnBuZyIsInNjb3BlIjoiZG93bmxvYWQiLCJpYXQiOjE3OTMzMDMzMzIsImV4cCI6MjQyNDAyMzMzMn0.aZyOuu9IssmnZg9BoVHTg8EhA16rH8Vl7pzZpTP9mdI" alt="Meet other music fans on Synth" width="190" style="display:block;width:190px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;" />
+                    </a>
+                  </td>
+                  <td class="feature-copy-col" width="61%" valign="middle" style="width:61%;padding:22px 20px 22px 17px;">
+                    <div style="color:#9d1768;font-size:12px;font-weight:800;letter-spacing:1.6px;line-height:1.5;margin:0 0 8px;text-transform:uppercase;">FIND YOUR PEOPLE</div>
+                    <div style="color:#171717;font-size:21px;font-weight:800;letter-spacing:-0.35px;line-height:1.22;margin:0 0 10px;">Music is better shared.</div>
+                    <div style="color:#626978;font-size:15px;line-height:1.55;margin:0 0 17px;">See what other fans thought, join the conversation, and connect with people who care about the same shows you do.</div>
+                    <a href="https://getsynth.app/" style="display:inline-block;background:#d42185;color:#fff;font-size:13px;font-weight:800;text-decoration:none;padding:12px 16px;border-radius:24px;line-height:1.25;">Connect with fans &rarr;</a>
+                  </td>
+                </tr>
+              </table>
+
+            </td>
+          </tr>
+
+
+          <!-- FOOTER -->
+          <tr>
+            <td
+              align="center"
+              class="mobile-padding"
+              style="
+                padding:0 32px 34px 32px;
+                background:#ffffff;
+              "
+            >
+
+              <div style="
+                color:#171717;
+                font-size:17px;
+                line-height:1.4;
+                font-weight:800;
+                margin-bottom:6px;
+              ">
+                Discover, Connect, Share.
+              </div>
+
+              <div style="
+                color:#7a7f89;
+                font-size:13px;
+                line-height:1.6;
+              ">
+                You're receiving this because an account was created for
+                <strong>{{ .Email }}</strong>.
+                <br>
+                If this wasn't you, you can safely ignore this email.
+              </div>
+
+            </td>
+          </tr>
+
+        </table>
+
+      </td>
+    </tr>
+  </table>
+
+</body>
+</html>

@@ -1,4 +1,11 @@
 import { loadEditionSource } from "../../../../../api/_lib/newsletterSource";
+import {
+  SYNTH_REWIND_PREHEADER,
+  SYNTH_REWIND_SUBJECT,
+  buildSynthRewind2026Html,
+  specialNewsletterEdition,
+  synthRewind2026ContentHash,
+} from "../../../../../api/_lib/synthRewind";
 import { isMusicRelatedStory } from "../../../../../supabase/functions/newsletter-send/news";
 import { composeEdition } from "./compose";
 import { renderEditionHtml } from "./render";
@@ -124,6 +131,35 @@ export const generateDraftsFromSource = async (
   const editionDate = targetEditionDate;
   const retrievedAt = now.toISOString();
   const onlyUsers = options.userIds?.length ? new Set(options.userIds) : null;
+
+  // Monday 2026-12-07 only: replace Setlist with the Rewind announcement HTML.
+  // Same audience as a normal Setlist send (subscribed, not unsubscribed) — no show-history gate.
+  if (specialNewsletterEdition(editionDate) === "synth-rewind-2026") {
+    const html = buildSynthRewind2026Html();
+    const hash = await synthRewind2026ContentHash(html);
+    const drafts: GeneratedDraft[] = [];
+    const seenEmails = new Set<string>();
+    for (const user of source.users ?? []) {
+      const userId = user.userId ?? user.user_id;
+      const email = String(user.email ?? "").trim().toLowerCase();
+      if (!userId || user.is_bot === true || (user.account_status && user.account_status !== "active")
+        || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || seenEmails.has(email)) continue;
+      if (onlyUsers && !onlyUsers.has(userId)) continue;
+      seenEmails.add(email);
+      drafts.push({
+        userId,
+        email,
+        name: user.name || firstNameOf(user.name, user.username) || email,
+        subject: SYNTH_REWIND_SUBJECT,
+        preheader: SYNTH_REWIND_PREHEADER,
+        html,
+        contentHash: hash,
+        sources: [],
+      });
+    }
+    return { editionDate, retrievedAt, drafts, held: 0 };
+  }
+
   const vetoes = source.vetoes ?? [];
   const news: EditionNews[] = (source.news ?? [])
     .filter((row) => httpUrl(row.url) && row.title)

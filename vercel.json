@@ -91,6 +91,10 @@
       "destination": "/api/auth/session?job=redeem"
     },
     {
+      "source": "/api/auth/send-email",
+      "destination": "/api/auth/session?job=send-email"
+    },
+    {
       "source": "/api/partner/link/:action(start|redeem|complete|revoke)",
       "destination": "/api/auth/session?job=link-:action"
     },
@@ -113,6 +117,22 @@
     {
       "source": "/api/og",
       "destination": "/api/share?og=1"
+    },
+    {
+      "source": "/api/rewind-2026",
+      "destination": "/api/share?rewind=1"
+    },
+    {
+      "source": "/api/rewind-2026/refresh",
+      "destination": "/api/share?rewind=refresh"
+    },
+    {
+      "source": "/api/rewind",
+      "destination": "/api/share?rewind=session"
+    },
+    {
+      "source": "/api/admin/rewind",
+      "destination": "/api/share?rewind=admin"
     },
     {
       "source": "/api/(.*)",

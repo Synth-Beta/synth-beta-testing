@@ -22,13 +22,18 @@ import { syncExpoPushTokenWithBackend } from '../lib/pushTokenSync';
 import { NotificationService } from '../src/services/notificationService';
 import { useShareDeepLink } from '../lib/useShareDeepLink';
 import { loadPendingShareLink } from '../lib/shareDeepLinkStorage';
+import { loadPendingRewind } from '../lib/rewindDeepLinkStorage';
+import {
+  clearPendingProfileLink,
+  loadPendingProfileLink,
+} from '../lib/profileDeepLinkStorage';
 import { InterestedProvider } from '../src/contexts/InterestedContext';
 import { BrowseLocationProvider } from '../src/contexts/BrowseLocationContext';
 import { AppLoadingSkeleton } from '../src/components/AppLoadingSkeleton';
 import { ensurePublicUserProfile } from '../src/services/publicUserRecoveryService';
 import { InviteService, inviteCodeFromUrl } from '../src/services/inviteService';
 import { installAppIssueReporter, setAppIssueRoute } from '../src/services/clientIssueReporter';
-import { needsContactEmail, resolveNotificationExpoPath } from '@synth/shared';
+import { needsContactEmail, resolveNotificationExpoPath, SYNTH_REWIND_YEAR } from '@synth/shared';
 import { ToastHost } from '../src/components/Toast';
 import { TicketStubHost } from '../src/components/TicketStub';
 import { StatusBar } from 'expo-status-bar';
@@ -63,12 +68,42 @@ const ONBOARDING_STORAGE_KEY_PREFIX = 'HAS_COMPLETED_ONBOARDING:';
 
 /** Set when a signed-out reader opens the newsletter location link, then restored after sign-in. */
 let pendingProfileEdit = false;
+/** Set when a signed-out reader opens /rewind from the Dec 7 email, then restored after sign-in. */
+let pendingRewindLaunch: { year: number } | null = null;
+/** Welcome-email /u/:username destination restored after confirm + onboarding. */
+let pendingProfileUsername: string | null = null;
 
 const homeAfterAuth = (fallback: Href): Href => {
-  if (fallback !== '/(tabs)' || !pendingProfileEdit) return fallback;
-  pendingProfileEdit = false;
-  return '/profile-edit';
+  if (fallback !== '/(tabs)') return fallback;
+  if (pendingRewindLaunch) {
+    const year = pendingRewindLaunch.year;
+    pendingRewindLaunch = null;
+    return `/rewind?year=${year}` as Href;
+  }
+  if (pendingProfileEdit) {
+    pendingProfileEdit = false;
+    return '/profile-edit';
+  }
+  return fallback;
 };
+
+async function openPendingProfileIfAny(router: ReturnType<typeof useRouter>) {
+  const pending =
+    pendingProfileUsername
+      ? { username: pendingProfileUsername }
+      : await loadPendingProfileLink();
+  const username = pending?.username?.trim().toLowerCase() || '';
+  if (!username) return;
+  pendingProfileUsername = null;
+  const { data } = await supabase
+    .from('users')
+    .select('user_id')
+    .eq('username', username)
+    .maybeSingle();
+  if (!data?.user_id) return;
+  await clearPendingProfileLink();
+  router.push(`/user/${data.user_id}` as Href);
+}
 const getOnboardingStorageKey = (userId: string) => `${ONBOARDING_STORAGE_KEY_PREFIX}${userId}`;
 /** First wizard step — skip marketing welcome, go straight to profile setup */
 const ONBOARDING_FLOW_ENTRY = '/(onboarding)/profile';
@@ -593,26 +628,50 @@ function RootLayout() {
       seg0 === 'stats' ||
       seg0 === 'modal' ||
       seg0 === 'profile-edit' ||
+      (seg0 as string) === 'rewind' ||
       seg0 === 'my-events' ||
       seg0 === 'settings' ||
       seg0 === 'app-menu' ||
       seg0 === 'admin' || // TOP SECRET Lauren-only; still requires auth before gate
       seg0 === 'connect' ||
       seg0 === 'user' ||
+      (seg0 as string) === 'u' ||
       seg0 === 'artist' ||
       seg0 === 'venue' ||
       (seg0 as string) === 'i'; // new route: typed-routes list regenerates on next expo start
 
     if (!session && seg0 === 'profile-edit') pendingProfileEdit = true;
+    if (!session && (seg0 as string) === 'u') {
+      const usernameSeg = String(segments[1] || '')
+        .trim()
+        .toLowerCase()
+        .replace(/^@+/, '');
+      if (usernameSeg) {
+        pendingProfileUsername = usernameSeg;
+        void loadPendingProfileLink().then((pending) => {
+          if (pending?.username) pendingProfileUsername = pending.username;
+        });
+      }
+    }
+    if (!session && (seg0 as string) === 'rewind') {
+      pendingRewindLaunch = { year: SYNTH_REWIND_YEAR };
+      void loadPendingRewind().then((pending) => {
+        if (pending?.year) pendingRewindLaunch = { year: pending.year };
+      });
+    }
 
     if (!session && needsAuth) {
       router.replace('/(auth)/sign-in');
       return;
     }
 
+    // Synth Rewind is allowed for incomplete onboarding / missing email — do not
+    // unlock other protected screens, only this immersive experience.
+    const onRewind = (seg0 as string) === 'rewind';
+
     // `inEmailRequired` is included so that now that `needsEmail` no longer implies a
     // finished wizard, someone unfinished can never be parked on the email gate.
-    if (!isOnboardingComplete && (needsAuth || inEmailRequired) && session) {
+    if (!isOnboardingComplete && (needsAuth || inEmailRequired) && session && !onRewind) {
       void (async () => {
         const reconciled = sessionUserId ? await refreshOnboardingFromStorage(sessionUserId) : false;
         if (!reconciled) {
@@ -622,7 +681,7 @@ function RootLayout() {
       return;
     }
 
-    if (needsEmail && needsAuth && session && !inEmailRequired) {
+    if (needsEmail && needsAuth && session && !inEmailRequired && !onRewind) {
       router.replace('/email-required');
       return;
     }
@@ -635,6 +694,13 @@ function RootLayout() {
         void InviteService.getPending().then((code) => {
           if (code) router.push(`/i/${code}` as Href);
         });
+        void loadPendingRewind().then((pending) => {
+          if (pending?.autoLaunch) {
+            pendingRewindLaunch = { year: pending.year };
+            router.replace(`/rewind?year=${pending.year}` as Href);
+          }
+        });
+        void openPendingProfileIfAny(router);
       }
       return;
     }
@@ -642,6 +708,7 @@ function RootLayout() {
     if (isOnboardingComplete && inOnboarding) {
       if (session) {
         router.replace(homeAfterAuth(needsEmail ? '/email-required' : '/(tabs)'));
+        if (!needsEmail) void openPendingProfileIfAny(router);
       } else {
         router.replace('/(auth)/sign-in');
       }
@@ -686,6 +753,7 @@ function RootLayout() {
       <Stack.Screen name="email-required" options={{ headerShown: false, animation: 'fade' }} />
       <Stack.Screen name="(auth)" options={{ headerShown: false, animation: 'fade' }} />
       <Stack.Screen name="profile-edit" options={{ headerShown: false }} />
+      <Stack.Screen name="rewind" options={{ headerShown: false, animation: 'fade' }} />
       <Stack.Screen name="my-events" options={{ headerShown: false }} />
       <Stack.Screen name="settings" options={{ headerShown: false }} />
       <Stack.Screen name="app-menu" options={{ headerShown: false, animation: 'slide_from_right' }} />

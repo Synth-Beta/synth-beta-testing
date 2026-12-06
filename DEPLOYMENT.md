@@ -43,8 +43,9 @@ npm run admin:install && npm run admin:dev
 | `BACKEND_URL` | If using cron sync | Express backend for JamBase sync |
 | `SETLIST_FM_API_KEY` | Optional | Setlist search API |
 | `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` | Optional | Spotify sync API |
-| `BREVO_API_KEY` | Yes (newsletter / digests) | Brevo transactional send |
+| `BREVO_API_KEY` | Yes (newsletter / digests / auth welcome) | Brevo transactional send |
 | `BREVO_WEBHOOK_SECRET` | Yes (email analytics) | Token for Brevo outbound webhook |
+| `SEND_EMAIL_HOOK_SECRET` | Yes (welcome email) | Supabase Auth Send Email Hook secret (`v1,whsec_…`) |
 
 3. **Redeploy** production after changing env vars (Deployments → Redeploy).
 4. Verify push webhook: `npm run push:test-webhook` (expects 401 without secret, 200 with valid secret).
@@ -77,6 +78,34 @@ node scripts/import-brevo-logs-csv.mjs path/to/logs.csv
 ```
 
 Uses the same `brevo_email_events` table and idempotency keys as the webhook (safe to re-run).
+
+### Auth welcome email (Send Email Hook)
+
+Signup confirmation uses `synth-welcome.html` with Lauren’s (`@lauren`) live avatar +
+`https://join.getsynth.app/u/lauren` profile CTA. Supabase Auth templates cannot look up
+another user, so sending goes through the Auth **Send Email** hook:
+
+```bash
+# Set secrets on the Supabase project (Dashboard → Edge Functions → Secrets, or CLI):
+#   SEND_EMAIL_HOOK_SECRET=v1,whsec_…   # from Authentication → Hooks → Send Email
+#   BREVO_API_KEY=…
+supabase functions deploy auth-send-email --no-verify-jwt
+```
+
+In Supabase → Authentication → Hooks → Send Email:
+
+- **HTTPS endpoint:** `https://<project-ref>.supabase.co/functions/v1/auth-send-email`
+- Paste the same `SEND_EMAIL_HOOK_SECRET` into Vercel if you also use `/api/auth/send-email`
+
+Leave `{{ .ConfirmationURL }}` / `{{ .Email }}` in the HTML file; the hook fills them plus
+`__SYNTH_LAUREN_AVATAR_URL__` / `__SYNTH_LAUREN_PROFILE_URL__` before Brevo send. Avatar
+falls back to `https://getsynth.app/email-assets/lauren-pesce-initials.png` when missing.
+
+Local preview (no send):
+
+```bash
+npx tsx scripts/preview-welcome-email.ts
+```
 
 ### Supabase Database Webhook (push notifications)
 
