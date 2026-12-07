@@ -1,29 +1,37 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  BackHandler,
   Image,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
-import Animated from 'react-native-reanimated';
-import { StageLight } from '../../src/components/StageLight';
-import { useShake } from '../../src/motion';
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeOut,
+  SlideInDown,
+  SlideOutDown,
+  useReducedMotion,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PressableScale, useShake } from '../../src/motion';
+import * as Haptics from 'expo-haptics';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
-import { LinearGradient } from 'expo-linear-gradient';
 import { getAuthRedirectOrigin } from '@synth/shared';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isSupabaseConfigured, MAGIC_LINK_PENDING_KEY, supabase } from '../../src/integrations/supabase/client';
-import { SynthTokens } from '../../src/tokens/SynthTokens';
 import { getAppleSignInCredential, persistAppleDisplayName } from '../../lib/appleAuth';
 import { AppleLogoGlyph } from '../../src/components/auth/AppleLogoGlyph';
-import { usePalette } from '../../src/theme/themePreference';
+import { HorizonGlow } from '../../src/components/auth/HorizonGlow';
+import { useDarkMode } from '../../src/theme/themePreference';
 import {
   AndroidGoogleSignInPlaceholder,
   AndroidGoogleSignInRow,
@@ -31,12 +39,56 @@ import {
 
 /** Matches web `Auth.tsx` primary / link pink. */
 const AUTH_PINK = '#FF3399';
+/** The screen is always night: a stage under lights, in both themes. */
+const INK = '#0E0E0E';
+const SHEET = '#1B1918';
+const PAPER = '#FFFDFA';
+const MUTED = 'rgba(255,253,250,0.72)';
+const PRIVACY_URL = 'https://getsynth.app/privacy-policy.html';
+const LAST_USED_KEY = 'synth_last_auth_method';
+type Method = 'apple' | 'google' | 'email';
+
+/* Sheet: 280ms in on the iOS sheet curve, exit ~30% faster. */
+const EASE_SHEET = Easing.bezier(0.32, 0.72, 0, 1);
+const SHEET_IN_MS = 280;
+const SHEET_OUT_MS = 200;
+
+const COLORS = {
+  dark: {
+    ink: INK, text: PAPER, muted: MUTED, sheet: SHEET, field: '#121110',
+    fieldBorder: 'rgba(255,253,250,0.18)', placeholder: 'rgba(255,253,250,0.45)',
+    main: PAPER, mainText: INK, quiet: 'rgba(255,253,250,0.10)', quietBorder: 'rgba(255,253,250,0.18)',
+    error: '#F07167',
+    badge: '#3A3634',
+  },
+  light: {
+    ink: PAPER, text: INK, muted: '#5E5A55', sheet: '#FFFFFF', field: '#FBF9F6',
+    fieldBorder: 'rgba(14,14,14,0.14)', placeholder: '#8A857F',
+    main: INK, mainText: PAPER, quiet: 'rgba(14,14,14,0.05)', quietBorder: 'rgba(14,14,14,0.14)',
+    error: '#C62828',
+    badge: '#0E0E0E',
+  },
+};
 
 WebBrowser.maybeCompleteAuthSession();
 
+/** Neutral, not pink: the accent is kept for the one main action (Von Restorff). */
+function LastUsedBadge({ color }: { color: string }) {
+  return (
+    <View pointerEvents="none" style={[styles.badge, { backgroundColor: color }]}>
+      <Text style={styles.badgeText}>Last used</Text>
+    </View>
+  );
+}
+
 export default function SignInScreen() {
-  const palette = usePalette();
+  const insets = useSafeAreaInsets();
+  const reduceMotion = useReducedMotion();
+  const { isDark } = useDarkMode();
+  const c = isDark ? COLORS.dark : COLORS.light;
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [lastUsed, setLastUsed] = useState<Method | null>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -50,6 +102,32 @@ export default function SignInScreen() {
     if (error) shake();
   }, [error, shake]);
 
+  useEffect(() => {
+    AsyncStorage.getItem(LAST_USED_KEY)
+      .then((v) => {
+        if (v === 'apple' || v === 'google' || v === 'email') setLastUsed(v);
+      })
+      .catch(() => {});
+  }, []);
+
+  const rememberMethod = useCallback((m: Method) => {
+    // Peak-end: the one moment that should feel good gets a success tick, paired with the screen changing.
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    setLastUsed(m);
+    AsyncStorage.setItem(LAST_USED_KEY, m).catch(() => {});
+  }, []);
+  const rememberGoogle = useCallback(() => rememberMethod('google'), [rememberMethod]);
+
+  // Android back closes the email sheet before leaving the screen.
+  useEffect(() => {
+    if (!emailOpen) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setEmailOpen(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [emailOpen]);
+
   const androidGoogleClientId = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID?.trim();
   const webGoogleClientId =
     process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() || androidGoogleClientId;
@@ -59,6 +137,12 @@ export default function SignInScreen() {
     setError(null);
     setMessage(null);
   }, [mode]);
+
+  const openEmail = () => {
+    setError(null);
+    setMessage(null);
+    setEmailOpen(true);
+  };
 
   const ensureConfigured = () => {
     if (isSupabaseConfigured) return true;
@@ -96,6 +180,7 @@ export default function SignInScreen() {
     try {
       const { error: e } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (e) throw e;
+      rememberMethod('email');
     } catch (err: unknown) {
       setError(formatAuthError(err));
     } finally {
@@ -127,6 +212,7 @@ export default function SignInScreen() {
         setError('That email already has an account. Switch to Sign in.');
         return;
       }
+      rememberMethod('email');
       // Email confirmation is off, so a session comes back and the root layout takes over.
       // Without one the account can't enter the app, so say why rather than failing silently.
       if (!data.session) setMessage('Account created. Check your email to confirm it, then sign in.');
@@ -152,6 +238,7 @@ export default function SignInScreen() {
       // The root layout only accepts a token link while this marker is fresh, so a
       // crafted synth://#access_token link can't swap the signed-in account.
       await AsyncStorage.setItem(MAGIC_LINK_PENDING_KEY, String(Date.now())).catch(() => {});
+      rememberMethod('email');
       setMessage('Magic link sent. Open it on this device to sign in.');
     } catch (err: unknown) {
       setError(formatAuthError(err));
@@ -202,6 +289,7 @@ export default function SignInScreen() {
         token: cred.identityToken,
       });
       if (e) throw e;
+      rememberMethod('apple');
 
       // Apple only sends the user's name on the FIRST sign-in — capture it now so
       // onboarding prefills it and the profile isn't stuck as "Synth User".
@@ -216,189 +304,249 @@ export default function SignInScreen() {
     }
   };
 
+  const showGoogle = Platform.OS !== 'ios' && googleAndroidReady && androidGoogleClientId && webGoogleClientId;
+
   return (
-    <KeyboardAvoidingView
-      style={styles.root}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <LinearGradient
-        colors={[palette.brandPink050, palette.neutral0]}
-        locations={[0, 0.7]}
-        start={{ x: 0.5, y: 0 }}
-        end={{ x: 0.5, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
-      <StageLight />
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <View style={styles.card}>
-          <Image source={require('../../assets/images/icon.png')} style={styles.logo} resizeMode="contain" />
-          <Text style={styles.title}>Synth</Text>
-          <Text style={styles.subtitle}>Connect with people at events you love</Text>
+    <View style={[styles.root, { backgroundColor: c.ink }]}>
+      <HorizonGlow dark={isDark} />
 
-          <View style={styles.segmented}>
-            <TouchableOpacity style={[styles.segment, mode === 'signin' && styles.segmentActive]} onPress={() => setMode('signin')} disabled={loading}>
-              <Text style={[styles.segmentText, mode === 'signin' && styles.segmentTextActive]}>Sign in</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[styles.segment, mode === 'signup' && styles.segmentActive]} onPress={() => setMode('signup')} disabled={loading}>
-              <Text style={[styles.segmentText, mode === 'signup' && styles.segmentTextActive]}>Sign up</Text>
-            </TouchableOpacity>
-          </View>
+      <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
+        <View style={styles.brand} accessible accessibilityRole="image" accessibilityLabel="Synth">
+          <Image source={require('../../assets/images/synth-s-mark.png')} style={styles.mark} resizeMode="contain" />
+          <Text style={[styles.wordmark, { color: c.text }]}>Synth</Text>
+        </View>
 
+        {/* Social errors show here; email errors show inside the sheet. */}
+        {error && !emailOpen ? <Text style={[styles.heroError, { color: c.error }]}>{error}</Text> : null}
+
+        <View style={styles.buttons}>
           {Platform.OS === 'ios' ? (
-            <TouchableOpacity style={[styles.button, styles.apple]} onPress={onApple} disabled={loading}>
-              <AppleLogoGlyph size={20} color={SynthTokens.colors.neutral0} />
-              <Text style={styles.appleText}>Continue with Apple</Text>
-            </TouchableOpacity>
-          ) : googleAndroidReady && androidGoogleClientId && webGoogleClientId ? (
-            <AndroidGoogleSignInRow
-              androidClientId={androidGoogleClientId}
-              webClientId={webGoogleClientId}
-              disabled={loading}
-              setLoading={setLoading}
-              setError={setError}
-            />
+            <View>
+              <PressableScale style={[styles.button, { backgroundColor: c.main }]} onPress={onApple} disabled={loading} accessibilityRole="button">
+                {loading && !emailOpen ? (
+                  <ActivityIndicator color={c.mainText} />
+                ) : (
+                  <>
+                    <AppleLogoGlyph size={20} color={c.mainText} />
+                    <Text style={[styles.mainText, { color: c.mainText }]}>Continue with Apple</Text>
+                  </>
+                )}
+              </PressableScale>
+              {lastUsed === 'apple' ? <LastUsedBadge color={c.badge} /> : null}
+            </View>
+          ) : showGoogle ? (
+            <View>
+              <AndroidGoogleSignInRow
+                androidClientId={androidGoogleClientId!}
+                webClientId={webGoogleClientId!}
+                disabled={loading}
+                setLoading={setLoading}
+                setError={setError}
+                variant={isDark ? 'light' : 'dark'}
+                onSignedIn={rememberGoogle}
+              />
+              {lastUsed === 'google' ? <LastUsedBadge color={c.badge} /> : null}
+            </View>
           ) : (
             <AndroidGoogleSignInPlaceholder />
           )}
 
-          {/* Only draw the "or" divider when a social button actually rendered above it.
-              AndroidGoogleSignInPlaceholder renders null, so an Android build without the
-              Google client IDs showed an empty slot above a dangling "or". */}
-          {Platform.OS === 'ios' || googleAndroidReady ? (
-            <Text style={styles.dividerText}>or</Text>
-          ) : null}
-
-          {mode === 'signup' ? (
-            <TextInput
-              style={styles.input}
-              placeholder="Your name"
-              placeholderTextColor={SynthTokens.colors.neutral400}
-              autoCapitalize="words"
-              value={name}
-              onChangeText={setName}
-            />
-          ) : null}
-
-          <Animated.View style={shakeStyle}>
-          <TextInput
-            style={styles.input}
-            placeholder="Email"
-            placeholderTextColor={SynthTokens.colors.neutral400}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            autoCorrect={false}
-            value={email}
-            onChangeText={setEmail}
-          />
-          <TextInput
-            style={styles.input}
-            placeholder={mode === 'signup' ? 'Password (min 6 characters)' : 'Password'}
-            placeholderTextColor={SynthTokens.colors.neutral400}
-            secureTextEntry
-            value={password}
-            onChangeText={setPassword}
-          />
-          </Animated.View>
-
-          {mode === 'signin' ? (
-            <View style={styles.forgotRow}>
-              <TouchableOpacity onPress={onForgotPassword} disabled={loading}>
-                <Text style={styles.forgotLink}>Forgot password?</Text>
-              </TouchableOpacity>
-            </View>
-          ) : null}
-
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-          {message ? <Text style={styles.message}>{message}</Text> : null}
-
-          <TouchableOpacity
-            style={[styles.button, styles.primary]}
-            onPress={mode === 'signin' ? onSignInPassword : onSignUpPassword}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color={SynthTokens.colors.onAccent} />
-            ) : (
-              <Text style={styles.primaryText}>{mode === 'signin' ? 'Sign in' : 'Create account'}</Text>
-            )}
-          </TouchableOpacity>
-
-          {mode === 'signin' ? (
-            <TouchableOpacity style={styles.magicLinkWrap} onPress={onMagicLink} disabled={loading}>
-              <Text style={styles.magicLinkText}>Email me a magic link</Text>
-            </TouchableOpacity>
-          ) : null}
+          <View>
+            <PressableScale
+              style={[styles.button, styles.quiet, { backgroundColor: c.quiet, borderColor: c.quietBorder }]}
+              onPress={openEmail} disabled={loading} accessibilityRole="button">
+              <Text style={[styles.quietText, { color: c.text }]}>Continue with email</Text>
+            </PressableScale>
+            {lastUsed === 'email' ? <LastUsedBadge color={c.badge} /> : null}
+          </View>
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+
+        <Pressable
+          onPress={() => void Linking.openURL(PRIVACY_URL)}
+          hitSlop={8}
+          style={styles.legal}
+          accessibilityRole="link"
+        >
+          <Text style={[styles.legalText, { color: c.muted }]}>Privacy policy</Text>
+        </Pressable>
+      </View>
+
+      {emailOpen ? (
+        <>
+          <Animated.View
+            entering={FadeIn.duration(SHEET_IN_MS)}
+            exiting={FadeOut.duration(SHEET_OUT_MS)}
+            style={styles.backdrop}
+          >
+            <Pressable style={StyleSheet.absoluteFill} onPress={() => setEmailOpen(false)} accessibilityLabel="Close" />
+          </Animated.View>
+          <KeyboardAvoidingView
+            style={styles.sheetWrap}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            pointerEvents="box-none"
+          >
+            <Animated.View
+              entering={reduceMotion ? FadeIn.duration(SHEET_IN_MS) : SlideInDown.duration(SHEET_IN_MS).easing(EASE_SHEET)}
+              exiting={reduceMotion ? FadeOut.duration(SHEET_OUT_MS) : SlideOutDown.duration(SHEET_OUT_MS)}
+              style={[styles.sheet, { backgroundColor: c.sheet, paddingBottom: Math.max(insets.bottom, 16) + 8 }]}
+            >
+              <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
+                <View style={styles.sheetHeader}>
+                  <Text style={[styles.sheetTitle, { color: c.text }]}>{mode === 'signin' ? 'Sign in with email' : 'Create your account'}</Text>
+                  <Pressable onPress={() => setEmailOpen(false)} hitSlop={12} style={styles.close} accessibilityRole="button" accessibilityLabel="Close">
+                    <Text style={[styles.closeText, { color: c.muted }]}>✕</Text>
+                  </Pressable>
+                </View>
+
+                {mode === 'signup' ? (
+                  <TextInput
+                    style={[styles.input, { backgroundColor: c.field, borderColor: c.fieldBorder, color: c.text }]}
+                    placeholder="Your name"
+                    placeholderTextColor={c.placeholder}
+                    autoCapitalize="words"
+                    autoComplete="name"
+                    value={name}
+                    onChangeText={setName}
+                  />
+                ) : null}
+
+                <Animated.View style={shakeStyle}>
+                  <TextInput
+                    style={[styles.input, { backgroundColor: c.field, borderColor: c.fieldBorder, color: c.text }]}
+                    placeholder="Email"
+                    placeholderTextColor={c.placeholder}
+                    autoCapitalize="none"
+                    keyboardType="email-address"
+                    autoComplete="email"
+                    textContentType="emailAddress"
+                    autoCorrect={false}
+                    autoFocus
+                    value={email}
+                    onChangeText={setEmail}
+                  />
+                  <TextInput
+                    style={[styles.input, { backgroundColor: c.field, borderColor: c.fieldBorder, color: c.text }]}
+                    placeholder={mode === 'signup' ? 'Password (min 6 characters)' : 'Password'}
+                    placeholderTextColor={c.placeholder}
+                    secureTextEntry
+                    autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                    textContentType={mode === 'signup' ? 'newPassword' : 'password'}
+                    value={password}
+                    onChangeText={setPassword}
+                    returnKeyType="go"
+                    onSubmitEditing={mode === 'signin' ? onSignInPassword : onSignUpPassword}
+                  />
+                </Animated.View>
+
+                {mode === 'signin' ? (
+                  <Pressable onPress={onForgotPassword} disabled={loading} hitSlop={8} style={styles.forgot}>
+                    <Text style={[styles.linkText, { color: c.muted }]}>Forgot password?</Text>
+                  </Pressable>
+                ) : null}
+
+                {error ? <Text style={[styles.error, { color: c.error }]}>{error}</Text> : null}
+                {message ? <Text style={[styles.message, { color: c.muted }]}>{message}</Text> : null}
+
+                <PressableScale
+                  style={[styles.button, styles.primary]}
+                  onPress={mode === 'signin' ? onSignInPassword : onSignUpPassword}
+                  disabled={loading}
+                  accessibilityRole="button"
+                >
+                  {loading ? (
+                    <ActivityIndicator color={PAPER} />
+                  ) : (
+                    <Text style={styles.primaryText}>{mode === 'signin' ? 'Sign in' : 'Create account'}</Text>
+                  )}
+                </PressableScale>
+
+                {mode === 'signin' ? (
+                  <Pressable onPress={onMagicLink} disabled={loading} style={styles.secondary}>
+                    <Text style={[styles.linkText, { color: c.muted }]}>Email me a magic link instead</Text>
+                  </Pressable>
+                ) : null}
+
+                <Pressable
+                  onPress={() => setMode(mode === 'signin' ? 'signup' : 'signin')}
+                  disabled={loading}
+                  style={styles.secondary}
+                >
+                  <Text style={[styles.switchText, { color: c.muted }]}>
+                    {mode === 'signin' ? 'New to Synth? ' : 'Already have an account? '}
+                    <Text style={[styles.switchStrong, { color: c.text }]}>{mode === 'signin' ? 'Create an account' : 'Sign in'}</Text>
+                  </Text>
+                </Pressable>
+              </ScrollView>
+            </Animated.View>
+          </KeyboardAvoidingView>
+        </>
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: SynthTokens.colors.neutral50, overflow: 'hidden' },
-  scroll: { minHeight: '100%', padding: 20, paddingTop: 48, paddingBottom: 40, justifyContent: 'center' },
-  card: {
-    backgroundColor: SynthTokens.colors.neutral0,
-    borderRadius: 24,
-    padding: 24,
-    shadowColor: SynthTokens.colors.brandPink700,
-    shadowOpacity: 0.08,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 4,
-  },
-  logo: { width: 72, height: 72, borderRadius: 16, alignSelf: 'center', marginBottom: 12 },
-  title: {
-    fontSize: 32,
-    fontWeight: '600',
-    color: SynthTokens.colors.neutral900,
-    marginBottom: 4,
-    textAlign: 'center',
-  },
-  subtitle: { fontSize: 16, lineHeight: 22, color: SynthTokens.colors.neutral600, marginBottom: 24, textAlign: 'center' },
-  segmented: {
-    flexDirection: 'row',
-    backgroundColor: SynthTokens.colors.neutral100,
-    borderRadius: 12,
-    padding: 4,
-    marginBottom: 16,
-  },
-  segment: { flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center' },
-  segmentActive: { backgroundColor: SynthTokens.colors.neutral0 },
-  segmentText: { color: SynthTokens.colors.neutral600, fontWeight: '600' },
-  segmentTextActive: { color: SynthTokens.colors.neutral900 },
-  input: {
-    borderWidth: 1,
-    borderColor: SynthTokens.colors.neutral200,
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 12,
-    fontSize: 16,
-    backgroundColor: SynthTokens.colors.neutral0,
-    color: SynthTokens.colors.neutral900,
-  },
+  root: { flex: 1, backgroundColor: INK, overflow: 'hidden' },
+  bottom: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 24 },
+  brand: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 8, marginBottom: 48 },
+  mark: { width: 26, height: 31 },
+  wordmark: { fontSize: 30, fontWeight: '600', letterSpacing: -0.4 },
+  heroError: { fontSize: 14, lineHeight: 20, textAlign: 'center', marginBottom: 12 },
+  buttons: { gap: 12 },
   button: {
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  primary: { backgroundColor: AUTH_PINK },
-  primaryText: { color: SynthTokens.colors.onAccent, fontWeight: '600', fontSize: 16 },
-  apple: {
-    backgroundColor: SynthTokens.colors.neutral900,
-    marginTop: 4,
-    flexDirection: 'row',
+    height: 54,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
+    flexDirection: 'row',
     gap: 10,
   },
-  appleText: { color: SynthTokens.colors.neutral0, fontWeight: '600', fontSize: 16 },
-  forgotRow: { alignItems: 'flex-end', marginBottom: 4, marginTop: -4 },
-  forgotLink: { color: SynthTokens.colors.neutral600, fontSize: 14, fontWeight: '500', paddingVertical: 4 },
-  magicLinkWrap: { marginTop: 12, alignItems: 'center', paddingVertical: 8 },
-  magicLinkText: { color: SynthTokens.colors.neutral600, fontSize: 14, fontWeight: '500', textDecorationLine: 'underline' },
-  dividerText: { color: SynthTokens.colors.neutral400, marginVertical: 12, fontSize: 14, textAlign: 'center' },
-  error: { color: SynthTokens.colors.error, marginTop: 8 },
-  message: { color: SynthTokens.colors.neutral600, marginTop: 8 },
+  mainText: { fontWeight: '600', fontSize: 17 },
+  quiet: { borderWidth: StyleSheet.hairlineWidth },
+  quietText: { fontWeight: '500', fontSize: 17 },
+  badge: {
+    position: 'absolute',
+    top: -9,
+    right: 14,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  badgeText: { color: PAPER, fontSize: 11, fontWeight: '600', lineHeight: 16 },
+  legal: { alignSelf: 'center', marginTop: 16, minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  legalText: { color: MUTED, fontSize: 13 },
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.55)' },
+  sheetWrap: { ...StyleSheet.absoluteFillObject, justifyContent: 'flex-end' },
+  sheet: {
+    backgroundColor: SHEET,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingTop: 20,
+    paddingHorizontal: 24,
+    maxHeight: '88%',
+  },
+  sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
+  sheetTitle: { color: PAPER, fontSize: 22, fontWeight: '600' },
+  close: { width: 44, height: 44, alignItems: 'flex-end', justifyContent: 'center' },
+  closeText: { color: MUTED, fontSize: 18 },
+  input: {
+    height: 54,
+    borderWidth: 1,
+    borderColor: 'rgba(255,253,250,0.18)',
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    marginBottom: 12,
+    fontSize: 16,
+    backgroundColor: '#121110',
+    color: PAPER,
+  },
+  forgot: { alignSelf: 'flex-end', paddingVertical: 4, marginTop: -4, marginBottom: 4 },
+  linkText: { color: MUTED, fontSize: 14, fontWeight: '500' },
+  error: { marginTop: 4, marginBottom: 4, fontSize: 14, lineHeight: 20 },
+  message: { color: MUTED, marginTop: 4, marginBottom: 4, fontSize: 14, lineHeight: 20 },
+  primary: { backgroundColor: AUTH_PINK, marginTop: 8 },
+  primaryText: { color: PAPER, fontWeight: '600', fontSize: 17 },
+  secondary: { alignItems: 'center', minHeight: 44, justifyContent: 'center', marginTop: 4 },
+  switchText: { color: MUTED, fontSize: 15 },
+  switchStrong: { color: PAPER, fontWeight: '600' },
 });

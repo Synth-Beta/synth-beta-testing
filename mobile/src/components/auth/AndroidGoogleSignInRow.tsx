@@ -11,6 +11,10 @@ type Props = {
   disabled: boolean;
   setLoading: (v: boolean) => void;
   setError: (message: string | null) => void;
+  /** 'light': white pill for dark backgrounds (sign-in screen). */
+  variant?: 'dark' | 'light';
+  /** Called once Supabase accepts the Google token. */
+  onSignedIn?: () => void;
 };
 
 /**
@@ -23,8 +27,13 @@ export const AndroidGoogleSignInRow: React.FC<Props> = ({
   disabled,
   setLoading,
   setError,
+  variant = 'dark',
+  onSignedIn,
 }) => {
   const processedTokenRef = useRef<string | null>(null);
+  // Ref so a new callback identity never re-runs the token effect (its cleanup cancels the in-flight sign-in).
+  const onSignedInRef = useRef(onSignedIn);
+  onSignedInRef.current = onSignedIn;
 
   const [request, googleResult, promptAsync] = Google.useIdTokenAuthRequest({
     androidClientId,
@@ -67,6 +76,7 @@ export const AndroidGoogleSignInRow: React.FC<Props> = ({
         });
         if (cancelled) return;
         if (error) setError(error.message);
+        else onSignedInRef.current?.();
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : 'Google Sign In failed');
       } finally {
@@ -110,13 +120,17 @@ export const AndroidGoogleSignInRow: React.FC<Props> = ({
   };
 
   return (
-    <TouchableOpacity style={[styles.button, styles.google]} disabled={disabled || !request} onPress={() => void onPress()}>
+    <TouchableOpacity
+      style={[styles.button, styles.google, variant === 'light' && styles.googleLight]}
+      disabled={disabled || !request}
+      onPress={() => void onPress()}
+    >
       {disabled ? (
-        <ActivityIndicator color="#fff" />
+        <ActivityIndicator color={variant === 'light' ? '#0E0E0E' : '#fff'} />
       ) : (
         <>
           <GoogleLogoGlyph size={20} />
-          <Text style={styles.googleText}>Continue with Google</Text>
+          <Text style={[styles.googleText, variant === 'light' && styles.googleTextLight]}>Continue with Google</Text>
         </>
       )}
     </TouchableOpacity>
@@ -141,6 +155,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   googleText: { color: '#fff', fontWeight: '600', fontSize: 16 },
+  googleLight: { backgroundColor: '#FFFDFA', height: 54, paddingVertical: 0, borderRadius: 16, marginTop: 0 },
+  googleTextLight: { color: '#0E0E0E', fontSize: 17 },
   hint: {
     marginTop: 8,
     textAlign: 'center',
