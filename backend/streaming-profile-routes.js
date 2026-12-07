@@ -294,10 +294,12 @@ router.get('/api/streaming-profiles/stats',
       // Aggregate stats
       const stats = {
         totalProfiles: profiles.length,
-        serviceBreakdown: {},
+        // Keys are artist/genre names from user data: prototype-less maps so a name like
+        // "__proto__" or "constructor" is just a key, never the object's prototype.
+        serviceBreakdown: Object.create(null),
         recentSyncs: 0,
-        topGenres: {},
-        topArtists: {}
+        topGenres: Object.create(null),
+        topArtists: Object.create(null)
       };
 
       const oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
@@ -336,7 +338,7 @@ router.get('/api/streaming-profiles/stats',
         .reduce((obj, [key, value]) => {
           obj[key] = value;
           return obj;
-        }, {});
+        }, Object.create(null));
 
       stats.topArtists = Object.entries(stats.topArtists)
         .sort(([,a], [,b]) => b - a)
@@ -344,7 +346,7 @@ router.get('/api/streaming-profiles/stats',
         .reduce((obj, [key, value]) => {
           obj[key] = value;
           return obj;
-        }, {});
+        }, Object.create(null));
 
       res.json({
         success: true,

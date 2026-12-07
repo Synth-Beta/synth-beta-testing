@@ -115,7 +115,10 @@ function getRoom(
   const existing = rooms.get(topic);
   if (existing) return existing;
 
-  const channel = supabase.channel(topic);
+  // Private: Realtime only lets members of this chat join or send (RLS on
+  // realtime.messages, migration 20261207130000). A public channel let anyone with the
+  // anon key and a chat id listen in or fake "X is typing".
+  const channel = supabase.channel(topic, { config: { private: true } });
   const room: TypingRoom = {
     channel,
     listeners: new Set(),
@@ -139,8 +142,9 @@ function getRoom(
 
       const before = room.typingUsers.size;
       room.typingUsers.set(payload.userId, {
-        userId: payload.userId,
-        name: payload.name || 'Someone',
+        userId: String(payload.userId).slice(0, 64),
+        // Peers control this text: keep it a short plain string.
+        name: (typeof payload.name === 'string' ? payload.name.slice(0, 50) : '') || 'Someone',
       });
       room.timers.set(
         payload.userId,

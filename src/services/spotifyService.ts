@@ -1,4 +1,5 @@
 import { isEmptySpotifySync, SPOTIFY_EMPTY_SYNC_MESSAGE } from '@synth/shared';
+import { constantTimeEqual, secureRandomString } from '@synth/shared';
 import {
   SpotifyUser,
   SpotifyTopTracksResponse,
@@ -178,49 +179,18 @@ export class SpotifyService {
     }
 
     const storedState = localStorage.getItem('spotify_auth_state');
-    logger.debug('🔐 State validation:', { received: state, stored: storedState, match: state === storedState });
     
-    if (state !== storedState) {
-      logger.error('❌ State mismatch detected');
-      logger.debug('🔧 Attempting recovery...');
-      
-      // Check if we have any stored state at all
-      if (!storedState) {
-        logger.debug('⚠️ No stored state found - user may have navigated away during auth');
-        logger.debug('🔄 Attempting to proceed with token exchange anyway...');
-        
-        // Try to exchange the code anyway - sometimes this works
-        try {
-          await this.exchangeCodeForToken(code);
-          logger.debug('✅ Token exchange successful despite state mismatch');
-          
-          // Clean up and return success
-          window.history.replaceState({}, document.title, window.location.pathname);
-          return true;
-        } catch (tokenError) {
-          logger.error('❌ Token exchange failed:', tokenError);
-          throw new Error('Authentication state mismatch. Please try connecting to Spotify again.');
-        }
-      } else {
-        logger.error('❌ State mismatch with stored state present');
-        logger.debug('🔧 This might be due to a race condition - attempting token exchange anyway');
-        
-        // Try to exchange the code anyway - sometimes this works even with state mismatch
-        try {
-          await this.exchangeCodeForToken(code);
-          logger.debug('✅ Token exchange successful despite state mismatch');
-          
-          // Clean up and return success
-          window.history.replaceState({}, document.title, window.location.pathname);
-          localStorage.removeItem('spotify_auth_state');
-          localStorage.removeItem('spotify_code_verifier');
-          return true;
-        } catch (tokenError) {
-          logger.error('❌ Token exchange failed:', tokenError);
-          throw new Error('Authentication state mismatch. Please try connecting to Spotify again.');
-        }
-      }
+    // The state must match the one this browser created. A mismatch means the callback
+    // did not come from our own request (login CSRF: someone else's Spotify code linked to
+    // this account), so never exchange the code. The user just taps Connect again.
+    if (!storedState || !constantTimeEqual(state, storedState)) {
+      logger.error('❌ Spotify state mismatch; refusing callback');
+      localStorage.removeItem('spotify_auth_state');
+      localStorage.removeItem('spotify_code_verifier');
+      window.history.replaceState({}, document.title, window.location.pathname);
+      throw new Error('Authentication state mismatch. Please try connecting to Spotify again.');
     }
+    localStorage.removeItem('spotify_auth_state'); // single use
 
     logger.debug('✅ State validated, exchanging code for token...');
     await this.exchangeCodeForToken(code);
@@ -1298,13 +1268,9 @@ export class SpotifyService {
     }
   }
 
+  /** OAuth state / PKCE verifier: must be unguessable, so crypto RNG (never Math.random). */
   private generateRandomString(length: number): string {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-    let result = '';
-    for (let i = 0; i < length; i++) {
-      result += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    return result;
+    return secureRandomString(length);
   }
 
   private async generateCodeChallenge(codeVerifier: string): Promise<string> {

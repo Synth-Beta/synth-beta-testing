@@ -1,3 +1,4 @@
+export { secureRandomString, constantTimeEqual } from './secureRandom';
 export {
   parseShareUrl,
   buildShareLandingUrl,

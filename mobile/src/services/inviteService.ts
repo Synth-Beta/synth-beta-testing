@@ -25,7 +25,7 @@ export interface InvitePreview {
 
 export type RedeemResult =
   | { ok: true; inviter_id: string; event_id: string | null }
-  | { ok: false; reason: 'not_found' | 'own_invite' | 'error' };
+  | { ok: false; reason: 'not_found' | 'own_invite' | 'expired' | 'rate_limited' | 'error' };
 
 export function normalizeInviteCode(raw: string | null | undefined): string {
   return (raw ?? '').replace(/[^a-z0-9]/gi, '').toUpperCase();

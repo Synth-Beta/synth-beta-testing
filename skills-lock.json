@@ -1,80 +1,129 @@
 {
-  "version": 2,
   "skills": {
+    "animated-infographic": {
+      "commit": "6570c0c4fbc9daa8d7ac1f1163a890352344206b",
+      "computedHash": "8581dfd7d12292d16baab6194b70dedab98099222f24e679ce63590de2a7ba75",
+      "skillPath": "skills/animated-infographic/SKILL.md",
+      "source": "iart-ai/data-animation-skills",
+      "sourceType": "github"
+    },
+    "caption-animation": {
+      "commit": "88e7152fc2710fa16852d013959cfd988a8adc8b",
+      "computedHash": "85e2df35826e3dda204d0dd9f1238d649eebcc1037dd8c6ee924304c19eed6e8",
+      "skillPath": "skills/caption-animation/SKILL.md",
+      "source": "iart-ai/tiktok-video-skills",
+      "sourceType": "github"
+    },
     "charles-color-analysis": {
-      "source": "LemonFace0309/charles-skills",
       "commit": "4fc00ba7b56b7856d602067c1e876aa2389f9561",
-      "sourceType": "github",
+      "computedHash": "b8f01dc6dfc4212b047bed2b30ca52fbd7c963464170aa0a84ad039d7cd9c4cc",
       "skillPath": "skills/design/charles-color-analysis/SKILL.md",
-      "computedHash": "b8f01dc6dfc4212b047bed2b30ca52fbd7c963464170aa0a84ad039d7cd9c4cc"
+      "source": "LemonFace0309/charles-skills",
+      "sourceType": "github"
     },
     "charles-design-laws": {
-      "source": "LemonFace0309/charles-skills",
       "commit": "4fc00ba7b56b7856d602067c1e876aa2389f9561",
-      "sourceType": "github",
+      "computedHash": "19e3d3cb0b6894defe1f526c689b82f884636a49eafca61ce0cc0b4bfab96c27",
       "skillPath": "skills/drops/charles-design-laws/SKILL.md",
-      "computedHash": "19e3d3cb0b6894defe1f526c689b82f884636a49eafca61ce0cc0b4bfab96c27"
+      "source": "LemonFace0309/charles-skills",
+      "sourceType": "github"
     },
     "charles-design-tips": {
-      "source": "LemonFace0309/charles-skills",
       "commit": "4fc00ba7b56b7856d602067c1e876aa2389f9561",
-      "sourceType": "github",
+      "computedHash": "3c307c709353791b2e693848806cef6190638606b8c3a668be1ce4cccd3c1b4a",
       "skillPath": "skills/drops/charles-design-tips/SKILL.md",
-      "computedHash": "3c307c709353791b2e693848806cef6190638606b8c3a668be1ce4cccd3c1b4a"
+      "source": "LemonFace0309/charles-skills",
+      "sourceType": "github"
     },
     "charles-eli14": {
-      "source": "LemonFace0309/charles-skills",
       "commit": "4fc00ba7b56b7856d602067c1e876aa2389f9561",
-      "sourceType": "github",
+      "computedHash": "3036bbde62eda01d97d4979a8b5bacce76e7d9e182071dc4ab29ac025984fdfc",
       "skillPath": "skills/qol/charles-eli14/SKILL.md",
-      "computedHash": "3036bbde62eda01d97d4979a8b5bacce76e7d9e182071dc4ab29ac025984fdfc"
+      "source": "LemonFace0309/charles-skills",
+      "sourceType": "github"
     },
     "charles-polish": {
-      "source": "LemonFace0309/charles-skills",
       "commit": "4fc00ba7b56b7856d602067c1e876aa2389f9561",
-      "sourceType": "github",
+      "computedHash": "32f6c9556cd0a86de2d26209256b157d43366f11e8b4dd731a8fb442d7f2fc86",
       "skillPath": "skills/design/charles-polish/SKILL.md",
-      "computedHash": "32f6c9556cd0a86de2d26209256b157d43366f11e8b4dd731a8fb442d7f2fc86"
+      "source": "LemonFace0309/charles-skills",
+      "sourceType": "github"
     },
     "charles-store-screenshots": {
-      "source": "LemonFace0309/charles-skills",
       "commit": "4fc00ba7b56b7856d602067c1e876aa2389f9561",
-      "sourceType": "github",
+      "computedHash": "696dd96c1037fc233cced32dec92b8977518673d55ab879f012c836a1931c3f0",
       "skillPath": "skills/design/charles-store-screenshots/SKILL.md",
-      "computedHash": "696dd96c1037fc233cced32dec92b8977518673d55ab879f012c836a1931c3f0"
+      "source": "LemonFace0309/charles-skills",
+      "sourceType": "github"
     },
     "charles-unreasonable-craft": {
-      "source": "LemonFace0309/charles-skills",
       "commit": "4fc00ba7b56b7856d602067c1e876aa2389f9561",
-      "sourceType": "github",
+      "computedHash": "d5cb30c3df649f3d79e9f0aab7f7742e26a54d2eeb189eabf5808fa0a3cf3da8",
       "skillPath": "skills/design/charles-unreasonable-craft/SKILL.md",
-      "computedHash": "d5cb30c3df649f3d79e9f0aab7f7742e26a54d2eeb189eabf5808fa0a3cf3da8"
+      "source": "LemonFace0309/charles-skills",
+      "sourceType": "github"
     },
     "charles-unslop": {
-      "source": "LemonFace0309/charles-skills",
       "commit": "4fc00ba7b56b7856d602067c1e876aa2389f9561",
-      "sourceType": "github",
+      "computedHash": "14c99266e4a88a7a30a2e927c410461a2413e57430238fca0fb97eacda68a3c2",
       "skillPath": "skills/design/charles-unslop/SKILL.md",
-      "computedHash": "14c99266e4a88a7a30a2e927c410461a2413e57430238fca0fb97eacda68a3c2"
+      "source": "LemonFace0309/charles-skills",
+      "sourceType": "github"
     },
     "charles-ux-animation": {
-      "source": "LemonFace0309/charles-skills",
       "commit": "4fc00ba7b56b7856d602067c1e876aa2389f9561",
-      "sourceType": "github",
+      "computedHash": "9e5075a8759ba1c232c7b1b1f46199deb6dd1f70fe10ce96bc1d964478ba33ad",
       "skillPath": "skills/drops/charles-ux-animation/SKILL.md",
-      "computedHash": "9e5075a8759ba1c232c7b1b1f46199deb6dd1f70fe10ce96bc1d964478ba33ad"
+      "source": "LemonFace0309/charles-skills",
+      "sourceType": "github"
+    },
+    "chart-animation": {
+      "commit": "6570c0c4fbc9daa8d7ac1f1163a890352344206b",
+      "computedHash": "32b27babec7201892b2c4dfb620c98c707db5f1a47fdcb0426088b53c5da2a70",
+      "skillPath": "skills/chart-animation/SKILL.md",
+      "source": "iart-ai/data-animation-skills",
+      "sourceType": "github"
+    },
+    "countdown-video": {
+      "commit": "88e7152fc2710fa16852d013959cfd988a8adc8b",
+      "computedHash": "0880e2c2c689a9b19d72946e75d04b1e3e780aa8877cae43ec11738bb9a367b1",
+      "skillPath": "skills/countdown-video/SKILL.md",
+      "source": "iart-ai/tiktok-video-skills",
+      "sourceType": "github"
+    },
+    "lower-thirds": {
+      "commit": "88e7152fc2710fa16852d013959cfd988a8adc8b",
+      "computedHash": "dac7be08c227707dcb0b248cb9b720fbbdea207bf1c68efe461f6d842e616ab5",
+      "skillPath": "skills/lower-thirds/SKILL.md",
+      "source": "iart-ai/tiktok-video-skills",
+      "sourceType": "github"
+    },
+    "presentation-video": {
+      "commit": "6570c0c4fbc9daa8d7ac1f1163a890352344206b",
+      "computedHash": "52eec9811ecea03a77026da27d1ec873ee702a4e54116d845cac26d473a1fbb4",
+      "skillPath": "skills/presentation-video/SKILL.md",
+      "source": "iart-ai/data-animation-skills",
+      "sourceType": "github"
+    },
+    "short-form-video": {
+      "commit": "88e7152fc2710fa16852d013959cfd988a8adc8b",
+      "computedHash": "f55f26c6bb88e7391044300c8db24e732a7ba3e4f632b392201526fdf7a87e86",
+      "skillPath": "skills/short-form-video/SKILL.md",
+      "source": "iart-ai/tiktok-video-skills",
+      "sourceType": "github"
     },
     "supabase": {
-      "source": "supabase/agent-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/supabase/SKILL.md",
-      "computedHash": ""
+      "source": "supabase/agent-skills",
+      "sourceType": "github"
     },
     "supabase-postgres-best-practices": {
-      "source": "supabase/agent-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/supabase-postgres-best-practices/SKILL.md",
-      "computedHash": ""
+      "source": "supabase/agent-skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

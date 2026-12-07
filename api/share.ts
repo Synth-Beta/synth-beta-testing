@@ -328,7 +328,7 @@ function renderPage(opts: {
 
     <div class="cta">
       <a href="${esc(spaUrl)}" class="btn-primary">Open in Synth</a>
-      <a href="${appStoreLink}" id="app-store-cta" class="btn-ghost">Get the app on the App Store</a>
+      <a href="${esc(appStoreLink)}" id="app-store-cta" class="btn-ghost">Get the app on the App Store</a>
     </div>
 
     <div class="foot">Synth · Discover live music with friends</div>
@@ -345,7 +345,7 @@ function renderPage(opts: {
     <p>Instagram/Facebook's in-app browser is blocking the App Store link.</p>
     <p>Tap <strong>⋯</strong> in the top right and choose <strong>"Open in Browser,"</strong> then try again.</p>
     <div class="cta">
-      <a href="${appStoreLink}" class="btn-primary" id="iab-retry">Try again</a>
+      <a href="${esc(appStoreLink)}" class="btn-primary" id="iab-retry">Try again</a>
     </div>
     <button class="iab-dismiss" id="iab-dismiss" type="button">Dismiss</button>
   </div>
