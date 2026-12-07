@@ -157,7 +157,7 @@ export const deleteNewsletterEdition = async (editionDate: string) => {
   const { data: sessionData } = await supabase.auth.getSession();
   const token = sessionData.session?.access_token;
   if (!token) throw new Error("Sign in again before deleting an edition.");
-  const response = await fetch("/api/newsletter-edition", {
+  const response = await fetch("/api/newsletter-source", {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ action: "delete_edition", editionDate }),

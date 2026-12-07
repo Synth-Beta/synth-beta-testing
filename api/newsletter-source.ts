@@ -1,6 +1,9 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createClient } from "@supabase/supabase-js";
 import { loadEditionSource } from "./_lib/newsletterSource.js";
+import { deleteNewsletterEdition } from "./_lib/newsletterEdition.js";
+
+// Also serves action "delete_edition" (was api/newsletter-edition.ts) to stay within the 12-function Hobby cap.
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
@@ -24,6 +27,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const { data: profile } = await db.from("users").select("account_type").eq("user_id", data.user.id).maybeSingle();
     if (profile?.account_type !== "admin") {
       return res.status(403).json({ ok: false, error: "Only admins can load edition data." });
+    }
+
+    const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body ?? {});
+    if (body.action === "delete_edition") {
+      const result = await deleteNewsletterEdition(db, body.editionDate);
+      return res.status(result.status).json(result.body);
     }
 
     const source = await loadEditionSource(db, new Date());

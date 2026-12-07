@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   BackHandler,
   Image,
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -11,6 +10,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import Animated, {
   Easing,
@@ -18,6 +18,8 @@ import Animated, {
   FadeOut,
   SlideInDown,
   SlideOutDown,
+  useAnimatedKeyboard,
+  useAnimatedStyle,
   useReducedMotion,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -44,7 +46,6 @@ const INK = '#0E0E0E';
 const SHEET = '#1B1918';
 const PAPER = '#FFFDFA';
 const MUTED = 'rgba(255,253,250,0.72)';
-const PRIVACY_URL = 'https://getsynth.app/privacy-policy.html';
 const LAST_USED_KEY = 'synth_last_auth_method';
 type Method = 'apple' | 'google' | 'email';
 
@@ -83,6 +84,19 @@ function LastUsedBadge({ color }: { color: string }) {
 
 export default function SignInScreen() {
   const insets = useSafeAreaInsets();
+  const { height: winH } = useWindowDimensions();
+  // Sheet rides the keyboard on the UI thread. KeyboardAvoidingView missed the autoFocus
+  // keyboard (it opens before KAV has measured itself), leaving the form under the keys.
+  const keyboard = useAnimatedKeyboard();
+  const sheetBottomPad = Math.max(insets.bottom, 16) + 8;
+  const sheetKeyboardStyle = useAnimatedStyle(() => {
+    const k = keyboard.height.value;
+    return {
+      marginBottom: k,
+      paddingBottom: Math.max(16, sheetBottomPad - k),
+      maxHeight: winH - k - insets.top - 12,
+    };
+  });
   const reduceMotion = useReducedMotion();
   const { isDark } = useDarkMode();
   const c = isDark ? COLORS.dark : COLORS.light;
@@ -360,15 +374,6 @@ export default function SignInScreen() {
             {lastUsed === 'email' ? <LastUsedBadge color={c.badge} /> : null}
           </View>
         </View>
-
-        <Pressable
-          onPress={() => void Linking.openURL(PRIVACY_URL)}
-          hitSlop={8}
-          style={styles.legal}
-          accessibilityRole="link"
-        >
-          <Text style={[styles.legalText, { color: c.muted }]}>Privacy policy</Text>
-        </Pressable>
       </View>
 
       {emailOpen ? (
@@ -380,15 +385,11 @@ export default function SignInScreen() {
           >
             <Pressable style={StyleSheet.absoluteFill} onPress={() => setEmailOpen(false)} accessibilityLabel="Close" />
           </Animated.View>
-          <KeyboardAvoidingView
-            style={styles.sheetWrap}
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            pointerEvents="box-none"
-          >
+          <View style={styles.sheetWrap} pointerEvents="box-none">
             <Animated.View
               entering={reduceMotion ? FadeIn.duration(SHEET_IN_MS) : SlideInDown.duration(SHEET_IN_MS).easing(EASE_SHEET)}
               exiting={reduceMotion ? FadeOut.duration(SHEET_OUT_MS) : SlideOutDown.duration(SHEET_OUT_MS)}
-              style={[styles.sheet, { backgroundColor: c.sheet, paddingBottom: Math.max(insets.bottom, 16) + 8 }]}
+              style={[styles.sheet, { backgroundColor: c.sheet }, sheetKeyboardStyle]}
             >
               <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
                 <View style={styles.sheetHeader}>
@@ -478,7 +479,7 @@ export default function SignInScreen() {
                 </Pressable>
               </ScrollView>
             </Animated.View>
-          </KeyboardAvoidingView>
+          </View>
         </>
       ) : null}
     </View>
@@ -513,8 +514,6 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   badgeText: { color: PAPER, fontSize: 11, fontWeight: '600', lineHeight: 16 },
-  legal: { alignSelf: 'center', marginTop: 16, minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
-  legalText: { color: MUTED, fontSize: 13 },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.55)' },
   sheetWrap: { ...StyleSheet.absoluteFillObject, justifyContent: 'flex-end' },
   sheet: {
@@ -523,7 +522,6 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     paddingTop: 20,
     paddingHorizontal: 24,
-    maxHeight: '88%',
   },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
   sheetTitle: { color: PAPER, fontSize: 22, fontWeight: '600' },

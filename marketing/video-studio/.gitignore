@@ -1,0 +1,7 @@
+node_modules
+out
+.env
+__pycache__/
+# raw footage, demos and renders stay on your machine (put them under public/<reel>/)
+public/*
+!public/synth3_icon.png
