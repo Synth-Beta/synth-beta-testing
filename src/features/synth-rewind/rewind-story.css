@@ -41,6 +41,31 @@
 .srw2--light { --bg: var(--soft); --fg: var(--deep); --accent: var(--pink); --button: var(--deep); }
 .srw2--paper { --bg: var(--paper); --fg: var(--deep); --accent: var(--pink); --button: var(--pink); }
 
+/*
+  Admin (and some app shells) force text-foreground / synth-text onto h1/p/div/button.
+  Those utilities beat inherited color and turn black-slide copy invisible.
+  Win with !important inside the Rewind shell only.
+*/
+.srw2,
+.srw2 :where(h1, h2, h3, h4, h5, h6, p, span, div, a, button, li, strong, em, small, label, blockquote) {
+  color: var(--fg) !important;
+}
+.srw2-mega,
+.srw2-bar em,
+.srw2-rank,
+.srw2-badge,
+.srw2-prompt-mark,
+.srw2-personality-mark {
+  color: var(--accent) !important;
+}
+.srw2-primary,
+.srw2-primary * {
+  color: #fff !important;
+}
+.srw2-option[aria-pressed='true'] {
+  color: var(--deep) !important;
+}
+
 .srw2-shell {
   max-width: 560px;
   min-height: 100%;
