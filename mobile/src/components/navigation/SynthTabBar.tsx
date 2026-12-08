@@ -21,7 +21,8 @@ const INACTIVE_ICON_OPACITY = 0.5;
 /** Tab routes that exist in the navigator but should not show a bar item (e.g. stack-like screens under Tabs). */
 const TAB_BAR_HIDDEN_ROUTE_NAMES = new Set(['search']);
 
-export const TAB_BAR_HEIGHT = 80;
+// Row height above the home indicator: 40pt pill + 8pt above and below.
+export const TAB_BAR_HEIGHT = 56;
 
 /**
  * Extra bottom padding for scrollable tab content so it clears this bar + home indicator.
@@ -167,8 +168,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 20,
     paddingHorizontal: SynthTokens.spacing.screenMarginX,
-    paddingTop: 12,
-    minHeight: 44,
+    height: TAB_BAR_HEIGHT,
   },
   tabItem: {
     alignItems: 'center',

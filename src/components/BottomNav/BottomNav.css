@@ -22,7 +22,7 @@
 .bottom-nav__container {
   width: 100%;
   /* 20px left/right margins for content */
-  padding: 20px var(--spacing-screen-margin-x, 20px);
+  padding: 8px var(--spacing-screen-margin-x, 20px);
   display: flex;
   align-items: center;
   justify-content: center;
