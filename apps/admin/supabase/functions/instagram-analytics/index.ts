@@ -15,6 +15,9 @@ const INSTAGRAM_GRAPH_BASE = `${INSTAGRAM_GRAPH_HOST}/${INSTAGRAM_API_VERSION}`;
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const TIKTOK_CACHE_TTL_MS = 15 * 60 * 1000;
+const TIKTOK_SNAPSHOT_TTL_MS = 6 * 60 * 60 * 1000;
+// Results read back from social_media_analytics_snapshots; never saved again.
+const loadedFromSnapshot = new WeakSet<object>();
 const DEFAULT_APIFY_TIKTOK_ACTOR_ID = 'clockworks~tiktok-scraper';
 
 const corsHeaders = {
@@ -256,6 +259,17 @@ const fetchTikTokAnalytics = async (): Promise<TikTokAnalyticsResult> => {
 
   if (tikTokCache?.username === username && tikTokCache.expiresAt > Date.now()) {
     return tikTokCache.value;
+  }
+
+  // Each Apify run is billed and scrapes up to 1,000 videos. The in-memory cache above dies
+  // with every cold start, so admin page loads ran a fresh scrape almost every time. Reuse
+  // the last saved TikTok snapshot while it is under 6 hours old.
+  const saved = await loadLatestPlatformSnapshot('TikTok');
+  if (saved && Date.now() - Date.parse(saved.captured_at) < TIKTOK_SNAPSHOT_TTL_MS) {
+    const value = saved.payload as unknown as TikTokAnalyticsResult;
+    loadedFromSnapshot.add(value);
+    tikTokCache = { username, value, expiresAt: Date.now() + TIKTOK_CACHE_TTL_MS };
+    return value;
   }
 
   const configuredActor = Deno.env.get('APIFY_TIKTOK_ACTOR_ID') ?? DEFAULT_APIFY_TIKTOK_ACTOR_ID;
@@ -746,6 +760,62 @@ const requireAdmin = async (authHeader: string | null): Promise<string | null> =
   }
 };
 
+/**
+ * Instagram long-lived tokens die 60 days after issue unless refreshed. The secret was
+ * never refreshed, so Instagram returned HTTP 400 on every call from 2026-08-16 on.
+ * Refresh every 7 days and keep the newest token in social_api_tokens (service role only).
+ * seed_hash ties the stored token to the secret it came from: putting a new token in the
+ * INSTAGRAM_ACCESS_TOKEN secret makes the hash differ, so the function starts from it.
+ * Any failure here returns the best token we have; the Graph calls then report the error.
+ */
+const getLiveInstagramToken = async (secretToken: string): Promise<string> => {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secretToken));
+  const seedHash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+
+  let token = secretToken;
+  let refreshedAt = 0;
+  try {
+    const rows = (await fetchSupabaseRest(
+      'social_api_tokens?platform=eq.Instagram&select=token,seed_hash,refreshed_at&limit=1'
+    )) as Array<{ token: string; seed_hash: string; refreshed_at: string }> | null;
+    const row = rows?.[0];
+    if (row && row.seed_hash === seedHash) {
+      token = row.token;
+      refreshedAt = Date.parse(row.refreshed_at);
+    }
+  } catch (error) {
+    logWarn('Instagram token load failed', { error: sanitizeLogValue((error as Error)?.message) });
+  }
+  if (Date.now() - refreshedAt < SEVEN_DAYS_MS) return token;
+
+  try {
+    const url = new URL(`${INSTAGRAM_GRAPH_HOST}/refresh_access_token`);
+    url.searchParams.set('grant_type', 'ig_refresh_token');
+    url.searchParams.set('access_token', token);
+    const response = await fetch(url.toString());
+    const text = await response.text();
+    const fresh = response.ok ? (JSON.parse(text) as { access_token?: string }).access_token : undefined;
+    if (!fresh) throw new Error(describeGraphError(text) ?? `status ${response.status}`);
+
+    await fetchSupabaseRest('social_api_tokens?on_conflict=platform', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates' },
+      body: JSON.stringify([{
+        platform: 'Instagram',
+        token: fresh,
+        seed_hash: seedHash,
+        refreshed_at: new Date().toISOString(),
+      }]),
+    });
+    logInfo('Instagram token refreshed');
+    return fresh;
+  } catch (error) {
+    // A token under 24h old can't be refreshed yet; that is expected right after a rotation.
+    logWarn('Instagram token refresh failed', { error: sanitizeLogValue((error as Error)?.message) });
+    return token;
+  }
+};
+
 // platformResultHasData lives in ../_shared/platformData.ts so its predicate can
 // be checked without a Deno runtime (node platformData.check.mjs).
 
@@ -818,7 +888,8 @@ const withSavedPlatformFallback = async (
   result: PlatformAnalyticsResult
 ): Promise<PlatformAnalyticsResult> => {
   if (platformResultHasData(result)) {
-    await savePlatformSnapshot(platform, result);
+    // Re-saving a reused snapshot would give it a new timestamp and keep it "fresh" forever.
+    if (!loadedFromSnapshot.has(result)) await savePlatformSnapshot(platform, result);
     return result;
   }
 
@@ -1740,7 +1811,7 @@ serve(async req => {
     );
   }
 
-  const graphClient = createGraphClient(accessToken);
+  const graphClient = createGraphClient(await getLiveInstagramToken(accessToken));
   const warnings = new Set<string>();
   const realDataPoints = new Set<string>();
   const recordReal = (label: string) => realDataPoints.add(label);

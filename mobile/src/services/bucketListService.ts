@@ -366,10 +366,13 @@ export class BucketListService {
           .update({ rank_order: idx })
           .eq('id', id)
           .eq('user_id', userId)
+          .select('id')
       );
       const results = await Promise.all(updates);
       const failed = results.find(r => r.error);
       if (failed?.error) throw failed.error;
+      // RLS blocks an update silently (no error, 0 rows), so check every row was written.
+      if (results.some(r => !r.data?.length)) throw new Error('bucket_list reorder: no rows updated');
       return true;
     } catch (error) {
       console.error('Error reordering bucket list:', error);

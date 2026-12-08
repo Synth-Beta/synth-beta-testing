@@ -47,17 +47,21 @@ export const GlobalDetailModals = ({
 }: GlobalDetailModalsProps) => {
   return (
     <>
+      {/* Artist/venue pages sit at z 6001 and the event page at 60, so an event opened
+          from them landed underneath. Hide them while their event is open; closing the
+          event brings them back. */}
       <Suspense fallback={null}>
-        {detailModal.open && detailModal.type === 'artist' && detailModal.artistId && (
+        {!eventDetailsFromVenueOpen && detailModal.open && detailModal.type === 'artist' && detailModal.artistId && (
           <ArtistDetailModal
             isOpen={detailModal.open}
             onClose={onCloseDetailModal}
             artistId={detailModal.artistId}
             artistName={detailModal.artistName || 'Artist'}
             currentUserId={userId}
+            onEventClick={onEventClickFromVenue}
           />
         )}
-        {detailModal.open && detailModal.type === 'venue' && detailModal.venueId && (
+        {!eventDetailsFromVenueOpen && detailModal.open && detailModal.type === 'venue' && detailModal.venueId && (
           <VenueDetailModal
             isOpen={detailModal.open}
             onClose={onCloseDetailModal}

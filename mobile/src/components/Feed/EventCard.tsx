@@ -6,7 +6,7 @@ import { SafeImage } from '../SafeImage';
 import { useRouter } from 'expo-router';
 import { SynthText } from '../SynthText';
 import { SynthTokens } from '../../tokens/SynthTokens';
-import { Heart, MapPin, Share2, Ticket, Music, Star, Building2 as BuildingComplex, MoreHorizontal, ArrowUpRight } from 'lucide-react-native';
+import { Heart, Share2, Ticket, Star, MoreHorizontal, ArrowUpRight } from 'lucide-react-native';
 import { EventService } from '../../services/eventService';
 import { isEventPast } from '../../utils/eventStatusUtils';
 import { useInterested } from '../../contexts/InterestedContext';
@@ -20,8 +20,6 @@ const IMAGE_HEIGHT = CARD_WIDTH / ASPECT_RATIO;
 const CARD_RADIUS = SynthTokens.radius.corner;
 
 const PINK = SynthTokens.colors.brandPink500;
-/** Pink is only for the main action (isolation effect); info icons stay quiet. */
-const MUTED_ICON = SynthTokens.colors.neutral400;
 const PICK5_PURPLE = '#8b2ff0';
 const PICK5_LOGO = require('../../../assets/images/pick5-logo-mark.png');
 
@@ -140,7 +138,9 @@ export const EventCard: React.FC<EventCardProps> = ({
   const venueName = venue_name?.trim();
   const cityState = [venue_city?.trim(), venue_state?.trim()].filter(Boolean).join(', ');
 
-  const artistLine = artist_name?.trim() || '';
+  // Artist line only when the headline doesn't already say it (e.g. a tour name).
+  const artistLine = artist_name?.trim() && !headline.includes(artist_name.trim()) ? artist_name.trim() : '';
+  const placeLine = [venueName || 'Venue TBA', cityState].filter(Boolean).join(' · ');
 
   const onShare = useCallback(() => {
     if (currentUserId) {
@@ -246,51 +246,20 @@ export const EventCard: React.FC<EventCardProps> = ({
 
           <View style={styles.detailsPad}>
             {artistLine ? (
-              <View style={styles.metaRow}>
-                <Music size={16} color={MUTED_ICON} />
-                <SynthText
-                  variant="meta"
-                  color="secondary"
-                  numberOfLines={1}
-                  style={styles.metaTxt}
-                >
-                  {artistLine}
-                </SynthText>
-              </View>
-            ) : null}
-
-            {cityState ? (
-              <View style={styles.metaRow}>
-                <MapPin size={16} color={MUTED_ICON} />
-                <SynthText
-                  variant="meta"
-                  color="secondary"
-                  numberOfLines={1}
-                  style={styles.metaTxt}
-                >
-                  {cityState}
-                </SynthText>
-              </View>
-            ) : null}
-
-            <View style={styles.metaRow}>
-              <BuildingComplex size={16} color={MUTED_ICON} />
-              <SynthText
-                variant="meta"
-                color="secondary"
-                numberOfLines={1}
-                style={styles.metaTxt}
-              >
-                {venueName || 'Venue TBA'}
+              <SynthText variant="meta" numberOfLines={1} style={styles.artistTxt}>
+                {artistLine}
               </SynthText>
-            </View>
+            ) : null}
+            <SynthText variant="meta" color="secondary" numberOfLines={1} style={styles.metaTxt}>
+              {placeLine}
+            </SynthText>
 
             {ratingLines.length > 0 ? (
               <View style={styles.ratingBox}>
                 {ratingLines.map((line, i) => (
-                  <View key={line.name + i} style={i > 0 ? styles.ratingDivider : undefined}>
+                  <View key={line.name + i} style={i > 0 ? styles.ratingNext : undefined}>
                     <View style={styles.ratingMeta}>
-                      <Star size={14} color="#f59e0b" fill="#f59e0b" />
+                      <Star size={14} color={SynthTokens.colors.warning} fill={SynthTokens.colors.warning} />
                       <Text style={styles.ratingAvg}>{line.avgRating.toFixed(1)}</Text>
                       <Text style={styles.ratingName} numberOfLines={1}>{line.name}</Text>
                     </View>
@@ -355,23 +324,16 @@ export const EventCard: React.FC<EventCardProps> = ({
 };
 
 const styles = StyleSheet.create({
+  // One depth cue: the hairline border. No shadow on top of it.
   shadowShell: {
     marginHorizontal: SynthTokens.spacing.screenMarginX,
     marginBottom: SynthTokens.spacing.lg,
-    shadowColor: SynthTokens.shadow.color,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 2,
   },
   cardFace: {
     backgroundColor: SynthTokens.colors.neutral0,
     borderRadius: CARD_RADIUS,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: SynthTokens.colors.neutral200,
-  },
-  pressed: {
-    opacity: 0.96,
   },
   cardFacePick5: {
     borderColor: PICK5_PURPLE,
@@ -429,29 +391,18 @@ const styles = StyleSheet.create({
     paddingTop: 2,
   },
   ratingBox: {
-    marginTop: 6,
-    marginBottom: 4,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 14,
-    backgroundColor: SynthTokens.alpha('warning', '1F'),
-    borderWidth: 1,
-    borderColor: '#fde68a',
+    marginTop: 12,
   },
-  ratingDivider: {
+  ratingNext: {
     marginTop: 8,
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderStyle: 'dashed',
-    borderTopColor: '#fde68a',
   },
   ratingMeta: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
   },
-  ratingAvg: { fontSize: 13, fontWeight: '700', color: SynthTokens.colors.warning },
-  ratingName: { flexShrink: 1, fontSize: 13, color: SynthTokens.colors.warning },
+  ratingAvg: { fontSize: 13, fontWeight: '600', color: SynthTokens.colors.neutral900, fontVariant: ['tabular-nums'] },
+  ratingName: { flexShrink: 1, fontSize: 13, color: SynthTokens.colors.neutral600 },
   ratingQuote: {
     marginTop: 4,
     fontSize: 13,
@@ -491,66 +442,36 @@ const styles = StyleSheet.create({
   heroTextPad: {
     paddingHorizontal: SynthTokens.spacing.md,
     paddingTop: SynthTokens.spacing.md,
-    paddingBottom: SynthTokens.spacing.sm,
     backgroundColor: SynthTokens.colors.neutral0,
   },
   detailsPad: {
     paddingHorizontal: SynthTokens.spacing.md,
-    paddingBottom: SynthTokens.spacing.sm,
+    paddingBottom: SynthTokens.spacing.md,
     backgroundColor: SynthTokens.colors.neutral0,
   },
   headline: {
     fontSize: 18,
-    fontWeight: '700',
-    color: SynthTokens.colors.neutral900,
-    marginBottom: 10,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 6,
-  },
-  inlineLinkRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 6,
-  },
-  linkMeta: {
-    flex: 1,
-    fontSize: 15,
     fontWeight: '600',
+    color: SynthTokens.colors.neutral900,
+    marginBottom: 4,
   },
-  venueLine: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
+  artistTxt: {
+    fontSize: 15,
+    marginBottom: 2,
   },
   metaTxt: {
-    flexShrink: 1,
     fontSize: 15,
   },
-  metaSubLine: {
-    fontSize: 13,
-    marginTop: 1,
-  },
-  metaLink: {
-    color: SynthTokens.colors.brandPink500,
-    fontWeight: '600',
-  },
   interestedLine: {
-    marginTop: 4,
+    marginTop: 8,
     fontSize: 14,
   },
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 4,
     paddingHorizontal: SynthTokens.spacing.md,
     paddingBottom: SynthTokens.spacing.md,
-    paddingTop: 2,
     backgroundColor: SynthTokens.colors.neutral0,
     borderBottomLeftRadius: CARD_RADIUS,
     borderBottomRightRadius: CARD_RADIUS,
@@ -567,7 +488,7 @@ const styles = StyleSheet.create({
   },
   writeReviewBtnTxt: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
     color: SynthTokens.colors.onAccent,
   },
   interestedBtn: {
@@ -578,7 +499,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 12,
     borderRadius: SynthTokens.radius.corner,
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: PINK,
     backgroundColor: SynthTokens.colors.neutral0,
   },
@@ -587,27 +508,19 @@ const styles = StyleSheet.create({
   },
   interestedBtnTxt: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
     color: PINK,
   },
   ticketBtn: {
     width: 48,
     height: 48,
-    borderRadius: SynthTokens.radius.corner,
-    borderWidth: 2,
-    borderColor: SynthTokens.colors.neutral200,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: SynthTokens.colors.neutral0,
   },
   shareBtn: {
     width: 48,
     height: 48,
-    borderRadius: SynthTokens.radius.corner,
-    borderWidth: 2,
-    borderColor: SynthTokens.colors.neutral200,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: SynthTokens.colors.neutral0,
   },
 });

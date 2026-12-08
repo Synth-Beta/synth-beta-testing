@@ -30,28 +30,16 @@ export const iosDimensions = {
 
 /** Base glassmorphism card style */
 export const glassCard: CSSProperties = {
-  background: 'rgba(255, 255, 255, 0.7)',
-  backdropFilter: 'blur(40px) saturate(180%)',
-  WebkitBackdropFilter: 'blur(40px) saturate(180%)',
-  border: '1px solid rgba(255, 255, 255, 0.3)',
-  boxShadow: `
-    0 8px 32px 0 rgba(0, 0, 0, 0.1),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.5),
-    inset 0 -1px 0 0 rgba(0, 0, 0, 0.05)
-  `.trim(),
+  // Solid themed surface, one depth cue. Was white rgba glass, which read as grey slabs in dark mode.
+  background: 'var(--neutral-0)',
+  border: '1px solid var(--neutral-200)',
   borderRadius: 16,
 };
 
 /** Light glassmorphism for subtle elements */
 export const glassCardLight: CSSProperties = {
-  background: 'rgba(255, 255, 255, 0.5)',
-  backdropFilter: 'blur(20px) saturate(150%)',
-  WebkitBackdropFilter: 'blur(20px) saturate(150%)',
-  border: '1px solid rgba(255, 255, 255, 0.2)',
-  boxShadow: `
-    0 4px 16px 0 rgba(0, 0, 0, 0.08),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.4)
-  `.trim(),
+  background: 'var(--neutral-0)',
+  border: '1px solid var(--neutral-200)',
   borderRadius: 12,
 };
 
@@ -157,10 +145,10 @@ export const iosHeader: CSSProperties = {
   alignItems: 'center',
   justifyContent: 'space-between',
   padding: '0 16px',
-  background: 'rgba(255, 255, 255, 0.85)',
+  background: 'color-mix(in srgb, var(--neutral-50) 92%, transparent)',
   backdropFilter: 'blur(20px) saturate(180%)',
   WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-  borderBottom: '0.5px solid rgba(0, 0, 0, 0.1)',
+  borderBottom: '0.5px solid var(--neutral-200)',
   // Keep above all modal content (avoid sticky header being under buttons/sections).
   zIndex: 200,
 };
@@ -175,10 +163,10 @@ export const iosBottomBar: CSSProperties = {
   margin: '0 auto',
   padding: '12px 20px',
   paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 34px))',
-  background: 'rgba(255, 255, 255, 0.9)',
+  background: 'color-mix(in srgb, var(--neutral-50) 92%, transparent)',
   backdropFilter: 'blur(20px) saturate(180%)',
   WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-  borderTop: '0.5px solid rgba(0, 0, 0, 0.1)',
+  borderTop: '0.5px solid var(--neutral-200)',
   zIndex: 10,
 };
 
@@ -212,16 +200,14 @@ export const iosSecondaryButton: CSSProperties = {
   height: 50,
   minWidth: 44,
   padding: '0 24px',
-  background: 'rgba(255, 255, 255, 0.8)',
-  backdropFilter: 'blur(20px)',
-  WebkitBackdropFilter: 'blur(20px)',
+  background: 'var(--neutral-0)',
   color: 'var(--brand-pink-500)',
   fontSize: 17,
   fontWeight: 600,
   borderRadius: 12,
-  border: '1px solid rgba(204, 36, 134, 0.3)',
+  border: '1px solid var(--neutral-200)',
   cursor: 'pointer',
-  transition: 'all 0.2s ease',
+  transition: 'background-color 0.2s ease',
 };
 
 /** Icon button (circular) */
@@ -231,13 +217,12 @@ export const iosIconButton: CSSProperties = {
   justifyContent: 'center',
   width: 44,
   height: 44,
-  background: 'rgba(255, 255, 255, 0.6)',
-  backdropFilter: 'blur(20px)',
-  WebkitBackdropFilter: 'blur(20px)',
+  background: 'color-mix(in srgb, var(--neutral-0) 80%, transparent)',
   borderRadius: '50%',
-  border: '1px solid rgba(255, 255, 255, 0.3)',
+  border: 'none',
+  color: 'var(--neutral-900)',
   cursor: 'pointer',
-  transition: 'all 0.2s ease',
+  transition: 'background-color 0.2s ease',
 };
 
 // ============================================
@@ -339,7 +324,7 @@ export const sectionTitle: CSSProperties = {
 /** Divider line */
 export const divider: CSSProperties = {
   height: 0.5,
-  background: 'rgba(0, 0, 0, 0.1)',
+  background: 'var(--neutral-200)',
   margin: '0 20px',
 };
 

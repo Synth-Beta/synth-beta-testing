@@ -6,6 +6,7 @@ import { BucketListService, type BucketListItem } from '@/services/bucketListSer
 import { SearchBar } from '@/components/SearchBar';
 import { UnifiedArtistSearchService } from '@/services/unifiedArtistSearchService';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { toast } from '@/hooks/use-toast';
 
 interface PassportBucketListViewProps {
   userId: string;
@@ -125,7 +126,10 @@ export const PassportBucketListView: React.FC<PassportBucketListViewProps> = ({ 
 
     setReordering(true);
     try {
-      await BucketListService.reorderBucketList(userId, reordered.map((i) => i.id));
+      if (!(await BucketListService.reorderBucketList(userId, reordered.map((i) => i.id)))) {
+        toast({ title: 'Couldn’t save order', description: 'Please try again.', variant: 'destructive' });
+        await loadBucketList();
+      }
     } catch (error) {
       console.error('Error reordering bucket list:', error);
       await loadBucketList();
@@ -287,26 +291,33 @@ export const PassportBucketListView: React.FC<PassportBucketListViewProps> = ({ 
             >
               <CardContent className="p-3">
                 <div className="flex items-center gap-3">
-                  {canEdit && (
-                    <div className="flex flex-col flex-shrink-0" onClick={(e) => e.stopPropagation()}>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-5 w-6 p-0"
-                        disabled={index === 0 || reordering}
-                        onClick={() => handleReorder(index, 'up')}
-                      >
-                        <ChevronUp className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-5 w-6 p-0"
-                        disabled={index === bucketList.length - 1 || reordering}
-                        onClick={() => handleReorder(index, 'down')}
-                      >
-                        <ChevronDown className="w-4 h-4" />
-                      </Button>
+                  {canEdit && bucketList.length > 1 && (
+                    // Only the moves that make sense: #1 can only go down, the last can only go up.
+                    <div className="flex w-8 flex-col justify-center gap-1.5 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
+                      {index > 0 && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="h-7 w-8 p-0"
+                          disabled={reordering}
+                          onClick={() => handleReorder(index, 'up')}
+                          aria-label={`Move ${item.entity_name} up`}
+                        >
+                          <ChevronUp className="w-4 h-4" />
+                        </Button>
+                      )}
+                      {index < bucketList.length - 1 && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="h-7 w-8 p-0"
+                          disabled={reordering}
+                          onClick={() => handleReorder(index, 'down')}
+                          aria-label={`Move ${item.entity_name} down`}
+                        >
+                          <ChevronDown className="w-4 h-4" />
+                        </Button>
+                      )}
                     </div>
                   )}
                   <div className="h-6 w-6 rounded-full flex items-center justify-center border text-xs font-semibold text-muted-foreground flex-shrink-0">

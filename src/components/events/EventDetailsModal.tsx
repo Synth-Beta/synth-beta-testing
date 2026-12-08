@@ -25,6 +25,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Share2,
+  Camera,
   Building2,
   Building2 as BuildingComplex,
 } from 'lucide-react';
@@ -1496,7 +1497,6 @@ export function EventDetailsModal({
                     fontWeight: 600,
                     background: isPastEvent ? 'rgba(255,255,255,0.18)' : 'rgba(14, 14, 14, 0.42)',
                     color: '#FFFDFA',
-                    backdropFilter: 'blur(6px)',
                   }}>
                     {isPastEvent ? 'Past Event' : 'Upcoming'}
                   </span>
@@ -1593,10 +1593,7 @@ export function EventDetailsModal({
                     alignItems: 'center',
                     gap: 'var(--spacing-inline, 6px)',
                     border: localIsInterested ? 'none' : '1.5px solid var(--brand-pink-500)',
-                    background: localIsInterested ? 'var(--brand-pink-500)' : 'rgba(255, 255, 255, 0.8)',
-                    backdropFilter: 'blur(20px)',
-                    WebkitBackdropFilter: 'blur(20px)',
-                    boxShadow: '0 4px 4px 0 var(--shadow-color)',
+                    background: localIsInterested ? 'var(--brand-pink-500)' : 'var(--neutral-0)',
                     transition: `all ${animations.standardDuration} ${animations.springTiming}`,
                   }}
                   className={localIsInterested ? 'event-interested-button' : ''}
@@ -1609,7 +1606,7 @@ export function EventDetailsModal({
                     fontWeight: 'var(--typography-meta-weight, 500)',
                     lineHeight: 'var(--typography-meta-line-height, 1.5)'
                   }}>
-                    {localIsInterested ? 'Interested' : "I'm Interested"}
+                    {localIsInterested ? 'Interested' : "I'm interested"}
                   </span>
                 </Button>
               )}
@@ -1660,10 +1657,7 @@ export function EventDetailsModal({
                     alignItems: 'center',
                     gap: 'var(--spacing-inline, 6px)',
                     border: localRsvp === 'going' ? 'none' : '1.5px solid var(--neutral-200)',
-                    background: localRsvp === 'going' ? 'var(--neutral-900)' : 'rgba(255, 255, 255, 0.8)',
-                    backdropFilter: 'blur(20px)',
-                    WebkitBackdropFilter: 'blur(20px)',
-                    boxShadow: '0 4px 4px 0 var(--shadow-color)',
+                    background: localRsvp === 'going' ? 'var(--neutral-900)' : 'var(--neutral-0)',
                     transition: `all ${animations.standardDuration} ${animations.springTiming}`,
                   }}
                 >
@@ -1675,7 +1669,7 @@ export function EventDetailsModal({
                     fontWeight: 'var(--typography-meta-weight, 500)',
                     lineHeight: 'var(--typography-meta-line-height, 1.5)'
                   }}>
-                    {localRsvp === 'going' ? 'Going' : "I'm Going"}
+                    {localRsvp === 'going' ? 'Going' : "I'm going"}
                   </span>
                 </Button>
               )}
@@ -1723,17 +1717,7 @@ export function EventDetailsModal({
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {/* Date */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 10,
-                    background: 'rgba(204, 36, 134, 0.1)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}>
-                    <Calendar size={24} style={{ color: 'var(--neutral-400)' }} />
-                  </div>
+                  <Calendar size={18} style={{ color: 'var(--neutral-400)', flex: '0 0 auto' }} aria-hidden />
                   <div>
                     <span style={{ ...textStyles.callout, color: 'var(--neutral-900)' }}>
                       {formatDate(actualEvent.event_date)}
@@ -1743,17 +1727,7 @@ export function EventDetailsModal({
 
                 {/* Time */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 10,
-                    background: 'rgba(204, 36, 134, 0.1)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}>
-                    <Clock size={24} style={{ color: 'var(--neutral-400)' }} />
-                  </div>
+                  <Clock size={18} style={{ color: 'var(--neutral-400)', flex: '0 0 auto' }} aria-hidden />
                   <div>
                     <span style={{ ...textStyles.callout, color: 'var(--neutral-900)' }}>
                       {formatTime(actualEvent.event_date)}
@@ -1772,17 +1746,7 @@ export function EventDetailsModal({
                   if (!cityState) return null;
                   return (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <div style={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: 10,
-                        background: 'rgba(204, 36, 134, 0.1)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}>
-                        <MapPin size={24} style={{ color: 'var(--neutral-400)' }} />
-                      </div>
+                      <MapPin size={18} style={{ color: 'var(--neutral-400)', flex: '0 0 auto' }} aria-hidden />
                       <div>
                         <span style={{ ...textStyles.callout, color: 'var(--neutral-900)' }}>
                           {cityState}
@@ -1795,17 +1759,7 @@ export function EventDetailsModal({
                 {/* Venue */}
                 {actualEvent.venue_name && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <div style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: 10,
-                      background: 'rgba(204, 36, 134, 0.1)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}>
-                      <BuildingComplex size={24} style={{ color: 'var(--neutral-400)' }} />
-                    </div>
+                    <BuildingComplex size={18} style={{ color: 'var(--neutral-400)', flex: '0 0 auto' }} aria-hidden />
                     <div>
                       <span style={{ ...textStyles.callout, color: 'var(--neutral-900)' }}>
                         {actualEvent.venue_name}
@@ -1835,17 +1789,7 @@ export function EventDetailsModal({
 
                     return (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <div style={{
-                          width: 36,
-                          height: 36,
-                          borderRadius: 10,
-                          background: 'rgba(204, 36, 134, 0.1)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}>
-                          <Ticket size={24} style={{ color: 'var(--neutral-400)' }} />
-                        </div>
+                        <Ticket size={18} style={{ color: 'var(--neutral-400)', flex: '0 0 auto' }} aria-hidden />
                         <div>
                           <span style={{ ...textStyles.callout, fontWeight: 600, color: 'var(--neutral-900)' }}>
                             {priceDisplay}
@@ -1893,14 +1837,13 @@ export function EventDetailsModal({
                   fontWeight: 500,
                   borderRadius: 10,
                   border: '1px solid var(--neutral-300)',
-                  background: 'rgba(255, 255, 255, 0.8)',
-                  backdropFilter: 'blur(20px)',
+                  background: 'var(--neutral-0)',
                   color: 'var(--neutral-700)',
                   cursor: 'pointer',
                 }}
               >
                 <X size={24} />
-                Remove Interest
+                Remove interest
               </button>
             )}
           </div>
@@ -1927,25 +1870,18 @@ export function EventDetailsModal({
                 onClick={handleArtistClick}
                 className="w-full text-left"
                 style={{
-                  backgroundColor: 'rgba(255, 255, 255, 0.85)',
-                  backdropFilter: 'blur(20px)',
-                  WebkitBackdropFilter: 'blur(20px)',
+                  backgroundColor: 'var(--neutral-0)',
                   borderRadius: 'var(--radius-corner, 10px)',
-                  border: '1px solid rgba(0, 0, 0, 0.1)',
+                  border: '1px solid var(--neutral-200)',
                   padding: 'var(--spacing-small, 12px)',
-                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)',
                   transition: 'all 0.2s ease',
                   cursor: 'pointer'
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.95)';
-                  e.currentTarget.style.transform = 'translateY(-1px)';
-                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.12)';
+                  e.currentTarget.style.backgroundColor = 'var(--neutral-100)';
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.85)';
-                  e.currentTarget.style.transform = 'translateY(0)';
-                  e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.08)';
+                  e.currentTarget.style.backgroundColor = 'var(--neutral-0)';
                 }}
                 title="Click to view all events for this artist"
               >
@@ -1975,13 +1911,11 @@ export function EventDetailsModal({
                           paddingRight: 'var(--spacing-small, 12px)',
                           borderRadius: 'var(--radius-corner, 10px)',
                           backgroundColor: 'var(--neutral-100)',
-                          border: '2px solid var(--neutral-200)',
                           fontFamily: 'var(--font-family)',
                           fontSize: 'var(--typography-meta-size, 16px)',
                           fontWeight: 'var(--typography-meta-weight, 500)',
                           lineHeight: 'var(--typography-meta-line-height, 1.5)',
-                          color: 'var(--neutral-900)',
-                          boxShadow: '0 4px 4px 0 var(--shadow-color)'
+                          color: 'var(--neutral-900)'
                         }}
                       >
                         {genre}
@@ -1998,25 +1932,18 @@ export function EventDetailsModal({
                 onClick={handleVenueClick}
                 className="w-full text-left"
                 style={{
-                  backgroundColor: 'rgba(255, 255, 255, 0.85)',
-                  backdropFilter: 'blur(20px)',
-                  WebkitBackdropFilter: 'blur(20px)',
+                  backgroundColor: 'var(--neutral-0)',
                   borderRadius: 'var(--radius-corner, 10px)',
-                  border: '1px solid rgba(0, 0, 0, 0.1)',
+                  border: '1px solid var(--neutral-200)',
                   padding: 'var(--spacing-small, 12px)',
-                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)',
                   transition: 'all 0.2s ease',
                   cursor: 'pointer'
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.95)';
-                  e.currentTarget.style.transform = 'translateY(-1px)';
-                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.12)';
+                  e.currentTarget.style.backgroundColor = 'var(--neutral-100)';
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.85)';
-                  e.currentTarget.style.transform = 'translateY(0)';
-                  e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.08)';
+                  e.currentTarget.style.backgroundColor = 'var(--neutral-0)';
                 }}
                 title="Click to view all events at this venue"
               >
@@ -2064,7 +1991,7 @@ export function EventDetailsModal({
           {(actualEvent.artist_id || actualEvent.venue_id) && (
             <div className="space-y-4">
               <h3 className="text-lg font-semibold" style={{ color: 'var(--neutral-900)' }}>
-                Reviews {artistVenueReviews.length > 0 && `(${artistVenueReviews.length})`}
+                Reviews {artistVenueReviews.length > 0 && <span style={{ fontWeight: 400, color: 'var(--neutral-400)' }}>{artistVenueReviews.length}</span>}
               </h3>
               {reviewsLoading ? (
                 <div className="flex items-center justify-center py-8" aria-busy="true">
@@ -2085,11 +2012,10 @@ export function EventDetailsModal({
                       <div
                         key={review.id}
                         style={{
-                          background: 'rgba(255,255,255,0.8)',
-                          backdropFilter: 'blur(10px)',
+                          background: 'var(--neutral-0)',
                           padding: 16,
                           borderRadius: 12,
-                          border: '1px solid rgba(0,0,0,0.05)',
+                          border: '1px solid var(--neutral-200)',
                         }}
                       >
                         {/* Review Type Tag + Rating Row */}
@@ -2101,17 +2027,8 @@ export function EventDetailsModal({
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: 4,
-                                background: reviewType === 'artist' ? 'var(--brand-purple-100)' : 'var(--brand-teal-100)',
-                                color: reviewType === 'artist' ? 'var(--brand-purple-700)' : 'var(--brand-teal-700)',
-                                padding: '3px 8px',
-                                borderRadius: 12,
-                                fontSize: 11,
-                                fontWeight: 600,
-                                textTransform: 'uppercase',
-                                letterSpacing: '0.5px',
-                              }}>
-                                {reviewType === 'artist' ? <Music size={24} /> : <Building2 size={24} />}
-                                {reviewType === 'artist' ? 'Artist Review' : 'Venue Review'}
+                                color: 'var(--neutral-600)',                                fontSize: 13,                              }}>
+                                {reviewType === 'artist' ? 'Artist review' : 'Venue review'}
                               </div>
                             )}
                             {/* Primary Rating based on review type */}
@@ -2119,14 +2036,8 @@ export function EventDetailsModal({
                               display: 'flex',
                               alignItems: 'center',
                               gap: 4,
-                              background: 'var(--neutral-900)',
-                              color: '#FFFDFA',
-                              padding: '4px 8px',
-                              borderRadius: 6,
-                              fontSize: 14,
-                              fontWeight: 600,
-                            }}>
-                              {reviewType === 'artist' ? <Music size={24} /> : reviewType === 'venue' ? <Building2 size={24} /> : <Star size={24} fill="#FFFDFA" />}
+                              color: 'var(--neutral-900)',                              fontSize: 15,                              fontWeight: 600,                              fontVariantNumeric: 'tabular-nums',                            }}>
+                              <Star size={14} fill="var(--rating-star)" style={{ color: 'var(--rating-star)' }} aria-hidden />
                               {(reviewType === 'artist' ? (artistPerfRating || review.rating) : reviewType === 'venue' ? (venueRating || review.rating) : review.rating)?.toFixed(1) || 'N/A'}
                             </div>
                             {/* Secondary: Location Rating for venue reviews */}
@@ -2135,14 +2046,8 @@ export function EventDetailsModal({
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: 4,
-                                background: 'var(--neutral-100)',
-                                color: 'var(--neutral-700)',
-                                padding: '4px 8px',
-                                borderRadius: 6,
-                                fontSize: 12,
-                              }}>
-                                <MapPin size={12} />
-                                Location: {locationRating.toFixed(1)}
+                                color: 'var(--neutral-600)',                                fontSize: 13,                              }}>
+                                Location {locationRating.toFixed(1)}
                               </div>
                             )}
                           </div>
@@ -2173,11 +2078,7 @@ export function EventDetailsModal({
                             display: 'flex',
                             alignItems: 'center',
                             gap: 8,
-                            marginTop: 12,
-                            padding: '8px 12px',
-                            background: 'rgba(255,255,255,0.8)',
-                            border: '1.5px solid var(--neutral-200)',
-                            borderRadius: 20,
+                            marginTop: 12,                            padding: 0,                            background: 'none',                            border: 'none',
                             cursor: 'pointer',
                             transition: 'all 0.2s ease',
                           }}
@@ -2212,7 +2113,7 @@ export function EventDetailsModal({
               ) : (
                 <Card className="border-gray-200">
                   <CardContent className="py-6 text-center">
-                    <p className="text-sm text-gray-500">
+                    <p className="text-sm text-[color:var(--neutral-600)]">
                       No reviews yet for {actualEvent.artist_name}{actualEvent.artist_name && actualEvent.venue_name ? ' or ' : ''}{actualEvent.venue_name}
                     </p>
                   </CardContent>
@@ -2246,7 +2147,8 @@ export function EventDetailsModal({
                   setShowBuddyFinder(false);
                 }}
               >
-                <span style={{ color: showPhotos ? 'var(--neutral-50)' : undefined }}>📸 Photos</span>
+                <Camera size={24} aria-hidden style={{ marginRight: 'var(--spacing-inline, 6px)', color: showPhotos ? 'var(--neutral-50)' : undefined }} />
+                <span style={{ color: showPhotos ? 'var(--neutral-50)' : undefined }}>Photos</span>
               </Button>
               <Button
                 variant={showGroups ? 'default' : 'ghost'}
@@ -2391,7 +2293,7 @@ export function EventDetailsModal({
                       {guestListAllUsers.map(u => (
                         <button
                           key={u.user_id}
-                          className="flex items-center gap-3 py-3 px-1 w-full text-left hover:bg-gray-100 transition-colors rounded-lg"
+                          className="flex items-center gap-3 py-3 px-1 w-full text-left hover:bg-[color:var(--neutral-100)] transition-colors rounded-lg"
                           onClick={() => {
                             if (onNavigateToProfile) {
                               onNavigateToProfile(u.user_id);
@@ -2468,12 +2370,12 @@ export function EventDetailsModal({
                 <AccordionItem value="setlist" className="border border-gray-200 rounded-lg">
                   <AccordionTrigger className="px-6 py-4 hover:no-underline">
                     <div className="flex items-center gap-3 w-full">
-                      <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center">
-                        <Music size={24} className="text-gray-600" />
+                      <div className="w-10 h-10 bg-[color:var(--neutral-100)] rounded-full flex items-center justify-center">
+                        <Music size={24} className="text-[color:var(--neutral-600)]" />
                       </div>
                       <div className="flex-1 text-left">
-                        <h3 className="text-lg font-bold text-gray-900">Setlist from this Show</h3>
-                        <p className="text-sm text-gray-600">
+                        <h3 className="text-lg font-bold text-[color:var(--neutral-900)]">Setlist from this Show</h3>
+                        <p className="text-sm text-[color:var(--neutral-600)]">
                           {(() => {
                             // Use song count from database if available, otherwise calculate from setlist data
                             if (actualEvent.setlist_song_count && actualEvent.setlist_song_count > 0) {
@@ -2489,7 +2391,7 @@ export function EventDetailsModal({
                           variant="outline"
                           size="sm"
                           asChild
-                          className="border-gray-300 hover:bg-gray-100"
+                          className="border-[color:var(--neutral-200)] hover:bg-[color:var(--neutral-100)]"
                           onClick={(e) => e.stopPropagation()}
                         >
                           <a
@@ -2508,8 +2410,8 @@ export function EventDetailsModal({
                   <AccordionContent className="px-6 pb-6">
                     {fetchingSetlist ? (
                       <div className="text-center py-8">
-                        <Music size={35} className="text-gray-400 mx-auto mb-3 animate-pulse" />
-                        <p className="text-gray-600">Loading setlist from setlist.fm...</p>
+                        <Music size={35} className="text-[color:var(--neutral-400)] mx-auto mb-3 animate-pulse" />
+                        <p className="text-[color:var(--neutral-600)]">Loading setlist from setlist.fm...</p>
                       </div>
                     ) : (() => {
                       const setlistData = actualEvent.setlist as any;
@@ -2532,9 +2434,9 @@ export function EventDetailsModal({
                       if (!songs || songs.length === 0) {
                         return (
                           <div className="text-center py-4">
-                            <p className="text-gray-600">Setlist data is available but in an unexpected format.</p>
-                            <p className="text-xs text-gray-500 mt-2">Data keys: {setlistData ? Object.keys(setlistData).join(', ') : 'none'}</p>
-                            <p className="text-xs text-gray-500 mt-1">Setlist type: {typeof setlistData}</p>
+                            <p className="text-[color:var(--neutral-600)]">Setlist data is available but in an unexpected format.</p>
+                            <p className="text-xs text-[color:var(--neutral-600)] mt-2">Data keys: {setlistData ? Object.keys(setlistData).join(', ') : 'none'}</p>
+                            <p className="text-xs text-[color:var(--neutral-600)] mt-1">Setlist type: {typeof setlistData}</p>
                           </div>
                         );
                       }
@@ -2548,19 +2450,19 @@ export function EventDetailsModal({
 
                             return (
                               <div key={setNum} className="p-4" style={{ borderRadius: 'var(--radius-corner, 10px)', backgroundColor: 'var(--neutral-100)', border: 'var(--border-default)' }}>
-                                <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                                <h4 className="font-semibold text-[color:var(--neutral-900)] mb-3 flex items-center gap-2">
                                   <Music size={16} />
                                   {setName}
                                 </h4>
                                 <div className="space-y-1">
                                   {setSongs.map((song: any, idx: number) => (
                                     <div key={song.position || idx} className="flex items-start gap-3 py-1">
-                                      <span className="text-gray-600 font-medium min-w-[28px] text-sm">
+                                      <span className="text-[color:var(--neutral-600)] font-medium min-w-[28px] text-sm">
                                         {song.position || (idx + 1)}.
                                       </span>
                                       <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2 flex-wrap">
-                                          <span className="text-gray-900 text-sm font-medium">
+                                          <span className="text-[color:var(--neutral-900)] text-sm font-medium">
                                             {song.name || song.title || song.song || 'Unknown Song'}
                                           </span>
                                           {song.cover && (
@@ -2573,13 +2475,11 @@ export function EventDetailsModal({
                                                 paddingRight: 'var(--spacing-small, 12px)',
                                                 borderRadius: 'var(--radius-corner, 10px)',
                                                 backgroundColor: 'var(--neutral-100)',
-                                                border: '2px solid var(--neutral-200)',
                                                 fontFamily: 'var(--font-family)',
                                                 fontSize: 'var(--typography-meta-size, 16px)',
                                                 fontWeight: 'var(--typography-meta-weight, 500)',
                                                 lineHeight: 'var(--typography-meta-line-height, 1.5)',
-                                                color: 'var(--neutral-900)',
-                                                boxShadow: '0 4px 4px 0 var(--shadow-color)'
+                                                color: 'var(--neutral-900)'
                                               }}
                                             >
                                               {song.cover.artist || song.cover} cover
@@ -2600,8 +2500,8 @@ export function EventDetailsModal({
                           })}
 
                           {setlistData.info && (
-                            <div className="bg-gray-100 rounded-lg p-3 mt-4">
-                              <p className="text-sm text-gray-900">
+                            <div className="bg-[color:var(--neutral-100)] rounded-lg p-3 mt-4">
+                              <p className="text-sm text-[color:var(--neutral-900)]">
                                 <span className="font-semibold">Note:</span> {setlistData.info}
                               </p>
                             </div>
@@ -2692,8 +2592,8 @@ export function EventDetailsModal({
                   />
                 </div>
               ) : (
-                <div className="bg-gray-100 rounded-lg flex items-center justify-center h-[400px]">
-                  <div className="text-center text-gray-500">
+                <div className="bg-[color:var(--neutral-100)] rounded-lg flex items-center justify-center h-[400px]">
+                  <div className="text-center text-[color:var(--neutral-600)]">
                     <MapPin size={35} className="mx-auto mb-2" />
                     <p>Location not available</p>
                   </div>
@@ -2772,8 +2672,7 @@ export function EventDetailsModal({
                           display: 'flex',
                           alignItems: 'center',
                           gap: 'var(--spacing-inline, 6px)',
-                          transition: 'all 0.2s ease',
-                          boxShadow: '0 4px 4px 0 var(--shadow-color)'
+                          transition: 'all 0.2s ease'
                         }}
                         onMouseEnter={(e) => {
                           e.currentTarget.style.backgroundColor = 'var(--neutral-600)';

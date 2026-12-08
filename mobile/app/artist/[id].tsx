@@ -5,7 +5,6 @@ import {
   ScrollView,
   Pressable,
   ActivityIndicator,
-  Image,
   Share,
   Text,
   Linking,
@@ -13,11 +12,10 @@ import {
 import { Image as ExpoImage } from 'expo-image';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronLeft, Share2, Star, Users, Camera, Music } from 'lucide-react-native';
-import { SynthText } from '../../src/components/SynthText';
+import { ChevronLeft, Share2, Star, Music } from 'lucide-react-native';
 import { SynthTokens } from '../../src/tokens/SynthTokens';
 import { supabase } from '../../src/integrations/supabase/client';
-import { EventCard } from '../../src/components/Feed/EventCard';
+import { EventRow as EventRowItem } from '../../src/components/Feed/EventRow';
 import { NetworkReviewCard } from '../../src/components/Feed/NetworkReviewCard';
 import { NetworkReview } from '../../src/services/homeFeedService';
 import { ReviewEngagementService } from '../../src/services/reviewEngagementService';
@@ -448,7 +446,10 @@ export default function ArtistDetailScreen() {
     }
   }, [name]);
 
+  const [showAllReviews, setShowAllReviews] = useState(false);
   const visiblePast = showAllPast ? pastEvents : pastEvents.slice(0, 3);
+  const visibleReviews = showAllReviews ? reviews : reviews.slice(0, 2);
+  const placeLine = (e: EventRow) => [e.venue_city, e.venue_state].filter(Boolean).join(', ');
 
   return (
     <>
@@ -458,9 +459,6 @@ export default function ArtistDetailScreen() {
           <Pressable onPress={() => router.back()} style={styles.iconBtn} accessibilityLabel="Back">
             <ChevronLeft size={28} color={SynthTokens.colors.neutral900} />
           </Pressable>
-          <SynthText variant="h2" numberOfLines={1} style={{ flex: 1 }}>
-            {name || 'Artist'}
-          </SynthText>
           <Pressable onPress={() => void onShare()} style={styles.iconBtn} accessibilityLabel="Share">
             <Share2 size={22} color={SynthTokens.colors.neutral900} />
           </Pressable>
@@ -474,84 +472,80 @@ export default function ArtistDetailScreen() {
               <SafeImage uri={imageUrl} style={styles.hero} contentFit="cover" />
             ) : null}
 
-            {/* Stats row */}
-            <View style={styles.statsRow}>
-              <Pressable
-                style={styles.statItem}
-                disabled={!artistId}
-                onPress={() => {
-                  if (!artistId) return;
-                  router.push({
-                    pathname: '/entity-followers',
-                    params: { type: 'artist', id: artistId, name },
-                  });
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={`${followerCount} ${followerCount === 1 ? 'follower' : 'followers'}`}
-              >
-                <Users size={15} color={SynthTokens.colors.neutral600} />
-                <SynthText variant="meta" color="secondary" style={styles.followersLink}>
-                  {followerCount.toLocaleString()} {followerCount === 1 ? 'follower' : 'followers'}
-                </SynthText>
-              </Pressable>
-              {avgRating != null ? (
-                <View style={styles.statItem}>
-                  <Star size={15} color="#F5A623" fill="#F5A623" />
-                  <SynthText variant="meta" color="secondary">
-                    {avgRating.toFixed(1)} avg rating
-                  </SynthText>
-                </View>
+            <View style={styles.intro}>
+              <Text style={styles.name} numberOfLines={2}>{name || 'Artist'}</Text>
+              {genres.length > 0 ? (
+                <Text style={styles.genres} numberOfLines={1}>{genres.slice(0, 4).join(' · ')}</Text>
               ) : null}
+              <View style={styles.statsRow}>
+                <Pressable
+                  disabled={!artistId}
+                  hitSlop={8}
+                  onPress={() => {
+                    if (!artistId) return;
+                    router.push({
+                      pathname: '/entity-followers',
+                      params: { type: 'artist', id: artistId, name },
+                    });
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${followerCount} ${followerCount === 1 ? 'follower' : 'followers'}`}
+                >
+                  <Text style={styles.stat}>
+                    <Text style={styles.statNum}>{followerCount.toLocaleString()}</Text>
+                    {followerCount === 1 ? ' follower' : ' followers'}
+                  </Text>
+                </Pressable>
+                {avgRating != null ? (
+                  <View style={styles.statItem}>
+                    <Star size={14} color={SynthTokens.colors.warning} fill={SynthTokens.colors.warning} />
+                    <Text style={styles.stat}>
+                      <Text style={styles.statNum}>{avgRating.toFixed(1)}</Text> avg rating
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
             </View>
 
-            {/* Genres */}
-            {genres.length > 0 ? (
-              <View style={styles.genreRow}>
-                {genres.slice(0, 6).map(g => (
-                  <View key={g} style={styles.genreChip}>
-                    <Text style={styles.genreChipText}>{g}</Text>
-                  </View>
-                ))}
+            {(sessionUserId && artistId) || spotifyUrl ? (
+              <View style={styles.actions}>
+                {sessionUserId && artistId ? (
+                  <Pressable
+                    onPress={() => void onToggleFollow()}
+                    style={[styles.followBtn, isFollowing && styles.followBtnOn]}
+                    disabled={followLoading}
+                  >
+                    {followLoading ? (
+                      <ActivityIndicator size="small" color={isFollowing ? PINK : SynthTokens.colors.onAccent} />
+                    ) : (
+                      <Text style={[styles.followBtnTxt, isFollowing && styles.followBtnTxtOn]}>
+                        {isFollowing ? 'Following' : 'Follow'}
+                      </Text>
+                    )}
+                  </Pressable>
+                ) : null}
+                {spotifyUrl ? (
+                  <Pressable
+                    onPress={() => void Linking.openURL(spotifyUrl)}
+                    style={styles.spotifyBtn}
+                    accessibilityRole="link"
+                    accessibilityLabel={`Listen to ${name} on Spotify`}
+                  >
+                    <Music size={16} color="#000" />
+                    <Text style={styles.spotifyBtnTxt}>Spotify</Text>
+                  </Pressable>
+                ) : null}
               </View>
-            ) : null}
-
-            {/* Follow button */}
-            {sessionUserId && artistId ? (
-              <Pressable
-                onPress={() => void onToggleFollow()}
-                style={[styles.followBtn, isFollowing && styles.followBtnOn]}
-                disabled={followLoading}
-              >
-                {followLoading ? (
-                  <ActivityIndicator size="small" color={isFollowing ? SynthTokens.colors.onAccent : PINK} />
-                ) : (
-                  <Text style={[styles.followBtnTxt, isFollowing && styles.followBtnTxtOn]}>
-                    {isFollowing ? 'Following' : 'Follow'}
-                  </Text>
-                )}
-              </Pressable>
-            ) : null}
-
-            {spotifyUrl ? (
-              <Pressable
-                onPress={() => void Linking.openURL(spotifyUrl)}
-                style={styles.spotifyBtn}
-                accessibilityRole="link"
-                accessibilityLabel={`Listen to ${name} on Spotify`}
-              >
-                <Music size={16} color="#000" />
-                <Text style={styles.spotifyBtnTxt}>Spotify</Text>
-              </Pressable>
             ) : null}
 
             {/* Reviews — above events, like web */}
             {reviews.length > 0 ? (
-              <>
-                <SynthText variant="meta" color="secondary" style={styles.sectionLabel}>
-                  Reviews ({reviews.length})
-                </SynthText>
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>
+                  Reviews <Text style={styles.sectionCount}>{reviews.length}</Text>
+                </Text>
                 <View style={styles.cardsNegMargin}>
-                  {reviews.map(r => (
+                  {visibleReviews.map(r => (
                     <NetworkReviewCard
                       key={r.id}
                       review={r}
@@ -560,18 +554,20 @@ export default function ArtistDetailScreen() {
                     />
                   ))}
                 </View>
-              </>
+                {reviews.length > 2 && !showAllReviews ? (
+                  <Pressable onPress={() => setShowAllReviews(true)} style={styles.showMoreBtn}>
+                    <Text style={styles.showMoreTxt}>Show all {reviews.length} reviews</Text>
+                  </Pressable>
+                ) : null}
+              </View>
             ) : null}
 
             {/* Media grid — photos from reviews */}
             {mediaPhotos.length > 0 ? (
-              <>
-                <View style={styles.sectionLabelRow}>
-                  <Camera size={14} color={PINK} />
-                  <SynthText variant="meta" color="secondary" style={styles.sectionLabel}>
-                    Media ({mediaPhotos.length})
-                  </SynthText>
-                </View>
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>
+                  Photos <Text style={styles.sectionCount}>{mediaPhotos.length}</Text>
+                </Text>
                 <View style={styles.mediaGrid}>
                   {mediaPhotos.slice(0, 6).map((uri, i) => (
                     <ExpoImage
@@ -582,87 +578,66 @@ export default function ArtistDetailScreen() {
                     />
                   ))}
                 </View>
-              </>
+              </View>
             ) : null}
 
-            {/* Upcoming shows */}
-            <SynthText variant="meta" color="secondary" style={styles.sectionLabel}>
-              Upcoming shows
-            </SynthText>
-            {upcomingEvents.length === 0 ? (
-              <SynthText variant="body" color="secondary" style={styles.emptyMsg}>
-                No upcoming events in the catalog for this artist.
-              </SynthText>
-            ) : (
-              <>
-                <View style={styles.cardsNegMargin}>
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Upcoming shows</Text>
+              {upcomingEvents.length === 0 ? (
+                <Text style={styles.emptyMsg}>No upcoming shows listed for {name || 'this artist'} yet.</Text>
+              ) : (
+                <>
                   {upcomingEvents.map(e => (
-                    <EventCard
+                    <EventRowItem
                       key={e.id}
                       id={e.id}
-                      title={e.title}
-                      artist_name={e.artist_name}
-                      venue_name={e.venue_name}
-                      venue_city={e.venue_city}
-                      venue_state={e.venue_state}
                       event_date={e.event_date}
-                      image_url={e.image_url}
-                      ticket_url={e.ticket_url}
+                      title={e.venue_name}
+                      subtitle={placeLine(e)}
                       artist_id={e.artist_id}
                       venue_id={e.venue_id}
                     />
                   ))}
-                </View>
-                {hasMoreUpcoming ? (
-                  <Pressable
-                    onPress={() => void loadAllUpcoming()}
-                    disabled={loadingAllUpcoming}
-                    style={styles.showMoreBtn}
-                    accessibilityLabel="Load all upcoming shows"
-                  >
-                    {loadingAllUpcoming ? (
-                      <ActivityIndicator color={PINK} />
-                    ) : (
-                      <Text style={styles.showMoreTxt}>Load all</Text>
-                    )}
-                  </Pressable>
-                ) : null}
-              </>
-            )}
+                  {hasMoreUpcoming ? (
+                    <Pressable
+                      onPress={() => void loadAllUpcoming()}
+                      disabled={loadingAllUpcoming}
+                      style={styles.showMoreBtn}
+                      accessibilityLabel="Load all upcoming shows"
+                    >
+                      {loadingAllUpcoming ? (
+                        <ActivityIndicator color={PINK} />
+                      ) : (
+                        <Text style={styles.showMoreTxt}>Show all upcoming shows</Text>
+                      )}
+                    </Pressable>
+                  ) : null}
+                </>
+              )}
+            </View>
 
-            {/* Past shows */}
             {pastEvents.length > 0 ? (
-              <>
-                <SynthText variant="meta" color="secondary" style={styles.sectionLabel}>
-                  Past shows
-                </SynthText>
-                <View style={styles.cardsNegMargin}>
-                  {visiblePast.map(e => (
-                    <EventCard
-                      key={e.id}
-                      id={e.id}
-                      title={e.title}
-                      artist_name={e.artist_name}
-                      venue_name={e.venue_name}
-                      venue_city={e.venue_city}
-                      venue_state={e.venue_state}
-                      event_date={e.event_date}
-                      image_url={e.image_url}
-                      ticket_url={e.ticket_url}
-                      artist_id={e.artist_id}
-                      venue_id={e.venue_id}
-                    />
-                  ))}
-                </View>
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Past shows</Text>
+                {visiblePast.map(e => (
+                  <EventRowItem
+                    key={e.id}
+                    id={e.id}
+                    event_date={e.event_date}
+                    title={e.venue_name}
+                    subtitle={placeLine(e)}
+                    artist_id={e.artist_id}
+                    venue_id={e.venue_id}
+                  />
+                ))}
                 {pastEvents.length > 3 && !showAllPast ? (
                   <Pressable onPress={() => setShowAllPast(true)} style={styles.showMoreBtn}>
                     <Text style={styles.showMoreTxt}>Show {pastEvents.length - 3} more past shows</Text>
                   </Pressable>
                 ) : null}
-              </>
+              </View>
             ) : null}
 
-            {/* JamBase attribution */}
             <View style={styles.attributionRow}>
               <JamBaseAttributionInline />
             </View>
@@ -673,144 +648,76 @@ export default function ArtistDetailScreen() {
   );
 }
 
+const MEDIA_SIZE = (Dimensions.get('window').width - 40 - 8) / 3;
+
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: SynthTokens.colors.neutral50 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 8,
-    paddingBottom: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: SynthTokens.colors.neutral200,
   },
   iconBtn: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
-  body: { padding: 16, paddingBottom: 48, gap: 12 },
-  hero: { width: '100%', height: 200, borderRadius: 16, marginBottom: 4 },
-  statsRow: {
-    flexDirection: 'row',
-    gap: 16,
-    flexWrap: 'wrap',
+  body: { paddingHorizontal: 20, paddingBottom: 48 },
+  hero: { marginHorizontal: -20, height: 240 },
+  intro: { paddingTop: 20, gap: 8 },
+  name: {
+    fontSize: 32,
+    lineHeight: 36,
+    fontWeight: '600',
+    letterSpacing: -0.5,
+    color: SynthTokens.colors.neutral900,
   },
-  statItem: {
-    flexDirection: 'row',
+  genres: { fontSize: 15, color: SynthTokens.colors.neutral600 },
+  statsRow: { flexDirection: 'row', alignItems: 'center', gap: 16, flexWrap: 'wrap' },
+  statItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  stat: { fontSize: 14, color: SynthTokens.colors.neutral600 },
+  statNum: { fontWeight: '600', color: SynthTokens.colors.neutral900, fontVariant: ['tabular-nums'] },
+  actions: { flexDirection: 'row', gap: 8, marginTop: 20 },
+  followBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: SynthTokens.radius.corner,
+    backgroundColor: PINK,
     alignItems: 'center',
-    gap: 5,
+    justifyContent: 'center',
   },
-  followersLink: {
-    textDecorationLine: 'underline',
-  },
-  genreRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  genreChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 999,
-    backgroundColor: SynthTokens.colors.neutral100,
+  followBtnOn: {
+    backgroundColor: 'transparent',
     borderWidth: 1,
     borderColor: SynthTokens.colors.neutral200,
   },
-  genreChipText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: SynthTokens.colors.neutral600,
-  },
-  followBtn: {
-    height: 48,
-    borderRadius: SynthTokens.radius.corner,
-    backgroundColor: SynthTokens.colors.neutral0,
-    borderWidth: 2,
-    borderColor: PINK,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 4,
-  },
-  followBtnOn: {
-    backgroundColor: PINK,
-    borderColor: PINK,
-  },
-  followBtnTxt: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: PINK,
-  },
-  followBtnTxtOn: {
-    color: SynthTokens.colors.onAccent,
-  },
+  followBtnTxt: { fontSize: 16, fontWeight: '600', color: SynthTokens.colors.onAccent },
+  followBtnTxtOn: { color: SynthTokens.colors.neutral900 },
   spotifyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'flex-start',
     gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: '#1DB954',
-    marginTop: 4,
-  },
-  spotifyBtnTxt: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#000',
-  },
-  sectionLabel: {
-    marginBottom: 4,
-    marginTop: 8,
-
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  emptyMsg: {
-    marginBottom: 4,
-  },
-  cardsNegMargin: {
-    marginHorizontal: -16,
-  },
-  showMoreBtn: {
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderRadius: SynthTokens.radius.corner,
-    borderWidth: 1,
-    borderColor: SynthTokens.colors.neutral200,
-    backgroundColor: SynthTokens.colors.neutral0,
-  },
-  showMoreTxt: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: PINK,
-  },
-  reviewsBox: {
-    backgroundColor: SynthTokens.colors.neutral0,
-    borderRadius: SynthTokens.radius.corner,
-    borderWidth: 1,
-    borderColor: SynthTokens.colors.neutral200,
+    height: 44,
     paddingHorizontal: 16,
+    borderRadius: SynthTokens.radius.corner,
+    backgroundColor: '#1DB954',
   },
-  sectionLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 8,
-    marginBottom: 4,
+  spotifyBtnTxt: { fontSize: 15, fontWeight: '600', color: '#000' },
+  section: { marginTop: 32 },
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: SynthTokens.colors.neutral900,
+    marginBottom: 8,
   },
-  mediaGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 4,
-  },
+  sectionCount: { fontWeight: '400', color: SynthTokens.colors.neutral400 },
+  emptyMsg: { fontSize: 15, color: SynthTokens.colors.neutral600 },
+  cardsNegMargin: { marginHorizontal: -20 },
+  showMoreBtn: { alignItems: 'flex-start', paddingVertical: 12 },
+  showMoreTxt: { fontSize: 15, fontWeight: '600', color: PINK },
+  mediaGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   mediaThumb: {
-    width: (Dimensions.get('window').width - 32 - 8) / 3,
-    height: (Dimensions.get('window').width - 32 - 8) / 3,
-    borderRadius: 8,
+    width: MEDIA_SIZE,
+    height: MEDIA_SIZE,
+    borderRadius: 4,
     backgroundColor: SynthTokens.colors.neutral100,
   },
-  attributionRow: {
-    paddingTop: 16,
-    paddingBottom: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: SynthTokens.colors.neutral200,
-    alignItems: 'center',
-  },
+  attributionRow: { paddingTop: 40, alignItems: 'center' },
 });

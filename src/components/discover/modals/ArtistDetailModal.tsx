@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Star, Music, ChevronDown, Camera, Share2, ChevronLeft } from 'lucide-react';
+import { Star, Music, Share2, ChevronLeft } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { ArtistFollowButton } from '@/components/artists/ArtistFollowButton';
-import { SwiftUIEventCard } from '@/components/events/SwiftUIEventCard';
+import { EventDateRow } from '@/components/events/EventDateRow';
 import type { ReviewWithEngagement } from '@/services/reviewService';
 import { ReviewDetailView } from '@/components/reviews/ReviewDetailView';
 import { JamBaseAttribution } from '@/components/attribution';
@@ -19,8 +19,6 @@ import {
   iosModalBackdrop,
   iosHeader,
   iosIconButton,
-  glassCard,
-  glassCardLight,
   textStyles,
   animations,
 } from '@/styles/glassmorphism';
@@ -48,7 +46,7 @@ async function fetchUpcomingEventPages(artistId: string, offset: number): Promis
   while (true) {
     const { data, error } = await supabase
       .from('events')
-      .select('*, venues:venue_id(latitude, longitude)')
+      .select('*, venues:venue_id(name, latitude, longitude)')
       .eq('artist_id', artistId)
       .gte('event_date', todayYmd)
       .order('event_date', { ascending: true })
@@ -208,10 +206,10 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
       const todayYmd = todayLocalYmd();
       const [artistRes, upcomingRes, pastRes, directReviewsRes] = await Promise.all([
         supabase.from('artists').select('id, name, image_url, external_identifiers').eq('id', artistId).maybeSingle(),
-        supabase.from('events').select('*, venues:venue_id(latitude, longitude)').eq('artist_id', artistId).gte('event_date', todayYmd).order('event_date', { ascending: true }).limit(UPCOMING_PAGE_SIZE),
+        supabase.from('events').select('*, venues:venue_id(name, latitude, longitude)').eq('artist_id', artistId).gte('event_date', todayYmd).order('event_date', { ascending: true }).limit(UPCOMING_PAGE_SIZE),
         // Capped: artists with long histories returned thousands of rows here, and every id
         // then went into the event-linked reviews query below.
-        supabase.from('events').select('*').eq('artist_id', artistId).lt('event_date', todayYmd).order('event_date', { ascending: false }).limit(PAST_EVENTS_LIMIT),
+        supabase.from('events').select('*, venues:venue_id(name)').eq('artist_id', artistId).lt('event_date', todayYmd).order('event_date', { ascending: false }).limit(PAST_EVENTS_LIMIT),
         supabase.from('reviews').select(reviewSelect).eq('artist_id', artistId).eq('is_public', true).eq('is_draft', false).order('created_at', { ascending: false })
       ]);
 
@@ -388,20 +386,14 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
   const loadMoreButtonStyle = {
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    width: '100%',
-    padding: '14px 20px',
-    marginTop: 12,
+    gap: 6,
+    padding: '12px 0',
     fontSize: 15,
     fontWeight: 600,
-    borderRadius: 12,
-    border: '1.5px solid var(--brand-pink-500)',
-    background: 'rgba(255, 255, 255, 0.8)',
-    backdropFilter: 'blur(20px)',
+    border: 'none',
+    background: 'none',
     color: 'var(--brand-pink-500)',
     cursor: 'pointer',
-    transition: `all ${animations.standardDuration} ${animations.springTiming}`,
   };
 
   return (
@@ -558,84 +550,34 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
               <span className="sr-only">Loading artist information...</span>
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-              {/* Hero Section - Artist Image & Info */}
-              <div
-                style={{
-                  ...glassCard,
-                  padding: 20,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  textAlign: 'center',
-                  gap: 12,
-                }}
-              >
-                {/* Artist Image */}
-                {artistImage ? (
-                  <ClickableImage imageUrl={artistImage} alt={artistName}>
-                    <img
-                      src={artistImage}
-                      alt={artistName}
-                      style={{
-                        width: 100,
-                        height: 100,
-                        borderRadius: '50%',
-                        objectFit: 'cover',
-                        marginBottom: 16,
-                        border: '3px solid rgba(255, 255, 255, 0.5)',
-                        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.15)',
-                        cursor: 'pointer',
-                      }}
-                    />
-                  </ClickableImage>
-                ) : (
-                  <div
-                    style={{
-                      width: 100,
-                      height: 100,
-                      borderRadius: '50%',
-                      background: 'linear-gradient(135deg, var(--brand-pink-500) 0%, #8D1FF4 100%)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      marginBottom: 16,
-                      boxShadow: '0 8px 24px rgba(204, 36, 134, 0.3)',
-                    }}
-                  >
-                    <Music size={40} color="#FFFDFA" />
-                  </div>
-                )}
-                
-                {/* Artist Name */}
-                <h2 style={{ ...textStyles.title1, color: 'var(--neutral-900)', marginBottom: 8 }}>
-                  {artistName}
-                </h2>
-                
-                {/* Rating */}
-                {averageRating !== null && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Star
-                          key={i}
-                          size={18}
-                          fill={i < Math.floor(averageRating) ? 'var(--rating-star)' : 'none'}
-                          style={{
-                            color: i < Math.floor(averageRating) ? 'var(--rating-star)' : 'var(--neutral-300)',
-                          }}
-                        />
-                      ))}
-                    </div>
-                    <span style={{ ...textStyles.callout, fontWeight: 600 }}>{averageRating.toFixed(1)}</span>
-                    {totalReviews > 0 && (
-                      <span style={{ ...textStyles.footnote }}>
-                        ({totalReviews} {totalReviews === 1 ? 'review' : 'reviews'})
-                      </span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
+              {/* Hero: photo, name, one stats line */}
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                  {artistImage ? (
+                    <ClickableImage imageUrl={artistImage} alt={artistName}>
+                      <img
+                        src={artistImage}
+                        alt={artistName}
+                        style={{ width: 88, height: 88, borderRadius: '50%', objectFit: 'cover', cursor: 'pointer', flex: '0 0 auto' }}
+                      />
+                    </ClickableImage>
+                  ) : null}
+                  <div style={{ minWidth: 0 }}>
+                    <h2 style={{ ...textStyles.title1, color: 'var(--neutral-900)', margin: 0, letterSpacing: '-0.01em' }}>
+                      {artistName}
+                    </h2>
+                    {averageRating !== null && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 4, fontSize: 15, color: 'var(--neutral-600)' }}>
+                        <Star size={14} fill="var(--rating-star)" style={{ color: 'var(--rating-star)' }} aria-hidden />
+                        <span style={{ fontWeight: 600, color: 'var(--neutral-900)', fontVariantNumeric: 'tabular-nums' }}>{averageRating.toFixed(1)}</span>
+                        {totalReviews > 0 && <span>· {totalReviews} {totalReviews === 1 ? 'review' : 'reviews'}</span>}
+                      </div>
                     )}
                   </div>
-                )}
-                
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 {/* Follow Button */}
                 <ArtistFollowButton
                   artistName={artistName}
@@ -652,9 +594,9 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: 6,
-                      alignSelf: 'flex-start',
-                      padding: '6px 14px',
-                      borderRadius: 999,
+                      height: 40,
+                      padding: '0 14px',
+                      borderRadius: 10,
                       background: '#1DB954',
                       color: '#000',
                       fontWeight: 600,
@@ -666,12 +608,13 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
                     Spotify
                   </a>
                 )}
+                </div>
               </div>
 
               {/* Reviews Section - Yelp/Google style (ABOVE events) */}
               <div>
-                <h3 style={{ ...textStyles.title2, color: 'var(--neutral-900)', marginBottom: 16 }}>
-                  Reviews {reviews.length > 0 && `(${reviews.length})`}
+                <h3 style={{ ...textStyles.title2, color: 'var(--neutral-900)', marginBottom: 8 }}>
+                  Reviews {reviews.length > 0 && <span style={{ fontWeight: 400, color: 'var(--neutral-400)' }}>{reviews.length}</span>}
                 </h3>
                 {reviews.length > 0 ? (
                   <>
@@ -684,9 +627,10 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
                             key={review.id}
                             onClick={() => setSelectedReviewId(review.id)}
                             style={{
-                              ...glassCardLight,
                               padding: 16,
                               borderRadius: 12,
+                              background: 'var(--neutral-0)',
+                              border: '1px solid var(--neutral-200)',
                               cursor: 'pointer',
                             }}
                           >
@@ -698,14 +642,12 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
                                   display: 'flex',
                                   alignItems: 'center',
                                   gap: 4,
-                                  background: 'var(--brand-pink-500)',
-                                  color: '#FFFDFA',
-                                  padding: '4px 8px',
-                                  borderRadius: 6,
-                                  fontSize: 14,
+                                  color: 'var(--neutral-900)',
+                                  fontSize: 15,
                                   fontWeight: 600,
+                                  fontVariantNumeric: 'tabular-nums',
                                 }}>
-                                  <Music size={14} />
+                                  <Star size={14} fill="var(--rating-star)" style={{ color: 'var(--rating-star)' }} />
                                   {(artistPerfRating || review.rating)?.toFixed(1) || 'N/A'}
                                 </div>
                               </div>
@@ -739,12 +681,10 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
                                 alignItems: 'center',
                                 gap: 8,
                                 marginTop: 12,
-                                padding: '8px 12px',
-                                background: 'rgba(255,255,255,0.8)',
-                                border: '1.5px solid var(--brand-pink-500)',
-                                borderRadius: 20,
+                                padding: 0,
+                                background: 'none',
+                                border: 'none',
                                 cursor: 'pointer',
-                                transition: 'all 0.2s ease',
                               }}
                             >
                               {/* Profile Pic */}
@@ -752,11 +692,11 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
                                 width: 24,
                                 height: 24,
                                 borderRadius: '50%',
-                                background: profile?.avatar_url ? `url(${profile.avatar_url}) center/cover` : 'var(--brand-pink-500)',
+                                background: profile?.avatar_url ? `url(${profile.avatar_url}) center/cover` : 'var(--neutral-200)',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                color: '#FFFDFA',
+                                color: 'var(--neutral-600)',
                                 fontSize: 11,
                                 fontWeight: 600,
                               }}>
@@ -764,7 +704,7 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
                               </div>
                               <span style={{
                                 fontSize: 14,
-                                color: 'var(--brand-pink-500)',
+                                color: 'var(--neutral-900)',
                                 fontWeight: 500,
                               }}>
                                 {profile?.name || 'User'}
@@ -779,40 +719,30 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
                         onClick={() => setReviewsShown(prev => prev + LOAD_MORE_COUNT)}
                         style={loadMoreButtonStyle}
                       >
-                        <ChevronDown size={18} />
-                        Load More ({reviews.length - reviewsShown} remaining)
+                        Show {Math.min(LOAD_MORE_COUNT, reviews.length - reviewsShown)} more reviews
                       </button>
                     )}
                   </>
                 ) : (
-                  <div
-                    style={{
-                      ...glassCardLight,
-                      padding: 24,
-                      textAlign: 'center',
-                    }}
-                  >
-                    <p style={{ ...textStyles.body, color: 'var(--neutral-600)' }}>
+                  <p style={{ ...textStyles.body, color: 'var(--neutral-600)' }}>
                       No reviews yet for {artistName}
                     </p>
-                  </div>
                 )}
               </div>
 
               {/* Upcoming Events Section */}
               {upcomingEvents.length > 0 && (
                 <div>
-                  <h3 style={{ ...textStyles.title2, color: 'var(--neutral-900)', marginBottom: 16 }}>
-                    Upcoming Events ({upcomingEvents.length})
+                  <h3 style={{ ...textStyles.title2, color: 'var(--neutral-900)', marginBottom: 8 }}>
+                    Upcoming shows <span style={{ fontWeight: 400, color: 'var(--neutral-400)' }}>{upcomingEvents.length}</span>
                   </h3>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column' }}>
                     {upcomingEvents.slice(0, upcomingShown).map((event) => (
-                      <SwiftUIEventCard
+                      <EventDateRow
                         key={event.id}
-                        event={event}
-                        currentUserId={currentUserId}
-                        showActions={false}
-                        compact={true}
+                        eventDate={event.event_date}
+                        title={event.venue_name || event.venues?.name || ''}
+                        subtitle={[event.venue_city, event.venue_state].filter(Boolean).join(', ') || undefined}
                         onClick={() => {
                           const eventId = event.id || (event as any).jambase_event_id;
                           if (!eventId) return;
@@ -841,8 +771,7 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
                         cursor: loadingAllUpcoming ? 'wait' : 'pointer',
                       }}
                     >
-                      <ChevronDown size={18} />
-                      {loadingAllUpcoming ? 'Loading…' : 'Load all'}
+                      {loadingAllUpcoming ? 'Loading…' : 'Show all upcoming shows'}
                     </button>
                   )}
                 </div>
@@ -851,17 +780,16 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
               {/* Past Events Section */}
               {pastEvents.length > 0 && (
                 <div>
-                  <h3 style={{ ...textStyles.title2, color: 'var(--neutral-900)', marginBottom: 16 }}>
-                    Past Events ({pastEvents.length})
+                  <h3 style={{ ...textStyles.title2, color: 'var(--neutral-900)', marginBottom: 8 }}>
+                    Past shows <span style={{ fontWeight: 400, color: 'var(--neutral-400)' }}>{pastEvents.length}</span>
                   </h3>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column' }}>
                     {pastEvents.slice(0, pastShown).map((event) => (
-                      <SwiftUIEventCard
+                      <EventDateRow
                         key={event.id}
-                        event={event}
-                        currentUserId={currentUserId}
-                        showActions={false}
-                        compact={true}
+                        eventDate={event.event_date}
+                        title={event.venue_name || event.venues?.name || ''}
+                        subtitle={[event.venue_city, event.venue_state].filter(Boolean).join(', ') || undefined}
                         onClick={() => {
                           const eventId = event.id || (event as any).jambase_event_id;
                           if (!eventId) return;
@@ -885,8 +813,7 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
                       onClick={() => setPastShown(prev => prev + LOAD_MORE_COUNT)}
                       style={loadMoreButtonStyle}
                     >
-                      <ChevronDown size={18} />
-                      Load More ({pastEvents.length - pastShown} remaining)
+                      Show {Math.min(LOAD_MORE_COUNT, pastEvents.length - pastShown)} more past shows
                     </button>
                   )}
                 </div>
@@ -895,23 +822,20 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
               {/* Media Section */}
               {mediaItems.length > 0 && (
                 <div>
-                  <h3 style={{ ...textStyles.title2, color: 'var(--neutral-900)', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Camera size={20} style={{ color: 'var(--brand-pink-500)' }} />
-                    Media ({mediaItems.length})
+                  <h3 style={{ ...textStyles.title2, color: 'var(--neutral-900)', marginBottom: 8 }}>
+                    Photos <span style={{ fontWeight: 400, color: 'var(--neutral-400)' }}>{mediaItems.length}</span>
                   </h3>
                   <div style={{ 
                     display: 'grid', 
                     gridTemplateColumns: 'repeat(3, 1fr)', 
-                    gap: 8,
-                    borderRadius: 12,
-                    overflow: 'hidden',
+                    gap: 4,
                   }}>
                     {mediaItems.slice(0, 6).map((media, idx) => (
                       <div 
                         key={idx}
                         style={{
                           aspectRatio: '1',
-                          borderRadius: 8,
+                          borderRadius: 4,
                           overflow: 'hidden',
                           background: 'var(--neutral-100)',
                         }}
@@ -941,25 +865,15 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
 
               {/* Empty State */}
               {events.length === 0 && (
-                <div
-                  style={{
-                    ...glassCardLight,
-                    padding: 40,
-                    textAlign: 'center',
-                  }}
-                >
-                  <Music size={48} style={{ color: 'var(--neutral-400)', marginBottom: 16 }} />
+                <div>
                   <p style={{ ...textStyles.body, color: 'var(--neutral-600)' }}>
-                    No events found for this artist
+                    No shows listed for this artist yet
                   </p>
                 </div>
               )}
 
               {/* JamBase Attribution – match event details footer spacing/style */}
-              <div
-                className="pt-4 mt-4 border-t"
-                style={{ borderColor: 'var(--neutral-200)' }}
-              >
+              <div className="pt-4">
                 <JamBaseAttribution variant="footer" />
               </div>
             </div>

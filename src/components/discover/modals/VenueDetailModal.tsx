@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Star, MapPin, Building2, ChevronDown, Camera, Share2, ChevronLeft } from 'lucide-react';
+import { Star, Share2, ChevronLeft } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { VenueFollowButton } from '@/components/venues/VenueFollowButton';
 import { EventMap } from '@/components/EventMap';
 import ErrorBoundary from '@/components/ErrorBoundary';
-import { SwiftUIEventCard } from '@/components/events/SwiftUIEventCard';
+import { EventDateRow } from '@/components/events/EventDateRow';
 import type { ReviewWithEngagement } from '@/services/reviewService';
 import { JamBaseAttribution } from '@/components/attribution';
 import {
@@ -12,8 +12,6 @@ import {
   iosModalBackdrop,
   iosHeader,
   iosIconButton,
-  glassCard,
-  glassCardLight,
   textStyles,
   animations,
 } from '@/styles/glassmorphism';
@@ -368,23 +366,32 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
   const hasMoreUpcoming = upcomingEvents.length > upcomingShown;
   const hasMorePast = pastEvents.length > pastShown;
 
+  // Rows lead with the artist. Many rows only carry "Artist at Venue" in title.
+  const showArtist = (event: any): string => {
+    if (event.artist_name) return event.artist_name;
+    const t = String(event.title || '').trim();
+    const suffix = ` at ${event.venue_name || venueName}`;
+    return t.endsWith(suffix) ? t.slice(0, -suffix.length) : t;
+  };
+  // Tour or festival name when it adds something beyond "Artist at Venue".
+  const tourLine = (event: any): string | undefined => {
+    const t = String(event.title || '').trim();
+    const artist = showArtist(event);
+    if (!t || t === artist || t === `${artist} at ${event.venue_name || venueName}`) return undefined;
+    return t;
+  };
+
   const loadMoreButtonStyle = {
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    width: '100%',
-    padding: '14px 20px',
-    marginTop: 12,
+    gap: 6,
+    padding: '12px 0',
     fontSize: 15,
     fontWeight: 600,
-    borderRadius: 12,
-    border: '1.5px solid var(--brand-pink-500)',
-    background: 'rgba(255, 255, 255, 0.8)',
-    backdropFilter: 'blur(20px)',
+    border: 'none',
+    background: 'none',
     color: 'var(--brand-pink-500)',
     cursor: 'pointer',
-    transition: `all ${animations.standardDuration} ${animations.springTiming}`,
   };
 
   return (
@@ -541,82 +548,28 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
               <span className="sr-only">Loading venue information...</span>
           </div>
         ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-              {/* Hero Section - Venue Info */}
-              <div
-                style={{
-                  ...glassCard,
-                  padding: 20,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  textAlign: 'center',
-                  gap: 12,
-                }}
-              >
-                {/* Venue Icon */}
-                <div
-                  style={{
-                    width: 80,
-                    height: 80,
-                    borderRadius: 20,
-                    background: 'linear-gradient(135deg, var(--brand-pink-500) 0%, #8D1FF4 100%)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    marginBottom: 16,
-                    boxShadow: '0 8px 24px rgba(204, 36, 134, 0.3)',
-                  }}
-                >
-                  <Building2 size={36} color="#FFFDFA" />
-              </div>
-                
-                {/* Venue Name */}
-                <h2 style={{ ...textStyles.title1, color: 'var(--neutral-900)', marginBottom: 8 }}>
-                  {venueName}
-                </h2>
-                
-                {/* Location */}
-                {(venueCity || venueState) && (
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      marginBottom: 12,
-                    }}
-                  >
-                    <MapPin size={16} style={{ color: 'var(--neutral-600)' }} />
-                    <span style={{ ...textStyles.callout, color: 'var(--neutral-600)' }}>
-                      {[venueCity, venueState].filter(Boolean).join(', ')}
-                    </span>
-                  </div>
-                )}
-                
-                {/* Rating */}
-                {averageRating !== null && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Star
-                          key={i}
-                          size={18}
-                          fill={i < Math.floor(averageRating) ? 'var(--rating-star)' : 'none'}
-                          style={{
-                            color: i < Math.floor(averageRating) ? 'var(--rating-star)' : 'var(--neutral-300)',
-                          }}
-                        />
-                      ))}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
+              {/* Hero: name, place, one stats line */}
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12 }}>
+                <div>
+                  <h2 style={{ ...textStyles.title1, color: 'var(--neutral-900)', margin: 0, letterSpacing: '-0.01em' }}>
+                    {venueName}
+                  </h2>
+                  {(venueCity || venueState || averageRating !== null) && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 4, fontSize: 15, color: 'var(--neutral-600)', flexWrap: 'wrap' }}>
+                      {(venueCity || venueState) && <span>{[venueCity, venueState].filter(Boolean).join(', ')}</span>}
+                      {(venueCity || venueState) && averageRating !== null && <span aria-hidden>·</span>}
+                      {averageRating !== null && (
+                        <>
+                          <Star size={14} fill="var(--rating-star)" style={{ color: 'var(--rating-star)' }} aria-hidden />
+                          <span style={{ fontWeight: 600, color: 'var(--neutral-900)', fontVariantNumeric: 'tabular-nums' }}>{averageRating.toFixed(1)}</span>
+                          {totalReviews > 0 && <span>· {totalReviews} {totalReviews === 1 ? 'review' : 'reviews'}</span>}
+                        </>
+                      )}
                     </div>
-                    <span style={{ ...textStyles.callout, fontWeight: 600 }}>{averageRating.toFixed(1)}</span>
-                    {totalReviews > 0 && (
-                      <span style={{ ...textStyles.footnote }}>
-                        ({totalReviews} {totalReviews === 1 ? 'review' : 'reviews'})
-                      </span>
-                    )}
-                  </div>
-                )}
-                
+                  )}
+                </div>
+
                 {/* Follow Button */}
                   <VenueFollowButton
                     venueName={venueName}
@@ -630,11 +583,9 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
             {latitude && longitude && (
                 <div
                   style={{
-                    ...glassCardLight,
-                    padding: 0,
                     overflow: 'hidden',
                     height: 200,
-                    borderRadius: 16,
+                    borderRadius: 12,
                   }}
                 >
                 <ErrorBoundary fallback={<div style={{ height: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--neutral-500)' }}>Map unavailable</div>}>
@@ -661,8 +612,8 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
 
               {/* Reviews Section - Yelp/Google style (ABOVE events) */}
               <div>
-                <h3 style={{ ...textStyles.title2, color: 'var(--neutral-900)', marginBottom: 16 }}>
-                  Reviews {reviews.length > 0 && `(${reviews.length})`}
+                <h3 style={{ ...textStyles.title2, color: 'var(--neutral-900)', marginBottom: 8 }}>
+                  Reviews {reviews.length > 0 && <span style={{ fontWeight: 400, color: 'var(--neutral-400)' }}>{reviews.length}</span>}
                 </h3>
                 {reviews.length > 0 ? (
                   <>
@@ -676,9 +627,10 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
                             key={review.id}
                             onClick={() => setSelectedReviewId(review.id)}
                             style={{
-                              ...glassCardLight,
                               padding: 16,
                               borderRadius: 12,
+                              background: 'var(--neutral-0)',
+                              border: '1px solid var(--neutral-200)',
                               cursor: 'pointer',
                             }}
                           >
@@ -690,31 +642,19 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
                                   display: 'flex',
                                   alignItems: 'center',
                                   gap: 4,
-                                  background: 'var(--brand-pink-500)',
-                                  color: '#FFFDFA',
-                                  padding: '4px 8px',
-                                  borderRadius: 6,
-                                  fontSize: 14,
+                                  color: 'var(--neutral-900)',
+                                  fontSize: 15,
                                   fontWeight: 600,
+                                  fontVariantNumeric: 'tabular-nums',
                                 }}>
-                                  <Building2 size={14} />
+                                  <Star size={14} fill="var(--rating-star)" style={{ color: 'var(--rating-star)' }} />
                                   {(venueRating || review.rating)?.toFixed(1) || 'N/A'}
                                 </div>
                                 {/* Secondary: Location Rating */}
                                 {locationRating && (
-                                  <div style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: 4,
-                                    background: 'var(--neutral-100)',
-                                    color: 'var(--neutral-700)',
-                                    padding: '4px 8px',
-                                    borderRadius: 6,
-                                    fontSize: 12,
-                                  }}>
-                                    <MapPin size={12} />
-                                    Location: {locationRating.toFixed(1)}
-                                  </div>
+                                  <span style={{ fontSize: 13, color: 'var(--neutral-600)' }}>
+                                    Location {locationRating.toFixed(1)}
+                                  </span>
                                 )}
                               </div>
                               <span style={{ ...textStyles.caption, color: 'var(--neutral-500)' }}>
@@ -747,12 +687,10 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
                                 alignItems: 'center',
                                 gap: 8,
                                 marginTop: 12,
-                                padding: '8px 12px',
-                                background: 'rgba(255,255,255,0.8)',
-                                border: '1.5px solid var(--brand-pink-500)',
-                                borderRadius: 20,
+                                padding: 0,
+                                background: 'none',
+                                border: 'none',
                                 cursor: 'pointer',
-                                transition: 'all 0.2s ease',
                               }}
                             >
                               {/* Profile Pic */}
@@ -760,11 +698,11 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
                                 width: 24,
                                 height: 24,
                                 borderRadius: '50%',
-                                background: profile?.avatar_url ? `url(${profile.avatar_url}) center/cover` : 'var(--brand-pink-500)',
+                                background: profile?.avatar_url ? `url(${profile.avatar_url}) center/cover` : 'var(--neutral-200)',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                color: '#FFFDFA',
+                                color: 'var(--neutral-600)',
                                 fontSize: 11,
                                 fontWeight: 600,
                               }}>
@@ -772,7 +710,7 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
                               </div>
                               <span style={{
                                 fontSize: 14,
-                                color: 'var(--brand-pink-500)',
+                                color: 'var(--neutral-900)',
                                 fontWeight: 500,
                               }}>
                                 {profile?.name || 'User'}
@@ -787,40 +725,30 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
                         onClick={() => setReviewsShown(prev => prev + LOAD_MORE_COUNT)}
                         style={loadMoreButtonStyle}
                       >
-                        <ChevronDown size={18} />
-                        Load More ({reviews.length - reviewsShown} remaining)
+                        Show {Math.min(LOAD_MORE_COUNT, reviews.length - reviewsShown)} more reviews
                       </button>
                     )}
                   </>
                 ) : (
-                  <div
-                    style={{
-                      ...glassCardLight,
-                      padding: 24,
-                      textAlign: 'center',
-                    }}
-                  >
-                    <p style={{ ...textStyles.body, color: 'var(--neutral-600)' }}>
+                  <p style={{ ...textStyles.body, color: 'var(--neutral-600)' }}>
                       No reviews yet for {venueName}
                     </p>
-              </div>
                 )}
               </div>
 
               {/* Upcoming Events Section */}
               {upcomingEvents.length > 0 && (
                 <div>
-                  <h3 style={{ ...textStyles.title2, color: 'var(--neutral-900)', marginBottom: 16 }}>
-                    Upcoming Events ({upcomingEvents.length})
+                  <h3 style={{ ...textStyles.title2, color: 'var(--neutral-900)', marginBottom: 8 }}>
+                    Upcoming shows <span style={{ fontWeight: 400, color: 'var(--neutral-400)' }}>{upcomingEvents.length}</span>
                   </h3>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column' }}>
                     {upcomingEvents.slice(0, upcomingShown).map((event) => (
-                      <SwiftUIEventCard
+                      <EventDateRow
                         key={event.id}
-                        event={event}
-                        currentUserId={currentUserId}
-                        showActions={false}
-                        compact={true}
+                        eventDate={event.event_date}
+                        title={showArtist(event)}
+                        subtitle={tourLine(event)}
                         onClick={() => {
                           const eventId = event.id || event.event_id || event.jambase_event_id || '';
                           if (!eventId) return;
@@ -843,8 +771,7 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
                         cursor: loadingAllUpcoming ? 'wait' : 'pointer',
                       }}
                     >
-                      <ChevronDown size={18} />
-                      {loadingAllUpcoming ? 'Loading…' : 'Load all'}
+                      {loadingAllUpcoming ? 'Loading…' : 'Show all upcoming shows'}
                     </button>
                   )}
             </div>
@@ -853,17 +780,16 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
               {/* Past Events Section */}
               {pastEvents.length > 0 && (
               <div>
-                  <h3 style={{ ...textStyles.title2, color: 'var(--neutral-900)', marginBottom: 16 }}>
-                    Past Events ({pastEvents.length})
+                  <h3 style={{ ...textStyles.title2, color: 'var(--neutral-900)', marginBottom: 8 }}>
+                    Past shows <span style={{ fontWeight: 400, color: 'var(--neutral-400)' }}>{pastEvents.length}</span>
                   </h3>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column' }}>
                     {pastEvents.slice(0, pastShown).map((event) => (
-                      <SwiftUIEventCard
+                      <EventDateRow
                         key={event.id}
-                        event={event}
-                        currentUserId={currentUserId}
-                        showActions={false}
-                        compact={true}
+                        eventDate={event.event_date}
+                        title={showArtist(event)}
+                        subtitle={tourLine(event)}
                         onClick={() => {
                           const eventId = event.id || event.event_id || event.jambase_event_id || '';
                           if (!eventId) return;
@@ -881,8 +807,7 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
                       onClick={() => setPastShown(prev => prev + LOAD_MORE_COUNT)}
                       style={loadMoreButtonStyle}
                     >
-                      <ChevronDown size={18} />
-                      Load More ({pastEvents.length - pastShown} remaining)
+                      Show {Math.min(LOAD_MORE_COUNT, pastEvents.length - pastShown)} more past shows
                     </button>
                   )}
               </div>
@@ -890,25 +815,15 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
 
               {/* Empty State */}
               {events.length === 0 && (
-                <div
-                  style={{
-                    ...glassCardLight,
-                    padding: 40,
-                    textAlign: 'center',
-                  }}
-                >
-                  <Building2 size={48} style={{ color: 'var(--neutral-400)', marginBottom: 16 }} />
+                <div>
                   <p style={{ ...textStyles.body, color: 'var(--neutral-600)' }}>
-                    No events found for this venue
+                    No shows listed for this venue yet
                   </p>
                 </div>
               )}
 
               {/* JamBase Attribution – match event details footer spacing/style */}
-              <div
-                className="pt-4 mt-4 border-t"
-                style={{ borderColor: 'var(--neutral-200)' }}
-              >
+              <div className="pt-4">
                 <JamBaseAttribution variant="footer" />
               </div>
           </div>

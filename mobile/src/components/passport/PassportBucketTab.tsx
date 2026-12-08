@@ -128,7 +128,10 @@ export function PassportBucketTab({ userId, canEdit }: { userId: string; canEdit
             void (async () => {
                 setReordering(true);
                 try {
-                    await BucketListService.reorderBucketList(userId, reordered.map(i => i.id));
+                    if (!(await BucketListService.reorderBucketList(userId, reordered.map(i => i.id)))) {
+                        Alert.alert('Couldn’t save order', 'Please try again.');
+                        await load();
+                    }
                 } catch (e) {
                     console.error('Error reordering bucket list:', e);
                     await load();
@@ -237,28 +240,31 @@ export function PassportBucketTab({ userId, canEdit }: { userId: string; canEdit
             ) : (
                 items.map((item, index) => (
                     <View key={item.id} style={styles.itemRow}>
-                        {canEdit ? (
+                        {canEdit && items.length > 1 ? (
+                            // Only the moves that make sense: #1 can only go down, the last can only go up.
                             <View style={styles.rankArrows}>
-                                <Pressable
-                                    style={styles.rankArrowBtn}
-                                    disabled={index === 0 || reordering}
-                                    onPress={() => handleReorder(index, 'up')}
-                                    hitSlop={4}
-                                    accessibilityRole="button"
-                                    accessibilityLabel="Move up"
-                                >
-                                    <ChevronUp size={16} color={index === 0 ? SynthTokens.colors.neutral400 : SynthTokens.colors.neutral600} />
-                                </Pressable>
-                                <Pressable
-                                    style={styles.rankArrowBtn}
-                                    disabled={index === items.length - 1 || reordering}
-                                    onPress={() => handleReorder(index, 'down')}
-                                    hitSlop={4}
-                                    accessibilityRole="button"
-                                    accessibilityLabel="Move down"
-                                >
-                                    <ChevronDown size={16} color={index === items.length - 1 ? SynthTokens.colors.neutral400 : SynthTokens.colors.neutral600} />
-                                </Pressable>
+                                {index > 0 ? (
+                                    <Pressable
+                                        style={({ pressed }) => [styles.rankArrowBtn, pressed && styles.rankArrowBtnPressed]}
+                                        disabled={reordering}
+                                        onPress={() => handleReorder(index, 'up')}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`Move ${item.entity_name} up`}
+                                    >
+                                        <ChevronUp size={18} color={SynthTokens.colors.neutral600} />
+                                    </Pressable>
+                                ) : null}
+                                {index < items.length - 1 ? (
+                                    <Pressable
+                                        style={({ pressed }) => [styles.rankArrowBtn, pressed && styles.rankArrowBtnPressed]}
+                                        disabled={reordering}
+                                        onPress={() => handleReorder(index, 'down')}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`Move ${item.entity_name} down`}
+                                    >
+                                        <ChevronDown size={18} color={SynthTokens.colors.neutral600} />
+                                    </Pressable>
+                                ) : null}
                             </View>
                         ) : null}
                         <View style={styles.rankBadge}>
@@ -381,8 +387,17 @@ const styles = StyleSheet.create({
         marginBottom: 8,
     },
     itemMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-    rankArrows: { marginRight: 6 },
-    rankArrowBtn: { paddingVertical: 1, paddingHorizontal: 2 },
+    // Fixed 32-wide column so rows stay aligned; 6px gap keeps up and down from being mis-tapped.
+    rankArrows: { width: 32, marginRight: 8, gap: 6, justifyContent: 'center' },
+    rankArrowBtn: {
+        width: 32,
+        height: 28,
+        borderRadius: 8,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: SynthTokens.colors.neutral100,
+    },
+    rankArrowBtnPressed: { backgroundColor: SynthTokens.colors.neutral200 },
     rankBadge: {
         width: 22,
         height: 22,

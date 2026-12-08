@@ -5,6 +5,9 @@ import { WrappedVideo } from "./synth2/WrappedVideo";
 import wrappedData from "./synth2/data.json";
 import { LyingVideo } from "./synth3/LyingVideo";
 import lyingData from "./synth3/data.json";
+import { IntroVideo } from "./synth4/IntroVideo";
+import introHook from "./synth4/data_hook.json";
+import introStraight from "./synth4/data_straight.json";
 import { HelloWorld } from "./HelloWorld";
 import { Logo } from "./HelloWorld/Logo";
 import { Title } from "./HelloWorld/Title";
@@ -37,6 +40,24 @@ export const RemotionRoot: React.FC = () => {
         fps={30}
         width={1080}
         height={1920}
+      />
+      <Composition
+        id="IntroHook"
+        component={IntroVideo}
+        durationInFrames={Math.round(introHook.duration * 30)}
+        fps={30}
+        width={1080}
+        height={1920}
+        defaultProps={{ data: introHook }}
+      />
+      <Composition
+        id="IntroStraight"
+        component={IntroVideo}
+        durationInFrames={Math.round(introStraight.duration * 30)}
+        fps={30}
+        width={1080}
+        height={1920}
+        defaultProps={{ data: introStraight, title: "who i am & why i'm doing this" }}
       />
       <Folder name="Elements">
         <Composition
