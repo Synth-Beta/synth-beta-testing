@@ -22,7 +22,7 @@ import { supabase } from '../../src/integrations/supabase/client';
 import { OnboardingService } from '../../src/services/onboardingService';
 import { InviteService, normalizeInviteCode } from '../../src/services/inviteService';
 import { getCurrentLatLng, reverseGeocode } from '../../src/services/locationService';
-import { ACQUISITION_SOURCE_CANONICAL_ORDER, type AcquisitionSource, needsContactEmail, describeProfileSaveError, validateOnboardingProfile, normalizeBirthday, isPlaceholderName } from '@synth/shared';
+import { ACQUISITION_SOURCE_CANONICAL_ORDER, type AcquisitionSource, needsContactEmail, describeProfileSaveError, validateOnboardingProfile, normalizeBirthday, isPlaceholderName, isPlaceholderUsername } from '@synth/shared';
 import type { User } from '@supabase/supabase-js';
 import { ContactEmailContext } from '../_layout';
 import { startProfileSave } from '../../src/services/pendingProfileSave';
@@ -56,10 +56,6 @@ function sanitizeUsername(text: string): string {
 }
 
 /** Suggest a username from display name (first + last initial, then random digits if needed) */
-
-function isPlaceholderUsername(username: string | null | undefined): boolean {
-    return !username || /^user_[0-9a-f]{8}$/.test(username);
-}
 
 function suggestUsername(displayName: string): string {
     const base = displayName
@@ -186,7 +182,7 @@ export default function ProfileSetupScreen() {
             // The signup trigger seeds name/username when the row is created, so a
             // stored value is only worth showing if a human actually chose it.
             const storedName = isPlaceholderName(draft?.name, user.email) ? '' : (draft?.name ?? '');
-            const storedUsername = isPlaceholderUsername(draft?.username)
+            const storedUsername = isPlaceholderUsername(draft?.username, user.email)
                 ? ''
                 : (draft?.username ?? '');
 

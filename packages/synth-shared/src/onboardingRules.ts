@@ -85,3 +85,15 @@ export function isPlaceholderName(name: string | null | undefined, email?: strin
   const prefix = email?.split('@')[0]?.trim();
   return !!prefix && n.toLowerCase() === prefix.toLowerCase();
 }
+
+/**
+ * Usernames the signup trigger seeds that the person never chose: the 'user_<8 hex>'
+ * fallback, and the random Apple "Hide My Email" relay prefix (e.g. '44zjpry9tb').
+ * Onboarding treats these as empty so it suggests one from the person's name instead.
+ */
+export function isPlaceholderUsername(username: string | null | undefined, email?: string | null): boolean {
+  const u = username?.trim().toLowerCase() ?? '';
+  if (!u || /^user_[0-9a-f]{8}$/.test(u)) return true;
+  const [local, domain] = (email ?? '').trim().toLowerCase().split('@');
+  return domain === 'privaterelay.appleid.com' && u === local;
+}

@@ -3,7 +3,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateOnboardingProfile, normalizeBirthday, isPlaceholderName } from './onboardingRules.ts';
+import { validateOnboardingProfile, normalizeBirthday, isPlaceholderName, isPlaceholderUsername } from './onboardingRules.ts';
 
 const now = new Date('2026-10-24T12:00:00Z');
 const valid = { name: 'Tej', username: 'tej_p', birthday: '1995-05-01', acquisitionSource: 'Instagram' };
@@ -59,4 +59,12 @@ test('isPlaceholderName treats signup-trigger seeds as blank', () => {
   assert.equal(isPlaceholderName('tejpatel1510', 'tejpatel1510@gmail.com'), true);
   assert.equal(isPlaceholderName('Tej Patel', 'tejpatel1510@gmail.com'), false);
   assert.equal(isPlaceholderName('Tej'), false);
+});
+
+test('isPlaceholderUsername treats signup-trigger usernames as blank', () => {
+  assert.equal(isPlaceholderUsername(null), true);
+  assert.equal(isPlaceholderUsername('user_1a2b3c4d'), true);
+  assert.equal(isPlaceholderUsername('44zjpry9tb', '44zjpry9tb@privaterelay.appleid.com'), true);
+  assert.equal(isPlaceholderUsername('samaracastro', '44zjpry9tb@privaterelay.appleid.com'), false);
+  assert.equal(isPlaceholderUsername('tejpatel1510', 'tejpatel1510@gmail.com'), false);
 });

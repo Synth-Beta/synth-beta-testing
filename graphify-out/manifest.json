@@ -318,9 +318,9 @@
     "semantic_hash": ""
   },
   "mobile/app/chat/[id].tsx": {
-    "mtime": 1795894672.56251,
-    "seen": 1795908947.2828486,
-    "ast_hash": "d0b74de9219771ea1a28012691bd23bc",
+    "mtime": 1796772436.204409,
+    "seen": 1796782663.4699688,
+    "ast_hash": "db15395f0f0c576f7c8c1acede798166",
     "semantic_hash": ""
   },
   "mobile/app/event/[id].tsx": {
@@ -1134,9 +1134,9 @@
     "semantic_hash": "becc08f25a30a71273ed9d8ad90197d1"
   },
   "mobile/src/tokens/SynthTokens.ts": {
-    "mtime": 1795894302.7001257,
-    "seen": 1795908947.284074,
-    "ast_hash": "d6f740260b238e280d4a3073b7b5cccf",
+    "mtime": 1796772419.57618,
+    "seen": 1796782663.5108078,
+    "ast_hash": "c039585e1195fc582227154290decc41",
     "semantic_hash": ""
   },
   "mobile/src/utils/chatImageStorage.ts": {
@@ -1632,9 +1632,9 @@
     "semantic_hash": "34144fda69b2a22b48c420ab3753a06d"
   },
   "src/components/UnifiedChatView.tsx": {
-    "mtime": 1795895846.708354,
-    "seen": 1795908947.284074,
-    "ast_hash": "55c1d520ee1e6967be4449d61795bf90",
+    "mtime": 1796772484.6210551,
+    "seen": 1796782663.5506403,
+    "ast_hash": "b5e7bce97f5cd588e003408c77936507",
     "semantic_hash": ""
   },
   "src/components/UnifiedFeed.tsx": {
@@ -15288,9 +15288,9 @@
     "semantic_hash": ""
   },
   "marketing/video-studio/src/Root.tsx": {
-    "mtime": 1796747111.0264187,
-    "seen": 1796747459.1696637,
-    "ast_hash": "5e15874d6b94c7ec1c84598ebce75367",
+    "mtime": 1796762629.5555494,
+    "seen": 1796782663.4616215,
+    "ast_hash": "7e6c2766cf8bddf4567a77c0339f93f3",
     "semantic_hash": ""
   },
   "marketing/video-studio/src/index.ts": {
@@ -17721,6 +17721,30 @@
     "mtime": 1796748816.3969533,
     "seen": 1796761403.364802,
     "ast_hash": "07317d0752fa4c94f7c286a20d09a2a3",
+    "semantic_hash": ""
+  },
+  "marketing/video-studio/src/synth5/TicketsVideo.tsx": {
+    "mtime": 1796763494.8262684,
+    "seen": 1796782663.4616215,
+    "ast_hash": "8a0f216787dd1fbc483ff2322adfa172",
+    "semantic_hash": ""
+  },
+  "marketing/video-studio/src/synth5/data.json": {
+    "mtime": 1796763494.8262684,
+    "seen": 1796782663.4616215,
+    "ast_hash": "877767320f0e8f78428bbb454aa15887",
+    "semantic_hash": ""
+  },
+  "marketing/video-studio/synth5_build.py": {
+    "mtime": 1796763494.9008286,
+    "seen": 1796782663.4616215,
+    "ast_hash": "2ac983e8df089205a00adcc26373fcca",
+    "semantic_hash": ""
+  },
+  "marketing/video-studio/synth5_final.py": {
+    "mtime": 1796762629.5921156,
+    "seen": 1796782663.4616215,
+    "ast_hash": "f7925fe8b1726fd3dfb7341d81ae7745",
     "semantic_hash": ""
   }
 }

@@ -35,6 +35,7 @@ import {
   needsContactEmail,
   describeProfileSaveError,
   isPlaceholderName,
+  isPlaceholderUsername,
 } from '@synth/shared';
 
 interface OnboardingFlowProps {
@@ -369,7 +370,8 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
               session.user.user_metadata?.name as string | undefined,
               session.user.user_metadata?.full_name as string | undefined,
             ].find((n) => !isPlaceholderName(n, session.user.email)),
-            username: data.username ?? undefined,
+            // Blank, not the seeded user_xxxx or Apple relay prefix, so a name-based suggestion fills it.
+            username: isPlaceholderUsername(data.username, session.user.email) ? undefined : data.username ?? undefined,
             location_city: (data as any).location_city ?? undefined,
             birthday: (data as any).birthday ?? undefined,
             gender: (data as any).gender ?? undefined,

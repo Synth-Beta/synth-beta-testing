@@ -1,45 +1,45 @@
 # Graph Report - synth-beta-testing  (2026-12-08)
 
 ## Corpus Check
-- 2490 files · ~4,357,371 words
+- 2495 files · ~4,360,990 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 125 file(s) not represented in the graph (top: .css 35, .woff2 32, (none) 28)
 
 ## Summary
-- 18501 nodes · 45451 edges · 792 communities (593 shown, 199 thin omitted)
+- 18533 nodes · 45496 edges · 803 communities (602 shown, 201 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 1007 edges (avg confidence: 0.91)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0bc7ceb5`
+- Built from commit: `9acd1030`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- src/components/MainApp.tsx
-- EventReviewFlow.tsx
+- cn
+- lucide-react-native
 - cn
 - cmd_measure
-- verificationUtils.ts
+- (tabs)/index.tsx
 - numpy
-- StreamingStatsPage.tsx
+- src/components/reviews/SetlistModal.tsx
 - ArtistProfileService
-- (tabs)/profile.tsx
+- ProfileMyEventsPanel.tsx
 - hybridSearchService
-- ref_react_router_dom
+- admin/src/hooks/use-toast.ts
 - test-newsletter-delivery.ts
-- src/services/reviewService.ts
+- FollowArtistsModal.tsx
 - admin/src/integrations/supabase/client.ts
 - chatCrypto.ts
 - scripts/build.mjs
 - package.json
 - ai-scene-guides/src/index.ts
 - UnifiedFeedService
-- supabase
+- stats.tsx
 - settle
 - chat/[id].tsx
-- newsletterRenderer.ts
-- subprocess
+- test-newsletter-dark-mode.ts
+- generate-feature-commits-pdf.py
 - AdminAnalyticsDashboard.tsx
 - Card
 - dependencies
@@ -47,17 +47,17 @@
 - ref_node_fs
 - editorial-writing/index.ts
 - storageService
-- mobile/src/integrations/supabase/client.ts
+- mobile/package.json
 - appleMusicService
 - synth-shared/src/index.ts
 - appleMusicService
 - GroundedFact
 - dependencies
-- ref_react
+- Button
 - share.ts
 - admin/package.json
 - Key Sections
-- app/_layout.tsx
+- mobile/src/integrations/supabase/client.ts
 - editorial-research/index.ts
 - slack-pm/commands.ts
 - newsletterStore.ts
@@ -86,13 +86,13 @@
 - scripts/transcribe.py
 - sendEmailHook.ts
 - slack/commands.ts
-- event/[id].tsx
-- admin/src/components/EventCard.tsx
+- ConnectView.tsx
+- Event
 - remotion-markup/SKILL.md
 - src/types.ts
 - src/types/database.ts
 - ref_crypto
-- compose.ts
+- newsletterEdition/render.ts
 - Deployment Guide
 - style-guide/bundleFiles.ts
 - test-newsletter-quality.ts
@@ -109,21 +109,21 @@
 - pipeline.ts
 - editorial-sources/adapters/index.ts
 - devDependencies
-- SynthText.tsx
+- artists.tsx
 - functions
 - push-notification-webhook.ts
 - slackSignup.ts
 - Tween
 - rateLimiter.js
 - sync-profile.ts
-- seoAdmin.ts
+- Admin.tsx
 - settings
 - test-newsletter-edition.ts
 - lib/newsletterPersonalization.ts
 - handler.ts
 - newsletter-send/index.ts
-- PassportService
-- broll_qa.py
+- PassportModal.tsx
+- shutil
 - remotion-markup/REFERENCE.md
 - backend/package.json
 - src/App.tsx
@@ -158,10 +158,10 @@
 - compilerOptions
 - fix-tribute-genres.mjs
 - location-search-routes.js
-- chatPresence.ts
+- BusinessAnalyticsDashboard
 - push-notification-service.js
 - digest.ts
-- shutil
+- newspackage.py
 - aiSceneGuidesQa.ts
 - VenueService
 - ci_pre_xcodebuild.sh
@@ -182,7 +182,7 @@
 - Supabase
 - UserAnalyticsService
 - admin/components.json
-- entity-followers.tsx
+- BuildError
 - components.json
 - Share previews + taller share sheet — design
 - seoul-list/build.mjs
@@ -193,12 +193,12 @@
 - dependencies
 - synth-rewind/rewindData.ts
 - Writing Guidelines for Postgres References
-- admin/src/services/reviewService.ts
+- ref_react
 - compilerOptions
 - notesIntake.ts
 - JamBaseLocationService
 - film_look.py
-- remotion-captions/REFERENCE.md
+- remotion-best-practices/remotion-markup/compositions.md
 - Global Constraints
 - src/components/chat/AiSceneGuideUi.tsx
 - cmd_recolor
@@ -210,7 +210,7 @@
 - Synth Product & Company Context
 - synth-rewind/RewindStory.tsx
 - SpotifyTimeRange
-- partnerLink.ts
+- compose.ts
 - transitions.py
 - Synth Product & Company Context
 - compilerOptions
@@ -218,7 +218,7 @@
 - Local Development Setup
 - spotifyService
 - setlist-routes.js
-- cn
+- VibeSelectorModal.tsx
 - ticketmasterTransform.js
 - sceneRooms.ts
 - Changelog
@@ -229,7 +229,7 @@
 - @playwright/test
 - src/integrations/supabase/client.ts
 - telestrator.py
-- src/services/chatService.ts
+- chatPresence.ts
 - remotion-best-practices/remotion-markup/transitions.md
 - scripts
 - concertApiService
@@ -251,17 +251,17 @@
 - Synth mobile app (Expo / React Native)
 - time.ts
 - Synth PM (Slack)
-- EventDetailsModal
+- src/components/search/EventFilters.tsx
 - compilerOptions
 - src/components/UnifiedChatView.tsx
 - newsletter-unsubscribe/index.ts
 - 2. Review System
 - 📁 Directory Structure
 - Dossier
-- .behind
+- Kinetic type: `textfx` beats (scripts/lib/kinetic.mjs)
 - hyperframes.json
 - seoContent.ts
-- main
+- argparse
 - compilerOptions
 - synth-rewind/rewind.ts
 - Reel
@@ -291,11 +291,11 @@
 - storageService
 - artistAffinity.ts
 - InvitePage.tsx
-- BuildError
+- r3
 - VERIFICATION ANNEX (added 2026-08-31, checked against the repo)
 - board.py
 - check-newsletter-personalization.ts
-- src/services/streamingSyncActions.ts
+- StreamingStatsPage.tsx
 - sanitizeLogValue
 - tactile.js
 - Synth Editorial Content Training Guide
@@ -307,43 +307,43 @@
 - HyperFrames Composition Project
 - Common Issues
 - For Developers
-- rellipse
+- SearchContents.tsx
 - userStatsService
 - admin/vercel.json
-- newsletterEdition/render.ts
+- newsletters.ts
 - Deployment Guide — Synth
 - SimpleArtistVenueService
 - newsletter-send/news.ts
 - de
-- src/components/search/RedesignedSearchPage.tsx
+- UnifiedArtistSearchService
 - board_measure
 - npx
 - News
 - UnifiedVenueSearchService
 - Layer
-- review/[id].tsx
+- SynthTabBar.tsx
 - Event de-duplication — 2026-07-17
 - Implementation report — AI Scene Guides
 - NotificationsFeed
 - 4. The Synth editorial voice
-- remotion-best-practices/remotion-maps/techniques/mapbox/TECHNIQUE.md
+- remotion-best-practices/remotion-maps/techniques/maplibre/TECHNIQUE.md
 - 4. Music Integration
 - 1. Supabase Integration
 - la
-- preview-fallback-editions.ts
+- preview-sam-quality.ts
 - synth-rewind-kit/rewindData.ts
 - nearby.ts
-- remotion-best-practices/remotion-markup/remotion-maps/techniques/maplibre/TECHNIQUE.md
+- remotion-best-practices/remotion-markup/remotion-maps/techniques/mapbox/TECHNIQUE.md
 - rewindCommunity.ts
 - PushNotificationService
 - ci_post_clone.sh
-- zb
+- x
 - Synth AI Shadow Slack app
 - newsletter-send/brevoNewsletter.ts
 - synth-rewind/engine/rewind.ts
 - auth-send-email/index.ts
 - PassportAchievementService
-- settings.tsx
+- shader-layer.mjs
 - deploy_production_ready.sh
 - 11. Model generation contract
 - 12. Training examples: bad to good
@@ -375,7 +375,7 @@
 - data-pagination.md
 - Quick Start
 - src/components/share/ShareWithFriendsBanner.tsx
-- skills/remotion-markup/remotion-maps/techniques/maplibre/TECHNIQUE.md
+- skills/remotion-markup/remotion-maps/techniques/mapbox/TECHNIQUE.md
 - data-upsert.md
 - lock-advisory.md
 - lock-deadlock-prevention.md
@@ -386,9 +386,9 @@
 - monitor-vacuum-analyze.md
 - researchBrief.ts
 - synthVoice.ts
-- EventLikesService
+- newsletterRenderer.ts
 - smoke.sh
-- _lib/brevoNewsletter.ts
+- apply-seo-target-seed.ts
 - API Keys & Services
 - Development
 - Support
@@ -410,7 +410,7 @@
 - post-merge.sh
 - bundle/synth-product/reference/sources.md
 - android/README.md — legacy Capacitor Android shell docs
-- Moving Map Render Stability
+- preview-active-editions.ts
 - web-frames.mjs
 - BRAND_GUIDE.md — design system and brand guidelines
 - Apple Music API (music streaming integration)
@@ -478,7 +478,7 @@
 - security-rls-basics.md
 - security-rls-performance.md
 - _template.md
-- ContentModerationService
+- Board
 - contentFilter.ts
 - Verify
 - PHASE 4 — Learned retrieval (Months 5–8)
@@ -490,15 +490,15 @@
 - userStatsService
 - holohud.js
 - fr
-- useToast
+- admin/src/components/profile/ProfileView.tsx
 - Steps
 - Product and integration contract
 - Design tips
 - platformResultHasData
 - seoul.py
 - rewindSession.ts
-- Kinetic doc as a system
-- (tabs)/index.tsx
+- TicketsVideo.tsx
+- event/[id].tsx
 - os
 - Docs
 - vendor/hf-paper.js
@@ -516,21 +516,21 @@
 - Scene
 - ML_ROADMAP.md
 - Using audio in Remotion
-- calendarDayRank.ts
-- inAppBrowserEscape.ts
-- Recipes
-- Button
+- MatchingService
+- shots.py
+- translate
+- src/components/UnifiedFeed.tsx
 - admin/src/types/spotify.ts
 - Synth ↔ Pick Five account linking
-- Styles
-- DCEventSeeder
+- Beats
+- src/components/ArtistCard.tsx
 - example/reel.py
 - broll_vision.py
 - Motion
 - expo-crypto
 - Tokens
 - FaceResult
-- 3. How should it move?
+- Techniques
 - CURSOR.md
 - engine/README.md
 - main
@@ -543,7 +543,7 @@
 - charles-unreasonable-craft/scripts/package.json
 - video-studio/package.json
 - Steps
-- .tset
+- .threshold
 - THIRD_PARTY/README.md
 - Root.tsx
 - cutout_fx.py
@@ -554,7 +554,7 @@
 - The passes
 - fx_clones
 - skills/remotion-markup/transitions.md
-- admin/src/types/database.ts
+- DataStory
 - allframes_qa.py
 - matte.py
 - streamingLinkStatus.ts
@@ -565,9 +565,9 @@
 - remotion-multimedia/SKILL.md
 - LyingVideo.tsx
 - NotificationItem.tsx
-- How ghost-editor works
+- skills/remotion-markup/remotion-maps/techniques/maplibre/TECHNIQUE.md
 - genreEvents.ts
-- UnifiedVenueSearchService
+- NewFriendCelebrationModal.tsx
 - venv.sh
 - remotion-render/REFERENCE.md
 - Export to OpenTimelineIO
@@ -588,8 +588,8 @@
 - skills/remotion-maps/techniques/cesium/scripts/prep-cesium-path.mjs
 - skills/remotion-markup/remotion-maps/techniques/cesium/scripts/prep-cesium-path.mjs
 - skills/remotion-saas/rendering.md
-- Moving Map Render Stability
-- skills/remotion-markup/remotion-maps/techniques/mapbox/TECHNIQUE.md
+- seoSearchData.ts
+- newsletter.ts
 - taste.mjs
 - charles-eli14
 - remotion-best-practices/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx
@@ -603,15 +603,15 @@
 - skills/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx
 - skills/remotion-markup/remotion-maps/techniques/cesium/assets/CesiumFlythrough.tsx
 - Unslop
-- Moving Map Render Stability
+- 3. How should it move?
 - Bulletin
-- PHASE 5 — Social graph exploitation (Months 6–9, overlaps Phase 4)
+- trackingHelpers.ts
 - 3. Slots (content: what the script needs; the components are new every reel) and their generators
 - json
 - src/components/events/EventDetailsModal.tsx
 - compilerOptions
-- rline
-- loadRewindInput.ts
+- audit-newsletter-real-users.ts
+- blur_fusion_fields
 - Design
 - sim.sh
 - revenueEstimationService.ts
@@ -622,7 +622,7 @@
 - Data Story as a system
 - Halftone Dossier as a system
 - Hologram HUD as a system
-- txt
+- .tset
 - News Package as a system
 - Product page as a system
 - Swiss Grid as a system
@@ -630,7 +630,7 @@
 - dependencies
 - sfx/manifest.json
 - Style libraries for the "@loompixual RESULT" podcast-edit look
-- Step Deck as a system
+- commentThreads.test.ts
 - artistEventsNearby.ts
 - .lut
 - UserStreamingStatsService
@@ -683,7 +683,7 @@
 - wood-hit
 - wood-sanding
 - wood-saw
-- streamingSyncService.ts
+- Button/SynthButton.tsx
 - Pen
 - Add an Element
 - WrappedVideo.tsx
@@ -700,22 +700,27 @@
 - silent-descent
 - vastness
 - vocal-percussions
+- regenerate-newsletter-utf8-demos.ts
 - Whiteboard: a marker board draws each thought over the speaker's talking head
 - posterJpeg.ts
 - Audio Visualization in Remotion
 - Using Animated images in Remotion
+- import-brevo-logs-csv.mjs
 - send-engagement-notifications.mjs
 - Playbook: every style, every building block, everything we learned
 - Whiteboard as a system
+- Using Animated images in Remotion
 - 7. Instagram Platform API (Edge Function)
 - music/manifest.json
 - "Two directions" — explainer reel plan (9:16, ~60 s)
 - adv
 - ai-tag.mjs
 - describe
-- devDependencies
+- admin/src/services/simpleEventRecommendationService.ts
+- PassportIdentityService
 - Net
 - 5. Cities API Integration
+- Using Three.js and React Three Fiber in Remotion
 - a-baby-story
 - chillax
 - classical-7
@@ -725,6 +730,8 @@
 - sleepy-cat
 - staring-at-the-night-sky
 - the-long-road
+- Using Three.js and React Three Fiber in Remotion
+- reviewEventMatch
 - News Package
 - Swiss Grid
 - Sound and memes
@@ -768,15 +775,19 @@
 - remotion-license/SKILL.md
 - remotion-studio/SKILL.md
 - remotion-upgrade/SKILL.md
+- scripts
+- shareSummaryCard.ts
 - extractNotes.ts
+- darkMode.ts
 - HyperFrames Composition Project
+- Caption News
 - IntroVideo.tsx
+- sharePersonalityCard.ts
+- Kinetic doc
+- EmailService
 - .a
-- EchostageVideo.tsx
-- Using `<HtmlInCanvas>` in Remotion
 - Using calculateMetadata
-- Using `<HtmlInCanvas>` in Remotion
-- Build
+- Clean OS: talking head edited like an Apple ad that lives inside your phone
 - phone_art
 - Product page
 
@@ -793,16 +804,16 @@
 10. `CardHeader` - 148 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `5.4 Community detection (SimClusters analogue)` --references--> `SceneService`  [INFERRED]
-  docs/feed/ML_ROADMAP.md → mobile/src/services/sceneService.ts
+- `Task 4: Mobile new-signup field` --references--> `needsContactEmail()`  [INFERRED]
+  docs/superpowers/plans/2026-08-07-mandatory-email-collection.md → packages/synth-shared/src/contactEmailGate.ts
+- `Task 7: End-to-end verification after the migration is applied` --references--> `EmailRequiredModal()`  [INFERRED]
+  docs/superpowers/plans/2026-08-07-mandatory-email-collection.md → src/components/onboarding/EmailRequiredModal.tsx
 - `1. Shared rules (`packages/synth-shared/src/onboardingRules.ts`)` --references--> `OnboardingFlow()`  [INFERRED]
   docs/superpowers/specs/2026-10-24-onboarding-solid-design.md → src/components/onboarding/OnboardingFlow.tsx
 - `Data layer` --references--> `updateUsername()`  [INFERRED]
   docs/superpowers/specs/2026-08-07-mandatory-email-collection-design.md → src/services/usernameService.ts
 - `0.2 Impression log schema` --references--> `fetchFeedForLocations()`  [INFERRED]
   docs/feed/ML_ROADMAP.md → src/components/home/UnifiedEventsFeed.tsx
-- `One component per captioned source` --references--> `from()`  [INFERRED]
-  .claude/skills/remotion-best-practices/remotion-captions/display-captions.md → apps/admin/scripts/test-newsletter-edition.ts
 
 ## Import Cycles
 - None detected.
@@ -813,67 +824,67 @@
 - **Mobile CI/CD build & release pipeline (GitHub Actions → EAS → app stores)** — deployment_doc, mobile_readme_doc, mobile_readme_eas_profiles [INFERRED 0.85]
 - **Cross-platform share/deep-link handling flow (web bootstrap script, web hook, Expo hook, shared URL contract)** — src_hooks_usesharedeeplink_usesharedeeplink, mobile_lib_usesharedeeplink_usesharedeeplink, packages_synth_shared_parseshareurl [INFERRED 0.85]
 
-## Communities (792 total, 199 thin omitted)
+## Communities (803 total, 201 thin omitted)
 
-### Community 0 - "src/components/MainApp.tsx"
-Cohesion: 0.02
-Nodes (101): Global Constraints, Mandatory Email Collection Implementation Plan, Task 1: Migration — `contact_email` column + `public.users.email` sync fix, Task 2: Shared predicate module, Task 3: Web new-signup field, Task 4: Mobile new-signup field, Task 5: Web existing-user retrofit gate, Task 6: Mobile existing-user retrofit gate (+93 more)
+### Community 0 - "cn"
+Cohesion: 0.03
+Nodes (182): postMusicImport(), SPOTIFY_EXPORT_STEPS, ConcertEvent, ConcertEvents(), ConcertEventsProps, InAppBrowserFallbackModalProps, FlagContentModal(), FlagContentModalProps (+174 more)
 
-### Community 1 - "EventReviewFlow.tsx"
+### Community 1 - "lucide-react-native"
 Cohesion: 0.04
-Nodes (73): ReviewComposeScreen(), PostScreen(), reportTourAction(), ARTIST_SUGGESTIONS, CategoryConfig, EventReviewFlow(), EventReviewFlowProps, Flow (+65 more)
+Nodes (81): ReviewComposeScreen(), ConnectedAppsScreen(), styles, calcAge(), Controls, ParentalControlsScreen(), styles, PickFiveScreen() (+73 more)
 
 ### Community 2 - "cn"
 Cohesion: 0.02
-Nodes (198): ADMIN_NAV, AdminNavItem, AdminSidebar(), AdminSidebarProps, Breadcrumb, BreadcrumbEllipsis(), BreadcrumbItem, BreadcrumbLink (+190 more)
+Nodes (152): ADMIN_NAV, AdminNavItem, AdminSidebar(), AdminSidebarProps, Breadcrumb, BreadcrumbEllipsis(), BreadcrumbItem, BreadcrumbLink (+144 more)
 
 ### Community 3 - "cmd_measure"
-Cohesion: 0.14
-Nodes (19): accent_band(), area_split(), cmd_measure(), de(), flags_for(), hue_families(), in_accent(), measure_dom() (+11 more)
+Cohesion: 0.15
+Nodes (16): accent_band(), area_split(), cmd_measure(), de(), flags_for(), hue_families(), in_accent(), measure_dom() (+8 more)
 
-### Community 4 - "verificationUtils.ts"
-Cohesion: 0.17
-Nodes (9): VerificationStatus, VerificationService, calculateProfileCompletionPercentage(), calculateUserTrustScore(), getCriterionDescription(), Profile, TrustScoreBreakdown, TrustScoreCriteria (+1 more)
+### Community 4 - "(tabs)/index.tsx"
+Cohesion: 0.04
+Nodes (62): CalendarScreen(), Scope, styles, CommunityScreen(), loadCommunityReviews(), PICK5_LOGO, styles, FeedScreen() (+54 more)
 
 ### Community 5 - "numpy"
-Cohesion: 0.02
-Nodes (86): Third-party code and weights: audio QA, windows(), main(), badframes(), main(), matrix(), pts_times(), runs() (+78 more)
+Cohesion: 0.03
+Nodes (77): Third-party code and weights: audio QA, chart(), frame_rgb(), main(), psnr(), scan(), snapshot(), apply_lab() (+69 more)
 
-### Community 6 - "StreamingStatsPage.tsx"
-Cohesion: 0.04
-Nodes (54): SPOTIFY_EXPORT_STEPS, PageShell(), PageShellProps, SetlistModalProps, NavRow(), NavRowProps, RowDivider(), SettingsModal() (+46 more)
+### Community 6 - "src/components/reviews/SetlistModal.tsx"
+Cohesion: 0.18
+Nodes (6): SetlistErrorType, SetlistModalProps, getBackendUrl(), SetlistData, SetlistSearchParams, SetlistService
 
 ### Community 7 - "ArtistProfileService"
 Cohesion: 0.12
 Nodes (11): ArtistProfileService, JamBaseArtistSearchResult, JamBaseArtistSearchService, ArtistMember, ArtistProfile, ArtistProfileSummary, ExternalIdentifier, FoundingLocation (+3 more)
 
-### Community 8 - "(tabs)/profile.tsx"
-Cohesion: 0.10
-Nodes (26): MyEventsScreen(), ProfileTab, styles, FriendStatus, styles, formatCompactReviewDate(), HalfStarDisplay(), PLACEHOLDER (+18 more)
+### Community 8 - "ProfileMyEventsPanel.tsx"
+Cohesion: 0.08
+Nodes (31): MyEventsScreen(), styles, ContactList(), InviteFriendsButton(), PhoneContact, shortDate(), showLabel(), styles (+23 more)
 
-### Community 10 - "ref_react_router_dom"
-Cohesion: 0.09
-Nodes (24): App(), queryClient, RouteDebugger(), EmailGate(), InAppBrowserFallbackModal(), InAppBrowserFallbackModalProps, JuicerEmbed(), JuicerEmbedProps (+16 more)
+### Community 10 - "admin/src/hooks/use-toast.ts"
+Cohesion: 0.05
+Nodes (48): App(), queryClient, RouteDebugger(), InAppBrowserFallbackModal(), InAppBrowserFallbackModalProps, JuicerEmbed(), JuicerEmbedProps, MarketingFooter() (+40 more)
 
 ### Community 11 - "test-newsletter-delivery.ts"
 Cohesion: 0.10
 Nodes (31): handler(), injectUnsubscribeLink(), readAll(), secureEquals(), canSendDraft(), contentHash(), deliverApprovedDrafts(), deliveryKey() (+23 more)
 
-### Community 12 - "src/services/reviewService.ts"
-Cohesion: 0.08
-Nodes (24): SetlistDisplayProps, ARTIST_TAGS, ArtistTag, CommentWithUser, CustomSetlistSong, isValidUuid(), ReviewComment, ReviewCommentInsert (+16 more)
+### Community 12 - "FollowArtistsModal.tsx"
+Cohesion: 0.04
+Nodes (39): Global Constraints, Mandatory Email Collection Implementation Plan, Task 1: Migration — `contact_email` column + `public.users.email` sync fix, Task 2: Shared predicate module, Task 3: Web new-signup field, Task 4: Mobile new-signup field, Task 5: Web existing-user retrofit gate, Task 6: Mobile existing-user retrofit gate (+31 more)
 
 ### Community 13 - "admin/src/integrations/supabase/client.ts"
 Cohesion: 0.02
-Nodes (69): Props, State, CompactSearchBar(), CompactSearchBarProps, SearchResult, ContentGroup(), ContentGroupProps, ContentTypeSearchResults() (+61 more)
+Nodes (116): ArtistCardProps, Props, State, EventReviewModalProps, EventReviewsSectionProps, EventDetailsModalProps, JamBaseEventCardProps, JamBaseEventCardProps (+108 more)
 
 ### Community 14 - "chatCrypto.ts"
-Cohesion: 0.09
-Nodes (25): ChatCryptoDeps, ChatKeyStorage, createChatCrypto(), decryptChatMessage(), decryptMessage(), deleteChatKey(), deriveKeyBytes(), encryptMessage() (+17 more)
+Cohesion: 0.10
+Nodes (24): ChatCryptoDeps, ChatKeyStorage, createChatCrypto(), decryptChatMessage(), decryptMessage(), deleteChatKey(), deriveKeyBytes(), encryptMessage() (+16 more)
 
 ### Community 15 - "scripts/build.mjs"
-Cohesion: 0.02
-Nodes (116): A, accent, addSfx(), allWords, BANNED_SFX, beatSfx(), behindHtml, brand (+108 more)
+Cohesion: 0.03
+Nodes (96): A, accent, addSfx(), allWords, BANNED_SFX, beatSfx(), behindHtml, brand (+88 more)
 
 ### Community 16 - "package.json"
 Cohesion: 0.02
@@ -883,9 +894,9 @@ Nodes (99): description, apn, autoprefixer, class-variance-authority, clsx, cmdk
 Cohesion: 0.05
 Nodes (95): count, out, result, seed, ANCHOR, eventFact(), iso(), PILOT_EVENTS (+87 more)
 
-### Community 19 - "supabase"
+### Community 19 - "stats.tsx"
 Cohesion: 0.04
-Nodes (96): ConnectScreen(), ServiceCard(), styles, DeleteAccountScreen(), styles, SettingsSecurityScreen(), styles, providerLabel() (+88 more)
+Nodes (95): ConnectScreen(), ServiceCard(), styles, RewindScreen(), styles, DeleteAccountScreen(), styles, providerLabel() (+87 more)
 
 ### Community 20 - "settle"
 Cohesion: 0.06
@@ -893,23 +904,23 @@ Nodes (37): settle(), 1. Provider initialization, 2. The camera path — structu
 
 ### Community 21 - "chat/[id].tsx"
 Cohesion: 0.04
-Nodes (68): ChatImageBubble(), ChatParticipant, ChatThreadScreen(), formatEventWhen(), getHeartUserIds(), HeaderMenuAction, isPlaceholderContent(), MessageAction (+60 more)
+Nodes (77): ChatImageBubble(), ChatParticipant, ChatThreadScreen(), formatEventWhen(), getHeartUserIds(), HeaderMenuAction, isPlaceholderContent(), MessageAction (+69 more)
 
-### Community 22 - "newsletterRenderer.ts"
-Cohesion: 0.05
-Nodes (60): builderHtml, darkPreview, emptyQuality, gmailSim, lightPreview, longEdition, longHtml, outlookSim (+52 more)
+### Community 22 - "test-newsletter-dark-mode.ts"
+Cohesion: 0.09
+Nodes (24): builderHtml, darkPreview, emptyQuality, gmailSim, lightPreview, longEdition, longHtml, outlookSim (+16 more)
 
-### Community 23 - "subprocess"
-Cohesion: 0.04
-Nodes (42): ensure_fonts(), ensure_ttf(), norm(), probe_dur(), probe_dur(), convert(), ffprobe_frames(), get() (+34 more)
+### Community 23 - "generate-feature-commits-pdf.py"
+Cohesion: 0.26
+Nodes (7): build_pdf(), classify_area(), describe_feature(), git_log(), is_feature(), main(), sanitize()
 
 ### Community 24 - "AdminAnalyticsDashboard.tsx"
 Cohesion: 0.16
 Nodes (21): ACQUISITION_SOURCE_COLOR_MAP, getAcquisitionSourceColor(), AcquisitionOtherResponse, AcquisitionSourceCount, AcquisitionWeeklyBreakdownPoint, ActiveUserMetrics, AdminAchievement, ContentMetrics (+13 more)
 
 ### Community 25 - "Card"
-Cohesion: 0.03
-Nodes (148): KpiCard(), EntityFreshness(), db, GrowthMetrics, GrowthMetricsCards(), pct(), Section(), Stat() (+140 more)
+Cohesion: 0.04
+Nodes (150): KpiCard(), db, GrowthMetrics, GrowthMetricsCards(), pct(), Section(), Stat(), RewindAdminPanel() (+142 more)
 
 ### Community 26 - "dependencies"
 Cohesion: 0.03
@@ -921,15 +932,15 @@ Nodes (13): EventTimelineRow, fetchProfileReviewTimeline(), fetchReviewRows(), f
 
 ### Community 28 - "ref_node_fs"
 Cohesion: 0.03
-Nodes (69): assertUtf8Document(), MOJIBAKE_PATTERNS, OUT_DIR, PRESETS, run(), SAM_OUT, scanMojibake(), writeUtf8Html() (+61 more)
+Nodes (52): db, repo, alias, OUT, pkg(), ROOT, shim, table (+44 more)
 
 ### Community 29 - "editorial-writing/index.ts"
 Cohesion: 0.07
 Nodes (62): buildClaimLedger(), claimTypeFromSignal(), defaultForumRules(), FIRST_PARTY_SOURCES, isSearchResultsUrl(), parseSentimentMethod(), shortClaim(), SnippetRow (+54 more)
 
-### Community 31 - "mobile/src/integrations/supabase/client.ts"
-Cohesion: 0.04
-Nodes (54): AppMenuScreen(), DarkModeRow(), GlyphIn, MenuRow(), styles, COLORS, EASE_SHEET, LastUsedBadge() (+46 more)
+### Community 31 - "mobile/package.json"
+Cohesion: 0.03
+Nodes (76): COLORS, EASE_SHEET, LastUsedBadge(), Method, SignInScreen(), styles, getAppleSignInCredential(), persistAppleDisplayName() (+68 more)
 
 ### Community 32 - "appleMusicService"
 Cohesion: 0.06
@@ -937,11 +948,11 @@ Nodes (22): appleMusicService, AppleMusicAlbum, AppleMusicApiResponse, AppleMusi
 
 ### Community 33 - "synth-shared/src/index.ts"
 Cohesion: 0.03
-Nodes (109): SecretAdminScreen(), Notification, BUCKET_LIST_SPACING, BUCKET_LIST_TOP_LIMIT, BucketListFeedEvent, BucketListFeedOptions, RankedBucketArtist, quotePreview() (+101 more)
+Nodes (104): useInAppBrowserEscape(), CommentBodyText(), CommentsSheet(), mentionHandle(), BUCKET_LIST_SPACING, BUCKET_LIST_TOP_LIMIT, BucketListFeedEvent, BucketListFeedOptions (+96 more)
 
 ### Community 34 - "appleMusicService"
 Cohesion: 0.05
-Nodes (22): appleMusicService, AppleMusicAlbum, AppleMusicApiResponse, AppleMusicArtist, AppleMusicArtwork, AppleMusicChartResponse, AppleMusicChartsResponse, AppleMusicConfig (+14 more)
+Nodes (27): AppleMusicItem, AppleMusicProfileArtist, AppleMusicProfileTrack, buildAppleMusicProfile(), GENERIC_GENRES, appleMusicService, AppleMusicAlbum, AppleMusicApiResponse (+19 more)
 
 ### Community 35 - "GroundedFact"
 Cohesion: 0.07
@@ -951,9 +962,9 @@ Nodes (25): JamBase setlists, MemoryCache, RateLimiter, FixtureSourceAdapter, li
 Cohesion: 0.03
 Nodes (59): dependencies, class-variance-authority, clsx, cmdk, date-fns, embla-carousel-react, fflate, @hookform/resolvers (+51 more)
 
-### Community 37 - "ref_react"
+### Community 37 - "Button"
 Cohesion: 0.04
-Nodes (132): AboutPage(), AboutPageProps, ArtistSearchBox(), EmailGateProps, Event, EventList(), EventListProps, Event (+124 more)
+Nodes (104): EmailGate(), EmailGateProps, EmptyState(), EmptyStateProps, EventReviewModal(), EventReviewsSection(), Event, EventCard() (+96 more)
 
 ### Community 38 - "share.ts"
 Cohesion: 0.08
@@ -967,9 +978,9 @@ Nodes (78): description, autoprefixer, class-variance-authority, clsx, cmdk, con
 Cohesion: 0.05
 Nodes (36): 10. Security, 11. Children's Privacy, 12. Contact and Rights, 13. Policy Changes, 14. Additional Provisions, 1. Information We Collect, 2. How We Collect Information, 3. How We Use Information (+28 more)
 
-### Community 41 - "app/_layout.tsx"
+### Community 41 - "mobile/src/integrations/supabase/client.ts"
 Cohesion: 0.03
-Nodes (98): linking, Index(), getOnboardingStorageKey(), getStorageItemWithTimeout(), homeAfterAuth(), openPendingProfileIfAny(), RootLayout(), prefixes (+90 more)
+Nodes (96): styles, InviteScreen(), styles, Index(), ContactEmailContext, getOnboardingStorageKey(), getStorageItemWithTimeout(), homeAfterAuth() (+88 more)
 
 ### Community 42 - "editorial-research/index.ts"
 Cohesion: 0.08
@@ -980,16 +991,16 @@ Cohesion: 0.14
 Nodes (40): notesModalView(), notesProposalBlocks(), taskListMrkdwn(), ensureWorkspace(), getSlackConfig(), getSupabaseService(), slackApi(), syncChannelMembers() (+32 more)
 
 ### Community 44 - "newsletterStore.ts"
-Cohesion: 0.19
-Nodes (19): canUseStorage(), getNewsletterBySlugRuntime(), getNewsletters(), getNewslettersNewestFirst(), getNewsletterVersions(), getPublishedNewsletters(), hasLocalDrafts(), NEWSLETTER_DRAFT_STORAGE_KEY (+11 more)
+Cohesion: 0.16
+Nodes (22): canUseStorage(), getNewsletterBySlugRuntime(), getNewsletters(), getNewslettersNewestFirst(), getNewsletterVersions(), getPublishedNewsletters(), hasLocalDrafts(), NEWSLETTER_DRAFT_STORAGE_KEY (+14 more)
 
 ### Community 45 - "Card"
 Cohesion: 0.03
-Nodes (126): groupTravelPinsByLocation(), AdminModerationPanel(), AgeVerificationCard(), ConversionFunnelChart(), ConversionFunnelChartProps, FunnelStage, EngagementMetrics, EngagementScoreGauge() (+118 more)
+Nodes (144): searchEventsFuzzy(), AdminModerationPanel(), UserNearVerification, VerificationManagement(), VerificationManagementProps, AgeVerificationCard(), ConversionFunnelChart(), ConversionFunnelChartProps (+136 more)
 
 ### Community 46 - "forgivingNameSearch.ts"
-Cohesion: 0.09
-Nodes (43): cachedSearch(), clampLimit(), clearCatalogSearchCache(), escapeIlikePattern(), fetchByNamePatterns(), forgivingIlikePatterns(), FuzzyArtistRow, FuzzyEventRow (+35 more)
+Cohesion: 0.07
+Nodes (49): cachedSearch(), clampLimit(), clearCatalogSearchCache(), escapeIlikePattern(), fetchByNamePatterns(), forgivingIlikePatterns(), FuzzyArtistRow, FuzzyEventRow (+41 more)
 
 ### Community 48 - "Changing Brand Colors (Rebrand Guide)"
 Cohesion: 0.04
@@ -1008,8 +1019,8 @@ Cohesion: 0.04
 Nodes (44): backgroundColor, backgroundImage, foregroundImage, monochromeImage, adaptiveIcon, package, predictiveBackGestureEnabled, versionCode (+36 more)
 
 ### Community 52 - "NewsletterProofreader.tsx"
-Cohesion: 0.08
-Nodes (48): NewsletterColorPreview(), NewsletterColorPreviewProps, newestEdition(), NewsletterProofreader(), ReviewFilter, sendableDraft(), shiftIso(), statusLabel() (+40 more)
+Cohesion: 0.09
+Nodes (44): newestEdition(), NewsletterProofreader(), ReviewFilter, sendableDraft(), shiftIso(), statusLabel(), VETOABLE_KINDS, VetoableSource (+36 more)
 
 ### Community 53 - "audience-sentiment.ts"
 Cohesion: 0.10
@@ -1017,15 +1028,15 @@ Nodes (22): artistFocus(), AUDIENCE_SENTIMENT_ADAPTERS, _AudienceDiscovery, _Aud
 
 ### Community 54 - "reelproj.py"
 Cohesion: 0.04
-Nodes (50): build_hash(), capture_snapshot(), capture_video(), lint(), main(), make_cover(), page(), plan_frames() (+42 more)
+Nodes (49): build_hash(), capture_snapshot(), capture_video(), lint(), main(), make_cover(), page(), plan_frames() (+41 more)
 
 ### Community 55 - "src/components/profile/ProfileView.tsx"
-Cohesion: 0.03
-Nodes (102): createFriendRequest(), ArtistCardProps, ArtistSearchBox(), ArtistSearchBoxProps, ChatMemberFriendStatus, ChatMemberRow, ChatMembersPage(), ChatMembersPageProps (+94 more)
+Cohesion: 0.04
+Nodes (60): createFriendRequest(), ChatMemberFriendStatus, ChatMemberRow, ChatMembersPage(), ChatMembersPageProps, FriendStatusMaps, loadFriendStatuses(), MusicServiceType (+52 more)
 
 ### Community 56 - "adminAlerts.ts"
 Cohesion: 0.09
-Nodes (34): config, handler(), Job, jobFromHour(), JOBS, pathOf(), queryJob(), resolveJob() (+26 more)
+Nodes (35): config, handler(), Job, jobFromHour(), JOBS, pathOf(), queryJob(), resolveJob() (+27 more)
 
 ### Community 57 - "instagram-analytics/index.ts"
 Cohesion: 0.05
@@ -1040,56 +1051,56 @@ Cohesion: 0.04
 Nodes (48): Accessibility, Brand Assets, Brand Guide, Brand Identity, Brand Values, Brand Voice & Tone, Color Contrast, Color Swatches (+40 more)
 
 ### Community 60 - "gsap.min.js"
-Cohesion: 0.05
-Nodes (28): Fa(), Hc(), ia(), Ic(), ie(), ja(), kb(), Mc() (+20 more)
+Cohesion: 0.06
+Nodes (27): Hc(), ia(), Ic(), ie(), ja(), kb(), Mc(), Nd() (+19 more)
 
 ### Community 61 - "interpolate"
-Cohesion: 0.03
-Nodes (77): interpolate(), transform(), translate(), Effects should be inline too, Animate using `interpolate()`, Choose schema fields, Effects should be inline too, Keep all CSS styles inline (+69 more)
+Cohesion: 0.04
+Nodes (47): interpolate(), Effects should be inline too, Animate using `interpolate()`, Choose schema fields, Effects should be inline too, Keep all CSS styles inline, Keep composition metadata inline, Keep SVG paths editable with `Interactive.Path` (+39 more)
 
 ### Community 62 - "Integrations Guide"
 Cohesion: 0.04
 Nodes (45): 2. JamBase API Integration, 3. Spotify API Integration, 4. Apple Music API Integration, 6. Vercel Integration, API Endpoints Used, API Endpoints Used, API Key Management, API Monitoring (+37 more)
 
 ### Community 63 - "musicImports.ts"
-Cohesion: 0.12
-Nodes (23): isSpotifyHistoryFile(), LASTFM_SPOTIFY_TIP, MusicImportArtist, MusicImportRange, MusicImportRequest, MusicImportResult, MusicImportSource, MusicImportTrack (+15 more)
+Cohesion: 0.13
+Nodes (18): isSpotifyHistoryFile(), LASTFM_SPOTIFY_TIP, MusicImportArtist, MusicImportRange, MusicImportRequest, MusicImportResult, MusicImportSource, MusicImportTrack (+10 more)
 
 ### Community 64 - "scripts"
 Cohesion: 0.05
 Nodes (39): scripts, admin:build, admin:dev, admin:install, admin:preview, ai-guides:dry-run, ai-guides:install, ai-guides:seed (+31 more)
 
 ### Community 65 - "admin/src/components/search/RedesignedSearchPage.tsx"
-Cohesion: 0.03
-Nodes (77): ConcertEvent, ConcertEvents(), ConcertEventsProps, eventIcon, EventMap(), EventMapProps, groupEventsByVenue(), MapMoveHandler() (+69 more)
+Cohesion: 0.04
+Nodes (67): ConcertEvent, ConcertEvents(), ConcertEventsProps, eventIcon, EventMap(), EventMapProps, groupEventsByVenue(), MapMoveHandler() (+59 more)
 
 ### Community 66 - "react-native"
-Cohesion: 0.03
-Nodes (110): Gate, styles, ChatMembersScreen(), FriendStatus, FriendStatusMaps, loadFriendStatuses(), MemberRow, styles (+102 more)
+Cohesion: 0.04
+Nodes (81): Gate, styles, ChatMembersScreen(), FriendStatus, FriendStatusMaps, loadFriendStatuses(), MemberRow, styles (+73 more)
 
 ### Community 67 - "scripts/transcribe.py"
 Cohesion: 0.09
 Nodes (22): main(), read16k(), main(), norm(), asr(), ensure_mlx(), find_whisper(), has_mlx() (+14 more)
 
 ### Community 68 - "sendEmailHook.ts"
-Cohesion: 0.10
-Nodes (33): AUTH_SENDER, buildConfirmationUrl(), buildEmail(), EmailData, escapeHtml(), HookUser, readRawBody(), sendEmailHook() (+25 more)
+Cohesion: 0.06
+Nodes (56): AUTH_SENDER, buildConfirmationUrl(), buildEmail(), EmailData, escapeHtml(), HookUser, readRawBody(), sendEmailHook() (+48 more)
 
 ### Community 69 - "slack/commands.ts"
 Cohesion: 0.06
 Nodes (50): buildFailReasonModal(), FAIL_REASONS, SlackBlock, buildAppHomeView(), defaultPilotState(), getPilotState(), getReviewHistory(), handleShadowCommand() (+42 more)
 
-### Community 70 - "event/[id].tsx"
-Cohesion: 0.09
-Nodes (37): EventDetailScreen(), firstRouteSegment(), { height: SCREEN_HEIGHT }, mapSubtitleLine(), MeetUser, styles, clamp(), Props (+29 more)
+### Community 70 - "ConnectView.tsx"
+Cohesion: 0.07
+Nodes (30): ChatPreview, CONNECTION_LABELS, ConnectionInterest, ConnectionProfile, ConnectView(), ConnectViewProps, RecommendedUser, resolveConnectionMeta() (+22 more)
 
-### Community 71 - "admin/src/components/EventCard.tsx"
-Cohesion: 0.16
-Nodes (11): EventCard(), EventCardProps, mockEvents, SetlistData, useSetlist(), UseSetlistResult, SetlistTest(), EventStatus (+3 more)
+### Community 71 - "Event"
+Cohesion: 0.08
+Nodes (19): SearchResult, ConcertSearchFormProps, ConcertSearchResultsProps, EventSearchProps, SearchResult, ConcertSearchFormProps, ConcertSearchResultsProps, EventSearchProps (+11 more)
 
 ### Community 72 - "remotion-markup/SKILL.md"
 Cohesion: 0.02
-Nodes (92): Animate using `useCurrentFrame()`, No animations not driven by `useCurrentFrame()`, Prerequisites, Using `<Sequence>` inside `<ThreeCanvas>`, Using Three.js and React Three Fiber in Remotion, Using ThreeCanvas, Default Props and scaffold metadata, Dynamic duration, width, and height (+84 more)
+Nodes (83): Default Props and scaffold metadata, Dynamic duration, width, and height, Folders, Nesting compositions within another, Source-editable registrations, Stills, Connected compositions, Create the connection (+75 more)
 
 ### Community 73 - "src/types.ts"
 Cohesion: 0.06
@@ -1103,9 +1114,9 @@ Nodes (34): AnalyticsDaily, Artist, ArtistGenre, Chat, ChatMembersView, ChatPart
 Cohesion: 0.10
 Nodes (31): rejectReplay(), secureEquals(), seen, verifySlackSignature(), buildDailyRandomSchedule(), buildMessage(), getGenreChat(), getServiceSupabase() (+23 more)
 
-### Community 76 - "compose.ts"
-Cohesion: 0.06
-Nodes (59): compose(), event(), indexRows, outDir, personas, reader(), summary, weeks (+51 more)
+### Community 76 - "newsletterEdition/render.ts"
+Cohesion: 0.05
+Nodes (58): base, env, general, headers, located, now, out, sparse (+50 more)
 
 ### Community 77 - "Deployment Guide"
 Cohesion: 0.06
@@ -1119,13 +1130,9 @@ Nodes (15): AdminStyleGuidePanel(), onDownload(), COLORS, StyleSection, buildLlm
 Cohesion: 0.06
 Nodes (26): active, activeEdition, activeEvents, activeHtml, compose(), composeRaw(), early, empty (+18 more)
 
-### Community 80 - "SpotifyArtist"
-Cohesion: 0.17
-Nodes (5): SimpleEventRecommendationService, UserStreamingStatsInsert, UserStreamingStatsSummary, UserTopArtist, SpotifyArtist
-
 ### Community 81 - "streaming-profile-routes.js"
 Cohesion: 0.08
-Nodes (28): Joi, validateBody(), validateInput(), runNext(), validateParams(), validateQuery(), { createClient }, { createRateLimiter } (+20 more)
+Nodes (27): Joi, validateBody(), validateInput(), runNext(), validateQuery(), { createClient }, { createRateLimiter }, { createSanitizationMiddleware } (+19 more)
 
 ### Community 82 - "src/main.tsx"
 Cohesion: 0.14
@@ -1152,8 +1159,8 @@ Cohesion: 0.07
 Nodes (29): assertRequiredEnv(), OPTIONAL_WARN, PRODUCTION_REQUIRED, REQUIRED, validateRequiredEnv(), errorHandler(), notifyAdminBot(), recentAlerts (+21 more)
 
 ### Community 88 - "tactile.py"
-Cohesion: 0.11
-Nodes (15): need(), norm(), scene(), sound(), st(), sticker(), tw(), W() (+7 more)
+Cohesion: 0.07
+Nodes (25): base(), figma(), ft(), island(), need(), norm(), quicktype(), sound() (+17 more)
 
 ### Community 89 - "SupabaseService"
 Cohesion: 0.07
@@ -1171,9 +1178,9 @@ Nodes (26): googlePlacesAdapter, localNewsAdapter, tripadvisorMentionsAdapter, y
 Cohesion: 0.07
 Nodes (29): devDependencies, autoprefixer, @babel/generator, @babel/parser, @babel/traverse, @babel/types, @capacitor/cli, concurrently (+21 more)
 
-### Community 93 - "SynthText.tsx"
+### Community 93 - "artists.tsx"
 Cohesion: 0.03
-Nodes (96): 4. Push ask at the end of onboarding (iOS), EmailRequiredScreen(), styles, InviteScreen(), styles, ContactEmailContext, ArtistCard(), ArtistsScreen() (+88 more)
+Nodes (134): 4. Push ask at the end of onboarding (iOS), AppMenuScreen(), DarkModeRow(), GlyphIn, MenuRow(), styles, EmailRequiredScreen(), ArtistCard() (+126 more)
 
 ### Community 94 - "functions"
 Cohesion: 0.07
@@ -1188,20 +1195,20 @@ Cohesion: 0.12
 Nodes (31): alertSignupIfNeeded(), alreadyAlerted(), asBool(), asTrimmedString(), claimSignupAlert(), escapeSlackMrkdwn(), extractInsertRecord(), formatLocation() (+23 more)
 
 ### Community 97 - "Tween"
-Cohesion: 0.17
-Nodes (22): _a(), _assertThisInitialized(), cb(), dc(), Fo(), ga(), gb(), ha() (+14 more)
+Cohesion: 0.18
+Nodes (21): _a(), _assertThisInitialized(), cb(), dc(), Fo(), ga(), gb(), hb() (+13 more)
 
 ### Community 98 - "rateLimiter.js"
 Cohesion: 0.08
 Nodes (21): checkInMemoryRateLimit(), createRateLimiter(), getClientIdentifier(), inMemoryStore, parseWindow(), RATE_LIMIT_TIERS, { Ratelimit }, rateLimiterBackend (+13 more)
 
 ### Community 99 - "sync-profile.ts"
-Cohesion: 0.12
+Cohesion: 0.13
 Nodes (27): fetchLastfmProfile(), lastfm(), LastfmError, normalizeLastfmUsername(), RawList, toArtist(), toTrack(), isEmptySpotifySync() (+19 more)
 
-### Community 100 - "seoAdmin.ts"
-Cohesion: 0.05
-Nodes (128): EmailAnalyticsDashboard(), eventBadgeVariant(), fmt(), pct(), RANGES, ARTIST_FIELDS, CountCell(), EVENT_FIELDS (+120 more)
+### Community 100 - "Admin.tsx"
+Cohesion: 0.03
+Nodes (175): EmailAnalyticsDashboard(), eventBadgeVariant(), fmt(), pct(), RANGES, ARTIST_FIELDS, CountCell(), EntityFreshness() (+167 more)
 
 ### Community 101 - "settings"
 Cohesion: 0.07
@@ -1209,31 +1216,31 @@ Nodes (26): home_tab_enabled, messages_tab_enabled, messages_tab_read_only_enabl
 
 ### Community 102 - "test-newsletter-edition.ts"
 Cohesion: 0.05
-Nodes (51): approved, base, calls, catalog, chicago, chicagoHtml, chicagoPoint, db (+43 more)
+Nodes (49): approved, base, calls, catalog, chicago, chicagoHtml, chicagoPoint, db (+41 more)
 
 ### Community 103 - "lib/newsletterPersonalization.ts"
-Cohesion: 0.04
-Nodes (91): AuditRow, bucketMatch(), hasHistory(), hasInterestSignals(), hasLocation(), hasMusic(), isBrandNew(), qualityFlagsForRow() (+83 more)
+Cohesion: 0.07
+Nodes (58): run(), safeQuery(), summarize(), overlapChecks, assertNoConnectCta(), emptyContext(), run(), sectionByType() (+50 more)
 
 ### Community 104 - "handler.ts"
 Cohesion: 0.06
-Nodes (98): buildFacts(), attachInterest(), Candidate, cleanSlug(), collectSeoEntries(), CONTENT_TYPES, ContentRow, DC (+90 more)
+Nodes (96): buildFacts(), attachInterest(), Candidate, cleanSlug(), collectSeoEntries(), CONTENT_TYPES, ContentRow, DC (+88 more)
 
 ### Community 105 - "newsletter-send/index.ts"
-Cohesion: 0.06
-Nodes (56): asEditionNews(), Db, loadEditionSource(), db, empty, emptyUsers, localShow, now (+48 more)
+Cohesion: 0.07
+Nodes (53): asEditionNews(), Db, loadEditionSource(), db, empty, emptyUsers, localShow, now (+45 more)
 
-### Community 106 - "PassportService"
-Cohesion: 0.09
-Nodes (7): PassportTimelineView(), PassportTimelineViewProps, timelineAccentStyles, TimelineEntry, NextToUnlock, PassportProgress, PassportService
+### Community 106 - "PassportModal.tsx"
+Cohesion: 0.07
+Nodes (22): getRarityStyles(), PassportBadge(), PassportBadgeProps, ArtistDetailModal, PassportModal(), PassportModalProps, ProcessedAchievement, VenueDetailModal (+14 more)
 
-### Community 107 - "broll_qa.py"
+### Community 107 - "shutil"
 Cohesion: 0.04
-Nodes (64): analyse(), faces_cover(), attr(), chk(), composition(), context_visible(), cover_size(), covered_share() (+56 more)
+Nodes (76): ensure_fonts(), ensure_sfx(), ensure_fonts(), ensure_sfx(), analyse(), faces_cover(), attr(), chk() (+68 more)
 
 ### Community 108 - "remotion-markup/REFERENCE.md"
 Cohesion: 0.02
-Nodes (72): Animate using `useCurrentFrame()`, No animations not driven by `useCurrentFrame()`, Prerequisites, Using `<Sequence>` inside `<ThreeCanvas>`, Using Three.js and React Three Fiber in Remotion, Using ThreeCanvas, Grow bounds, Usage (+64 more)
+Nodes (69): Grow bounds, Usage, FFmpeg in Remotion, Trimming videos, Google Fonts with @remotion/google-fonts, Prerequisites, Using fonts in Remotion, Using in components (+61 more)
 
 ### Community 109 - "backend/package.json"
 Cohesion: 0.06
@@ -1245,7 +1252,7 @@ Nodes (29): AdminRedirect, App(), ArtistFollowingPage, ArtistPage, ConnectPickFi
 
 ### Community 112 - "eventIngestHealth.ts"
 Cohesion: 0.15
-Nodes (19): asHealth(), asNumber(), asStats(), asTrending(), asTrendingRows(), db, emptyTrending(), EventIngestStats (+11 more)
+Nodes (20): asHealth(), asNumber(), asStats(), asTrending(), asTrendingRows(), db, emptyTrending(), EventIngestStats (+12 more)
 
 ### Community 113 - "DPA Review"
 Cohesion: 0.10
@@ -1292,8 +1299,8 @@ Cohesion: 0.11
 Nodes (17): { appleAuthSchema }, { authenticateUser, createSession }, authRateLimiter, { createRateLimiter }, { createSanitizationMiddleware }, express, router, sanitize (+9 more)
 
 ### Community 124 - "src/services/simpleEventRecommendationService.ts"
-Cohesion: 0.12
-Nodes (11): LocationSearchParams, SimpleEventRecommendationService, SimpleRecommendationParams, SimpleRecommendationResult, SimpleRecommendedEvent, TimeRange, UserStreamingStatsInsert, UserStreamingStatsService (+3 more)
+Cohesion: 0.10
+Nodes (13): LocationSearchParams, SimpleEventRecommendationService, SimpleRecommendationParams, SimpleRecommendationResult, SimpleRecommendedEvent, SyncState, SyncStatus, TimeRange (+5 more)
 
 ### Community 125 - "AdminAnalyticsDashboard"
 Cohesion: 0.15
@@ -1304,16 +1311,20 @@ Cohesion: 0.09
 Nodes (22): 1. Category definition, 2.1 Core insight, 2.2 Primary users (consumer), 2.3 Secondary users (B2B / distribution partners), 2.4 Geographic wedge, 2.5 Why now, 2.6 Positioning tests (use in briefs), 2. Niche depth: who we serve and why it hurts (+14 more)
 
 ### Community 127 - "src/services/spotifyService.ts"
-Cohesion: 0.15
+Cohesion: 0.14
 Nodes (16): interactionTracker, SpotifyAuthenticateOptions, SpotifyAlbum, SpotifyAuthConfig, SpotifyAuthResponse, SpotifyCurrentlyPlayingResponse, SpotifyExternalUrls, SpotifyFollowers (+8 more)
+
+### Community 128 - "VenueFollowService"
+Cohesion: 0.21
+Nodes (6): VenueFollowButton(), VenueWithEvents, VenueFollowService, VenueFollow, VenueFollowStats, VenueFollowWithDetails
 
 ### Community 129 - "Brag Plan: Synth"
 Cohesion: 0.09
 Nodes (21): Audio direction, Brag Plan: Synth, Duration: 20.02s, Format: landscape — 1920x1080, Hook (first 2-3 seconds), Key moments (the middle), Outro / punchline, Scene 1 — You wanted to go — 3.52s (+13 more)
 
 ### Community 130 - "Themed.tsx"
-Cohesion: 0.13
-Nodes (21): ModalScreen(), styles, NotFoundScreen(), styles, EditScreenInfo(), styles, ExternalLink(), MonoText() (+13 more)
+Cohesion: 0.18
+Nodes (16): ModalScreen(), styles, NotFoundScreen(), styles, EditScreenInfo(), styles, ExternalLink(), MonoText() (+8 more)
 
 ### Community 131 - "lib/bundleFiles.ts"
 Cohesion: 0.10
@@ -1344,8 +1355,8 @@ Cohesion: 0.12
 Nodes (22): COMPETITORS, detectMentions(), isSynthUrl(), MentionResult, cleanEmbeds(), ContentDraft, DraftResult, FILLER (+14 more)
 
 ### Community 138 - "HomeFeed.tsx"
-Cohesion: 0.03
-Nodes (133): 5.1 Current state, getEventsFromRankedArtists(), rankFriendSuggestionsForRail(), canvas-confetti, CompactEventCard(), eventIcon, EventMap(), MapBoundsTracker() (+125 more)
+Cohesion: 0.02
+Nodes (204): getEventsFromRankedArtists(), weaveBucketListIntoFeed(), rankFriendSuggestionsForRail(), logJustAnnounced(), dailySeed(), findPick5Band(), ReviewMatch, buildShareLandingUrl() (+196 more)
 
 ### Community 139 - "compilerOptions"
 Cohesion: 0.10
@@ -1359,9 +1370,9 @@ Nodes (19): buildProposal(), CHATS_BY_TAG, chatsForGenres(), chatsForTag(), __di
 Cohesion: 0.12
 Nodes (16): CITY_COORDINATES, { createClient }, { createRateLimiter }, { createSanitizationMiddleware }, express, fetchEventsFromJamBaseByLocation(), { getSupabaseConfig, getApiKey, reportKeyFailure }, { jambaseLocationSearchGetQuerySchema, jambaseLocationSearchPostBodySchema } (+8 more)
 
-### Community 142 - "chatPresence.ts"
-Cohesion: 0.13
-Nodes (18): useChatPresence(), useOwnDisplayName(), presenceReuse(), ChatPresenceHandle, ChatPresenceOptions, clearTypingFor(), emit(), getRoom() (+10 more)
+### Community 142 - "BusinessAnalyticsDashboard"
+Cohesion: 0.10
+Nodes (11): BusinessAnalyticsDashboard(), AnalyticsDataService, BusinessAnalyticsService, PromotionAnalyticsService, PromotionComparison, PromotionMetrics, PromotionPerformance, PromotionTrackingService (+3 more)
 
 ### Community 143 - "push-notification-service.js"
 Cohesion: 0.15
@@ -1371,9 +1382,9 @@ Nodes (9): apn, { createClient }, fs, path, PushNotificationService, interval, p
 Cohesion: 0.21
 Nodes (18): handler(), kindFromScheduleHeader(), kindFromUtcHour(), buildDigestMessage(), digestKey(), DigestKind, digestKindForLocalHour(), groupByAssignee() (+10 more)
 
-### Community 145 - "shutil"
-Cohesion: 0.05
-Nodes (29): base(), figma(), ft(), island(), need(), norm(), quicktype(), sound() (+21 more)
+### Community 145 - "newspackage.py"
+Cohesion: 0.12
+Nodes (9): check_glyphs(), ensure_fonts(), esc(), is_cyr(), probe_dur(), Strap, studio_png(), tstyle() (+1 more)
 
 ### Community 146 - "aiSceneGuidesQa.ts"
 Cohesion: 0.13
@@ -1408,12 +1419,12 @@ Cohesion: 0.11
 Nodes (16): artistNames, byUser, chosen, different, env, envText, events, headers (+8 more)
 
 ### Community 155 - "ref_supabase_supabase_js"
-Cohesion: 0.06
-Nodes (24): attachRawBody(), config, handler(), Job, LINK_JOBS, pathOf(), queryJob(), resolveJob() (+16 more)
+Cohesion: 0.10
+Nodes (27): attachRawBody(), config, handler(), Job, LINK_JOBS, pathOf(), queryJob(), resolveJob() (+19 more)
 
 ### Community 156 - "SynthText"
-Cohesion: 0.03
-Nodes (87): SearchTab(), PublicUserProfileScreen(), PassportAchievementsTab(), styles, HitAvatar(), ItemAvatar(), PassportBucketTab(), SearchHit (+79 more)
+Cohesion: 0.04
+Nodes (79): FriendStatus, PublicUserProfileScreen(), styles, FeedFilter, FilterPills(), FilterPillsProps, filters, styles (+71 more)
 
 ### Community 157 - "comprehensive-setlist-enrichment.js"
 Cohesion: 0.22
@@ -1447,10 +1458,6 @@ Nodes (14): Fix suggestion, Source, What happened, Skill Feedback, Steps, Core P
 Cohesion: 0.12
 Nodes (16): aliases, components, hooks, lib, ui, utils, rsc, $schema (+8 more)
 
-### Community 166 - "entity-followers.tsx"
-Cohesion: 0.15
-Nodes (7): EntityFollowersScreen(), FollowerRow, styles, ArtistFollower, ArtistFollowService, VenueFollower, VenueFollowService
-
 ### Community 167 - "components.json"
 Cohesion: 0.12
 Nodes (16): aliases, components, hooks, lib, ui, utils, rsc, $schema (+8 more)
@@ -1460,16 +1467,16 @@ Cohesion: 0.15
 Nodes (12): Bug fix (in scope): external sharing for users with no chats, Change, Goal, Mobile — `mobile/src/components/share/ShareToChatModal.tsx`, Out of scope, Part 1: branded link preview (events and reviews), Part 2: taller share sheet (layout unchanged), Share previews + taller share sheet — design (+4 more)
 
 ### Community 169 - "seoul-list/build.mjs"
-Cohesion: 0.05
-Nodes (71): A, audio, baseHtml, beats, bigHtml(), BLUR_IN(), checkRange(), clip() (+63 more)
+Cohesion: 0.04
+Nodes (72): Fa(), A, audio, baseHtml, beats, bigHtml(), BLUR_IN(), checkRange() (+64 more)
 
 ### Community 170 - "Deck"
-Cohesion: 0.07
-Nodes (14): reel.json (on top of references/reel-json.md), Build, adv(), Deck, esc(), font(), fr(), ink() (+6 more)
+Cohesion: 0.06
+Nodes (17): Anatomy (measured on the reference, 1080x1920), Build, adv(), Deck, ensure_bed(), ensure_ttf(), esc(), font() (+9 more)
 
 ### Community 171 - "sys"
 Cohesion: 0.05
-Nodes (61): media_size(), cmd_get(), cmd_list(), cmd_note(), cmd_search(), download(), find(), http() (+53 more)
+Nodes (77): cmd_get(), cmd_list(), cmd_note(), cmd_search(), download(), find(), http(), load() (+69 more)
 
 ### Community 172 - "artistVenueService.ts"
 Cohesion: 0.19
@@ -1484,16 +1491,16 @@ Cohesion: 0.12
 Nodes (16): dependencies, apn, axios, cors, dotenv, express, fuse.js, helmet (+8 more)
 
 ### Community 175 - "synth-rewind/rewindData.ts"
-Cohesion: 0.11
-Nodes (24): ReviewRow, Rewind(), share(), RewindProps, buildSlides(), Community, MONTH_NAMES, months (+16 more)
+Cohesion: 0.13
+Nodes (20): ReviewRow, Rewind(), share(), RewindProps, buildSlides(), Community, MONTH_NAMES, months (+12 more)
 
 ### Community 176 - "Writing Guidelines for Postgres References"
 Cohesion: 0.12
 Nodes (15): 1. Concrete Transformation Patterns, 2. Error-First Structure, 3. Quantified Impact, 4. Self-Contained Examples, 5. Semantic Naming, Code Example Standards, Comments, Impact Level Guidelines (+7 more)
 
-### Community 177 - "admin/src/services/reviewService.ts"
+### Community 177 - "ref_react"
 Cohesion: 0.04
-Nodes (47): ArtistCardProps, EventReviewModalProps, EventReviewsSectionProps, EventDetailsModalProps, JamBaseEventCardProps, JamBaseEventCardProps, PublicReviewCardProps, PublicReviewList() (+39 more)
+Nodes (94): PlatformInsightCardProps, ArtistEventPaginationProps, ArtistProfileIntegration(), ArtistProfileIntegrationProps, ArtistSearchBox(), ArtistSearchBoxProps, ArtistSearchWithProfileProps, ArtistSelectorProps (+86 more)
 
 ### Community 178 - "compilerOptions"
 Cohesion: 0.12
@@ -1504,12 +1511,12 @@ Cohesion: 0.20
 Nodes (14): downloadSlackFile(), extOf(), extractDocx(), extractPdf(), extractPlain(), extractTextFromNotesFile(), fileOwnedBy(), findLatestUserNotesFile() (+6 more)
 
 ### Community 181 - "film_look.py"
-Cohesion: 0.19
-Nodes (8): build_graph(), GrainPlate, halation_glow(), looks(), lut_path(), main(), probe(), render()
+Cohesion: 0.07
+Nodes (15): snap(), build_graph(), GrainPlate, halation_glow(), looks(), lut_path(), main(), probe() (+7 more)
 
-### Community 182 - "remotion-captions/REFERENCE.md"
-Cohesion: 0.13
-Nodes (13): Adding the Basic Captions element, Displaying captions in Remotion, One component per captioned source, Prerequisites, White-space preservation, Importing .srt subtitles into Remotion, Prerequisites, Reading an .srt file (+5 more)
+### Community 182 - "remotion-best-practices/remotion-markup/compositions.md"
+Cohesion: 0.09
+Nodes (19): Adding the Basic Captions element, Displaying captions in Remotion, One component per captioned source, Prerequisites, White-space preservation, Importing .srt subtitles into Remotion, Prerequisites, Reading an .srt file (+11 more)
 
 ### Community 183 - "Global Constraints"
 Cohesion: 0.17
@@ -1525,7 +1532,7 @@ Nodes (16): ceiling(), cmd_palette(), cmd_recolor(), from_linear(), grade_lab(),
 
 ### Community 186 - "ref_node_assert"
 Cohesion: 0.04
-Nodes (48): AppleMusicItem, AppleMusicProfileArtist, AppleMusicProfileTrack, buildAppleMusicProfile(), GENERIC_GENRES, fakeClient(), Filter, later (+40 more)
+Nodes (48): SecretAdminScreen(), fakeClient(), Filter, later, main(), rows, soon, at (+40 more)
 
 ### Community 188 - "EventGroupCard.tsx"
 Cohesion: 0.14
@@ -1544,16 +1551,16 @@ Cohesion: 0.14
 Nodes (13): Data Model Overview (for agents), Facts Agents Must Not Invent, Goals (product), History, Mission, Niche, acquisition & distribution, Platform Map (repo), Problem Narrative (from public LinkedIn) (+5 more)
 
 ### Community 192 - "synth-rewind/RewindStory.tsx"
-Cohesion: 0.12
-Nodes (24): quiz, types, Named, Slide, extractMega(), GEO_IDS, HANDLED_IDS, ItemList() (+16 more)
+Cohesion: 0.20
+Nodes (13): extractMega(), GEO_IDS, HANDLED_IDS, ItemList(), MONTH_SHORT, POSTER_IDS, PosterSlide(), PROMPT_IDS (+5 more)
 
 ### Community 193 - "SpotifyTimeRange"
 Cohesion: 0.19
 Nodes (4): SpotifyRecentlyPlayedResponse, SpotifyTimeRange, SpotifyTopArtistsResponse, SpotifyTopTracksResponse
 
-### Community 194 - "partnerLink.ts"
-Cohesion: 0.31
-Nodes (14): authenticatePartner(), authenticateUser(), bodyField(), callPartner(), connectUrlFor(), handler(), hashSecret(), header() (+6 more)
+### Community 194 - "compose.ts"
+Cohesion: 0.16
+Nodes (26): affinityScore(), artistMention(), clean(), composeEdition(), eventInApp(), hasPlace(), isRecentPast(), key() (+18 more)
 
 ### Community 195 - "transitions.py"
 Cohesion: 0.06
@@ -1579,9 +1586,9 @@ Nodes (8): API Endpoints, Development Workflow, Environment Variables, Fixed Chr
 Cohesion: 0.17
 Nodes (13): createSanitizationMiddleware(), htmlEntityEncode(), sanitizeObject(), sanitizeString(), { createRateLimiter }, { createSanitizationMiddleware }, express, { getApiKey, reportKeyFailure } (+5 more)
 
-### Community 202 - "cn"
-Cohesion: 0.04
-Nodes (70): DiscoverResultsViewProps, getRarityStyles(), PassportBadge(), PassportBadgeProps, Vibe, VIBES, VibeSelectorModal(), VibeSelectorModalProps (+62 more)
+### Community 202 - "VibeSelectorModal.tsx"
+Cohesion: 0.09
+Nodes (29): SynthButtonProps, VibeCardProps, Vibe, VIBES, VibeSelectorModal(), VibeSelectorModalProps, IconProps, getLucideIcon() (+21 more)
 
 ### Community 203 - "ticketmasterTransform.js"
 Cohesion: 0.27
@@ -1613,19 +1620,19 @@ Nodes (20): Toaster(), ToasterProps, buildWebAppUrlFromShare(), buildWebAppUrlFr
 
 ### Community 211 - "src/integrations/supabase/client.ts"
 Cohesion: 0.02
-Nodes (99): VerifiedChatBadge(), VerifiedChatBadgeProps, ChatPreview, CONNECTION_LABELS, ConnectionInterest, ConnectionProfile, ConnectView(), ConnectViewProps (+91 more)
+Nodes (107): needsContactEmail(), acceptFriendRequest(), declineFriendRequest(), deleteFriendRequestNotificationsByRequestId(), isFriendsHubNotificationType(), BottomNavAdapter(), BottomNavAdapterProps, SynthButton() (+99 more)
 
 ### Community 212 - "telestrator.py"
 Cohesion: 0.05
-Nodes (25): Build, Calls, Telestrator, What it needs, Where things are, bez(), col(), dpath() (+17 more)
+Nodes (22): Build, Calls, Telestrator, What it needs, Where things are, bez(), col(), dpath() (+14 more)
 
-### Community 213 - "src/services/chatService.ts"
+### Community 213 - "chatPresence.ts"
 Cohesion: 0.05
-Nodes (38): CHAT_SENDER_NAME_FALLBACK, ChatAuthorType, ChatCore, ChatCoreDeps, ChatSenderProfile, createChatCore(), attachQuotedMessages(), fetchChatMessages() (+30 more)
+Nodes (45): createChatCore(), attachQuotedMessages(), fetchChatMessages(), fetchChatSenderProfiles(), fetchUserChats(), resolveChatDisplayName(), nonEmptyString(), parseMessageMetadata() (+37 more)
 
 ### Community 214 - "remotion-best-practices/remotion-markup/transitions.md"
-Cohesion: 0.06
-Nodes (28): Choose how items share time, Complete example, Editable timeline structure, Give substantial groups their own timelines, Connected compositions, Create the connection, Extract an existing group, Make the component independent of its parent (+20 more)
+Cohesion: 0.10
+Nodes (18): `<HtmlInCanvasMotionBlur>`, Motion blur, Motion blur on transitions, `shutterAngle` and `samples`, Available transition types, Calculating total composition duration, Custom presentation, Duration calculation (+10 more)
 
 ### Community 215 - "scripts"
 Cohesion: 0.17
@@ -1649,11 +1656,11 @@ Nodes (12): Contributing, Deployment, Development Guidelines, Features, License,
 
 ### Community 221 - "from"
 Cohesion: 0.03
-Nodes (68): from(), name(), Give interactive elements a descriptive name, Looping, Delaying, Looping, Pitch, Prerequisites (+60 more)
+Nodes (72): from(), name(), Give interactive elements a descriptive name, Choose how items share time, Complete example, Editable timeline structure, Give substantial groups their own timelines, Looping (+64 more)
 
 ### Community 222 - "skills/remotion-maps/techniques/maplibre/TECHNIQUE.md"
-Cohesion: 0.13
-Nodes (13): Moving Map Render Stability, Plate sizing and sharpness, Required pattern: fixed map plate, Symptom and cause, Verification, Animated flight route example, Basic map example, Camera guidance (+5 more)
+Cohesion: 0.12
+Nodes (14): Moving Map Render Stability, Plate sizing and sharpness, Required pattern: fixed map plate, Symptom and cause, Verification, Animated flight route example, Basic map example, Camera guidance (+6 more)
 
 ### Community 223 - "spotify-artist-linker.js"
 Cohesion: 0.16
@@ -1681,7 +1688,7 @@ Nodes (10): compilerOptions, allowJs, noImplicitAny, noUnusedLocals, noUnusedPar
 
 ### Community 229 - "re"
 Cohesion: 0.05
-Nodes (53): absu(), attrs(), chromatic(), clean_family(), cmd_pull(), add(), cmd_show(), darken_to() (+45 more)
+Nodes (54): absu(), attrs(), chromatic(), clean_family(), cmd_pull(), add(), cmd_show(), darken_to() (+46 more)
 
 ### Community 230 - "Hyperframes Composition Brief: Synth"
 Cohesion: 0.18
@@ -1696,16 +1703,16 @@ Cohesion: 0.18
 Nodes (11): Android (FCM), Environment, iOS (APNs) — reuse the same Apple key, Local development, Native Swift / Kotlin, Parity with web, Prerequisites, Production builds (App Store / Play Store) (+3 more)
 
 ### Community 233 - "time.ts"
-Cohesion: 0.07
-Nodes (37): STATE_NAMES, STATE_TIME_ZONE, gem_pick(), content_dir(), current(), deliver(), deliver_nomusic(), dest() (+29 more)
+Cohesion: 0.05
+Nodes (57): calendarDate(), calendarDay(), formatEventWhen(), isTenAmCentral, isUpcoming(), recentWeekend(), shiftIsoDate(), STATE_NAMES (+49 more)
 
 ### Community 234 - "Synth PM (Slack)"
 Cohesion: 0.18
 Nodes (10): 1. Apply SQL, 2. Create classic Slack app, 3. Push env to Vercel, 4. Smoke test, Commands, Digests, Env vars, Setup (+2 more)
 
-### Community 235 - "EventDetailsModal"
-Cohesion: 0.03
-Nodes (85): resolveLocation(), EventMessageCardProps, BecauseYouLikeSection(), CompactEventCardProps, COMMON_GENRES, DiscoverResultsView(), ArtistDetailModal, DiscoverDetailView (+77 more)
+### Community 235 - "src/components/search/EventFilters.tsx"
+Cohesion: 0.10
+Nodes (25): CityData, COMMON_GENRES, EventFilters(), EventFiltersProps, Checkbox, buildCitySearchVariants(), CITY_NAME_SUFFIXES, MapConfig (+17 more)
 
 ### Community 236 - "compilerOptions"
 Cohesion: 0.18
@@ -1713,7 +1720,7 @@ Nodes (10): compilerOptions, allowJs, noImplicitAny, noUnusedLocals, noUnusedPar
 
 ### Community 237 - "src/components/UnifiedChatView.tsx"
 Cohesion: 0.03
-Nodes (91): isReservedSceneRoomId(), SynthButton(), SynthButtonProps, isAiSceneGuideMessage(), AiSceneGuideRoomNotice(), EventMessageCard(), MessageReactions(), ReactionPicker() (+83 more)
+Nodes (86): isReservedSceneRoomId(), isAiSceneGuideMessage(), AiSceneGuideRoomNotice(), MessageReactions(), ReactionPicker(), ReplyQuote(), ReviewData, ReviewMessageCard() (+78 more)
 
 ### Community 238 - "newsletter-unsubscribe/index.ts"
 Cohesion: 0.22
@@ -1729,23 +1736,23 @@ Nodes (9): `analysis/`, 📁 Directory Structure, `fixes/`, 🚀 Migration Proce
 
 ### Community 241 - "Dossier"
 Cohesion: 0.07
-Nodes (9): Dossier, phone(), dumbbell(), esc(), est_w(), eyes(), fr(), Build (+1 more)
+Nodes (9): Dossier, phone(), dumbbell(), esc(), est_w(), field_fn(), fr(), gen_halftone() (+1 more)
 
-### Community 242 - ".behind"
-Cohesion: 0.06
-Nodes (33): Building blocks, highlight(), to(), Checks that caught real problems, Formats (worked example in example/: edl.json, assemble.py, gen_words.py, reel.json, script.txt), Pipeline, POV montage: first-person footage cut into a story, with the editorial motion layer on top, The grammar (+25 more)
+### Community 242 - "Kinetic type: `textfx` beats (scripts/lib/kinetic.mjs)"
+Cohesion: 0.05
+Nodes (41): Building blocks, highlight(), rows(), ramp(), to(), eyes(), Checks that caught real problems, Formats (worked example in example/: edl.json, assemble.py, gen_words.py, reel.json, script.txt) (+33 more)
 
 ### Community 243 - "hyperframes.json"
 Cohesion: 0.20
 Nodes (9): authoringSkill, media, autoProxy, paths, assets, blocks, components, registry (+1 more)
 
 ### Community 244 - "seoContent.ts"
-Cohesion: 0.09
-Nodes (41): handler(), generateAndPublishTarget(), generateDraft(), handler(), PAGE_BRIEF, pickTargets(), publishSeoContent(), SYNTH_FACTS (+33 more)
-
-### Community 245 - "main"
 Cohesion: 0.10
-Nodes (18): x(), Beats, first(), in_word(), main(), offset(), onset(), where() (+10 more)
+Nodes (33): seoRecapChannel(), handler(), generateAndPublishTarget(), generateDraft(), handler(), PAGE_BRIEF, pickTargets(), publishSeoContent() (+25 more)
+
+### Community 245 - "argparse"
+Cohesion: 0.04
+Nodes (44): list.json, Rules (each one bit the smoke test or comes from the reference), Seoul list: a voice-over list over fast B-roll, two type families, phone-UI stickers, an iMessage outro, Worked example, main(), windows(), main(), main() (+36 more)
 
 ### Community 246 - "compilerOptions"
 Cohesion: 0.18
@@ -1756,8 +1763,8 @@ Cohesion: 0.15
 Nodes (16): communityRewind(), quiz, quizResult(), types, buildRewind(), Input, labels(), Named (+8 more)
 
 ### Community 250 - "theme.ts"
-Cohesion: 0.23
-Nodes (11): target(), Custom effects, DarkModeToggle(), apply(), currentScheme(), listeners, saved(), Scheme (+3 more)
+Cohesion: 0.20
+Nodes (14): validateParams(), target(), schema(), Custom effects, Custom effects, DarkModeToggle(), apply(), currentScheme() (+6 more)
 
 ### Community 251 - "ops-alert.js"
 Cohesion: 0.47
@@ -1773,7 +1780,7 @@ Nodes (9): 1. Environment Variables, 2. API Key Setup, 3. Database Setup, 4. Tes
 
 ### Community 256 - "remotion-best-practices/SKILL.md"
 Cohesion: 0.04
-Nodes (50): Designing a video, Empty folder, Follow-up, Interactivity Best Practices, Is this a multi-scene video?, Is this a timeline of clips?, Non-empty folder, Open the preview before building the video (+42 more)
+Nodes (44): Designing a video, Empty folder, Follow-up, Interactivity Best Practices, Is this a multi-scene video?, Is this a timeline of clips?, Non-empty folder, Open the preview before building the video (+36 more)
 
 ### Community 257 - "run-synth-backend/SKILL.md"
 Cohesion: 0.22
@@ -1813,7 +1820,7 @@ Nodes (8): ../tsconfig.base.json, compilerOptions, allowJs, checkJs, types, excl
 
 ### Community 266 - "kit.py"
 Cohesion: 0.03
-Nodes (30): alert(), banner(), bar(), blink(), caret(), chevron(), counter(), fill() (+22 more)
+Nodes (28): alert(), banner(), bar(), blink(), caret(), chevron(), counter(), fill() (+20 more)
 
 ### Community 267 - "react-shim.js"
 Cohesion: 0.06
@@ -1825,39 +1832,39 @@ Nodes (8): 🏗️ Architecture, Backend (Supabase), Core Services, Database Sch
 
 ### Community 270 - "engine.js"
 Cohesion: 0.13
-Nodes (34): applyCam(), camAt(), caption(), dashedCell(), dataDot(), drawEl(), drawPaper(), drawPencil() (+26 more)
+Nodes (35): applyCam(), camAt(), caption(), dashedCell(), dataDot(), drawEl(), drawPaper(), drawPencil() (+27 more)
 
 ### Community 271 - "seoRecap.ts"
-Cohesion: 0.18
-Nodes (23): postAdminChannel(), seoRecapChannel(), aiLines(), AiRow, buildSeoRecap(), collectSeoRecap(), crawlerLine(), CrawlerRow (+15 more)
+Cohesion: 0.20
+Nodes (20): aiLines(), AiRow, buildSeoRecap(), collectSeoRecap(), crawlerLine(), CrawlerRow, fetchPages(), fmt() (+12 more)
 
 ### Community 273 - "artistAffinity.ts"
 Cohesion: 0.19
 Nodes (12): ArtistAffinity, boostEventsByArtistAffinity(), cache, collectArtistNames(), EMPTY_AFFINITY, fetchReviewedArtistIds(), fetchTopStreamingArtistNames(), getUserArtistAffinity() (+4 more)
 
 ### Community 274 - "InvitePage.tsx"
-Cohesion: 0.33
-Nodes (9): GetAppBanner(), InAppBrowserFallbackModal(), InAppBrowserFallbackModalProps, useInAppBrowserEscape(), savePendingInvite(), Invite, InvitePage(), UserProfileDeepLinkPage() (+1 more)
+Cohesion: 0.38
+Nodes (8): GetAppBanner(), InAppBrowserFallbackModal(), useInAppBrowserEscape(), savePendingInvite(), Invite, InvitePage(), UserProfileDeepLinkPage(), SYNTH_APP_STORE_URL
 
-### Community 275 - "BuildError"
-Cohesion: 0.03
-Nodes (13): KineticDoc, make(), Build, Calls, Kinetic doc, Invariants (never change: this is the style), Tactile, Board (+5 more)
+### Community 275 - "r3"
+Cohesion: 0.07
+Nodes (3): KineticDoc, make(), r3()
 
 ### Community 276 - "VERIFICATION ANNEX (added 2026-08-31, checked against the repo)"
 Cohesion: 0.25
 Nodes (8): §1.1 Time decay — SHIPPED, §1.2 Popularity / velocity — SHIPPED, Already built — do NOT rebuild, Claims not yet verified, PCA / dimensionality reduction — the technique that fits TODAY, Prior work this roadmap should be read alongside, Scale reality check — gates the whole timeline, VERIFICATION ANNEX (added 2026-08-31, checked against the repo)
 
 ### Community 277 - "board.py"
-Cohesion: 0.13
-Nodes (16): arrow(), bubble(), check(), clock(), crack(), crown(), envelope(), heart() (+8 more)
+Cohesion: 0.08
+Nodes (34): arrow(), bed(), bell(), book(), bubble(), bulb(), check(), clock() (+26 more)
 
 ### Community 278 - "check-newsletter-personalization.ts"
-Cohesion: 0.09
-Nodes (22): activeValidation, draftSerialized, expectedZeroDataTypes, hasSectionContent(), leakFailures, localDraftLeakChecks, lowConfidenceHtml, lowConfidenceInterestContext (+14 more)
-
-### Community 279 - "src/services/streamingSyncActions.ts"
 Cohesion: 0.10
-Nodes (46): ByRangeField, computeTopGenresForTimeRange(), computeTopGenresFromArtistList(), computeTopGenresFromArtists(), countGenresFromArtists(), countPerRangeItems(), enrichProfileDataWithGenres(), FlatField (+38 more)
+Nodes (21): activeValidation, draftSerialized, expectedZeroDataTypes, hasSectionContent(), leakFailures, localDraftLeakChecks, lowConfidenceHtml, lowConfidenceInterestContext (+13 more)
+
+### Community 279 - "StreamingStatsPage.tsx"
+Cohesion: 0.08
+Nodes (55): StreamingTimeRangePickerProps, styles, ByRangeField, computeTopGenresForTimeRange(), computeTopGenresFromArtistList(), computeTopGenresFromArtists(), countGenresFromArtists(), countPerRangeItems() (+47 more)
 
 ### Community 280 - "sanitizeLogValue"
 Cohesion: 0.25
@@ -1899,53 +1906,53 @@ Nodes (7): Apple Music API, Common Issues, Debug Steps, JamBase API, Spotify API
 Cohesion: 0.29
 Nodes (7): Adding Photo Upload to New Component, For Developers, For Users, Saving Photos to Database, Uploading Profile Avatar, Uploading Review Photos, 📝 Usage Instructions
 
-### Community 291 - "rellipse"
-Cohesion: 0.12
-Nodes (10): bell(), bulb(), key(), link(), rellipse(), runner(), wheel(), wrench() (+2 more)
+### Community 291 - "SearchContents.tsx"
+Cohesion: 0.15
+Nodes (20): SearchTab(), AllResults, ArtistRow(), EmptySearch(), EventRow(), SCOPES, SearchScope, SearchScreen() (+12 more)
 
 ### Community 293 - "admin/vercel.json"
 Cohesion: 0.29
 Nodes (6): maxDuration, functions, api/ops-alert.js, ignoreCommand, installCommand, rewrites
 
-### Community 294 - "newsletterEdition/render.ts"
-Cohesion: 0.17
-Nodes (25): GeneratedDraft, announcementBlock(), button(), card(), cardClassForBackground(), escapeHtml(), eyebrow(), heading() (+17 more)
+### Community 294 - "newsletters.ts"
+Cohesion: 0.14
+Nodes (19): ADMIN_HELPER, FABRICATED_COMMUNITY, OUT_DIR, PRESETS, run(), run(), newsletters, newslettersNewestFirst (+11 more)
 
 ### Community 295 - "Deployment Guide — Synth"
 Cohesion: 0.29
 Nodes (7): Deployment Guide — Synth, EAS (iOS + Android), GitHub Actions (EAS mobile builds), Local verification before deploy, Supabase Database Webhook (push notifications), Vercel — join.getsynth.app (API routes), Vercel — unified web (`synth-beta-testing`)
 
 ### Community 297 - "newsletter-send/news.ts"
-Cohesion: 0.24
-Nodes (17): decode(), fetchMusicNewsReport(), httpUrl(), isMusicRelatedStory(), linkOf(), LOCAL_MUSIC_HEADLINE, meaningfulSummary(), MUSIC_NEWS_FEEDS (+9 more)
+Cohesion: 0.25
+Nodes (16): decode(), fetchMusicNewsReport(), httpUrl(), linkOf(), LOCAL_MUSIC_HEADLINE, meaningfulSummary(), MUSIC_NEWS_FEEDS, NEWS_WINDOW_MS (+8 more)
 
 ### Community 298 - "de"
-Cohesion: 0.18
-Nodes (14): ae(), Be(), $d(), de(), fe(), ka(), ma(), me() (+6 more)
+Cohesion: 0.21
+Nodes (13): Be(), $d(), de(), fe(), ha(), ka(), ma(), me() (+5 more)
 
-### Community 299 - "src/components/search/RedesignedSearchPage.tsx"
-Cohesion: 0.04
-Nodes (42): searchEventsFuzzy(), OnboardingReminderBanner(), OnboardingReminderBannerProps, ArtistHit, PassportBucketListView(), PassportBucketListViewProps, ALL_TAB_KEYS, ArtistResults() (+34 more)
+### Community 299 - "UnifiedArtistSearchService"
+Cohesion: 0.11
+Nodes (9): UnifiedArtistSearchService, ArtistMember, ArtistProfile, ArtistProfileSummary, ExternalIdentifier, FoundingLocation, JamBaseArtistResponse, SameAsLink (+1 more)
 
 ### Community 300 - "board_measure"
-Cohesion: 0.42
-Nodes (10): board_measure(), board_palette(), draw_flags(), draw_lightness(), draw_split(), draw_wheel(), font(), rgb_hex() (+2 more)
+Cohesion: 0.38
+Nodes (11): board_measure(), board_palette(), draw_flags(), draw_lightness(), draw_split(), draw_wheel(), font(), rgb_hex() (+3 more)
 
 ### Community 301 - "npx"
 Cohesion: 0.05
-Nodes (37): Doing it by hand, For the agent doing the install, Installing ghost-editor, Windows, npx(), Rendering, Moving Map Render Stability, Plate sizing and sharpness (+29 more)
+Nodes (36): Doing it by hand, For the agent doing the install, Installing ghost-editor, Windows, npx(), Moving Map Render Stability, Plate sizing and sharpness, Required pattern: fixed map plate (+28 more)
 
 ### Community 302 - "News"
-Cohesion: 0.13
-Nodes (7): Sound effects and music (Mixkit + a CC0 pack), adv(), esc(), _font(), fr(), is_cyr(), News
+Cohesion: 0.12
+Nodes (10): adv(), ensure_fonts(), esc(), _font(), fr(), is_cyr(), News, norm() (+2 more)
 
 ### Community 304 - "Layer"
-Cohesion: 0.05
-Nodes (11): DataStory, Layer, ramp(), text_w(), Build, Calls, Credit, Data Story (+3 more)
+Cohesion: 0.07
+Nodes (8): Layer, text_w(), Build, Calls, Credit, Data Story, What it needs, Where things are
 
-### Community 305 - "review/[id].tsx"
-Cohesion: 0.05
-Nodes (55): CategoryRatingRow(), catStyles, cmtStyles, CommentBodyText(), CommentRow, CommentsSheet(), EventSummary, isUndefinedColumnPostgrestError() (+47 more)
+### Community 305 - "SynthTabBar.tsx"
+Cohesion: 0.08
+Nodes (32): useTourTarget(), LocationSheet(), Props, styles, Props, styles, VIBES, VibeSelectorSheet() (+24 more)
 
 ### Community 306 - "Event de-duplication — 2026-07-17"
 Cohesion: 0.29
@@ -1956,14 +1963,14 @@ Cohesion: 0.33
 Nodes (5): Changed / added, Commands, Credential-dependent next steps, Implementation report — AI Scene Guides, Known limitations
 
 ### Community 308 - "NotificationsFeed"
-Cohesion: 0.20
+Cohesion: 0.19
 Nodes (6): FriendRequestsScreen(), NotificationsScreen(), formatTimeAgo(), NotificationsFeed(), isUuid(), NotificationService
 
 ### Community 309 - "4. The Synth editorial voice"
 Cohesion: 0.33
 Nodes (6): 4. The Synth editorial voice, Good opening patterns, House mechanics, Required qualities, Voice in one sentence, Weak opening patterns
 
-### Community 310 - "remotion-best-practices/remotion-maps/techniques/mapbox/TECHNIQUE.md"
+### Community 310 - "remotion-best-practices/remotion-maps/techniques/maplibre/TECHNIQUE.md"
 Cohesion: 0.05
 Nodes (38): [CesiumJS](techniques/cesium/TECHNIQUE.md), [Mapbox](techniques/mapbox/TECHNIQUE.md), [MapLibre](techniques/maplibre/TECHNIQUE.md), [MapTiler](techniques/maptiler/TECHNIQUE.md), Remotion Maps, [Static map](techniques/static-map/TECHNIQUE.md), Build the flight, Camera behavior (+30 more)
 
@@ -1979,19 +1986,19 @@ Nodes (6): 1. Supabase Integration, Configuration, Database Schema, Key Features
 Cohesion: 0.28
 Nodes (9): Aa(), Animation(), Ca(), Da(), la(), na(), Ua(), Va() (+1 more)
 
-### Community 314 - "preview-fallback-editions.ts"
-Cohesion: 0.08
-Nodes (29): base, env, general, headers, located, now, out, sparse (+21 more)
+### Community 314 - "preview-sam-quality.ts"
+Cohesion: 0.13
+Nodes (21): artists, env, events, headers, listens, out, ranked, rankArtists() (+13 more)
 
 ### Community 316 - "synth-rewind-kit/rewindData.ts"
 Cohesion: 0.16
 Nodes (15): Rewind(), share(), RewindProps, buildSlides(), Community, months, Personal, personalities (+7 more)
 
 ### Community 317 - "nearby.ts"
-Cohesion: 0.06
-Nodes (39): add(), artists, counts, env, events, headers, ids, interestIds (+31 more)
+Cohesion: 0.14
+Nodes (21): ARTIST_LIMIT, ARTIST_QUERY_CAP, artistTitlePattern(), average(), boundingBox(), canonicalState(), eventWithinSavedLocation(), finite() (+13 more)
 
-### Community 318 - "remotion-best-practices/remotion-markup/remotion-maps/techniques/maplibre/TECHNIQUE.md"
+### Community 318 - "remotion-best-practices/remotion-markup/remotion-maps/techniques/mapbox/TECHNIQUE.md"
 Cohesion: 0.04
 Nodes (39): [CesiumJS](techniques/cesium/TECHNIQUE.md), [Mapbox](techniques/mapbox/TECHNIQUE.md), [MapLibre](techniques/maplibre/TECHNIQUE.md), [MapTiler](techniques/maptiler/TECHNIQUE.md), Remotion Maps, [Static map](techniques/static-map/TECHNIQUE.md), Build the flight, Camera behavior (+31 more)
 
@@ -2003,9 +2010,9 @@ Nodes (18): AttendanceRow, computeRewind2026Community(), Db, eventDateOf(), isCa
 Cohesion: 0.60
 Nodes (5): ensure_npm(), node_version_meets_minimum(), run_npm_ci(), run_pod_install(), ci_post_clone.sh script
 
-### Community 322 - "zb"
-Cohesion: 0.22
-Nodes (8): ta(), xa(), zb(), le(), Measured (synthetic catalog: 200k artists, 25k venues, 1.66M events; median of 3, ms), Performance pass — 2026-11-19, Search: what was wrong, What to run, in order
+### Community 322 - "x"
+Cohesion: 0.20
+Nodes (9): ta(), x(), xa(), zb(), le(), Measured (synthetic catalog: 200k artists, 25k venues, 1.66M events; median of 3, ms), Performance pass — 2026-11-19, Search: what was wrong (+1 more)
 
 ### Community 323 - "Synth AI Shadow Slack app"
 Cohesion: 0.33
@@ -2016,16 +2023,16 @@ Cohesion: 0.20
 Nodes (11): BREVO_PACE_MS, BREVO_SEND_URL, BrevoNewsletterMessage, brevoPayload(), DeliveryRejectedError, DeliveryUncertainError, NEWSLETTER_SENDER, paceBrevoSend() (+3 more)
 
 ### Community 325 - "synth-rewind/engine/rewind.ts"
-Cohesion: 0.18
-Nodes (13): Db, haversineKm(), loadRewindInputServer(), ymd(), buildRewind(), Input, labels(), names() (+5 more)
+Cohesion: 0.14
+Nodes (18): Db, haversineKm(), loadRewindInputServer(), ymd(), communityRewind(), quiz, quizResult(), types (+10 more)
 
 ### Community 326 - "auth-send-email/index.ts"
 Cohesion: 0.18
 Nodes (7): assertNoPlaceholders(), AUTH_SENDER, EmailData, escapeHtml(), HookUser, renderWelcome(), simpleAuthEmail()
 
-### Community 328 - "settings.tsx"
-Cohesion: 0.06
-Nodes (55): AccountNavRow(), RowDivider(), SettingsScreen(), SettingsSection(), styles, ToggleRow(), TabLayout(), FEATURE_TOUR_AUTO_MAX_ACCOUNT_AGE_DAYS (+47 more)
+### Community 328 - "shader-layer.mjs"
+Cohesion: 0.14
+Nodes (20): fxHtml, buildEditorialCaptions(), buildMusic(), buildScene(), MOTION_CSS(), norm(), transIn(), transOut() (+12 more)
 
 ### Community 329 - "deploy_production_ready.sh"
 Cohesion: 0.70
@@ -2049,7 +2056,7 @@ Nodes (5): 8.1 What good looks like, 8.2 Recommended Synth Substack formats, 8.3
 
 ### Community 334 - "SocialAnalyticsDashboard.tsx"
 Cohesion: 0.09
-Nodes (42): PlatformInsightCard(), buildMetricCards(), buildPlatformMetrics(), calculateBestPostScore(), calculateGrowthPercent(), DashboardMetric, estimateGainFromPercent(), formatMetricDisplay() (+34 more)
+Nodes (43): PlatformInsightCard(), buildMetricCards(), buildPlatformMetrics(), calculateBestPostScore(), calculateGrowthPercent(), DashboardMetric, estimateGainFromPercent(), formatMetricDisplay() (+35 more)
 
 ### Community 335 - "Synth Skills Bundle"
 Cohesion: 0.40
@@ -2060,8 +2067,8 @@ Cohesion: 0.18
 Nodes (10): Global Constraints, Review Focus, Solid Onboarding Implementation Plan, Task 1: Shared onboarding rules, Task 2: Wire rules into web + iOS profile step, Task 3: SQL — suggested artists RPC + just-announced tier 4, Task 4: Artist step on both platforms, Task 5: Push ask at end of onboarding (iOS) (+2 more)
 
 ### Community 339 - "Colour principles"
-Cohesion: 0.10
-Nodes (18): 10. Contrast floors and the lightness-only repair, 11. Colour-blind safety and meaning, 12. Gradients, overlays and blending, 13. App specifics, 1. Value carries the design, 2. One loudest thing, 3. 60/30/10, 4. Far hues need a second difference (+10 more)
+Cohesion: 0.06
+Nodes (28): 10. Contrast floors and the lightness-only repair, 11. Colour-blind safety and meaning, 12. Gradients, overlays and blending, 13. App specifics, 1. Value carries the design, 2. One loudest thing, 3. 60/30/10, 4. Far hues need a second difference (+20 more)
 
 ### Community 344 - "Key Features"
 Cohesion: 0.40
@@ -2103,13 +2110,17 @@ Nodes (4): DEPLOYMENT.md — Deployment Guide, mobile/PARITY.md — Web vs Expo 
 Cohesion: 0.50
 Nodes (4): Installation, Monorepo layout, Prerequisites, Quick Start
 
-### Community 362 - "skills/remotion-markup/remotion-maps/techniques/maplibre/TECHNIQUE.md"
-Cohesion: 0.05
-Nodes (38): [CesiumJS](techniques/cesium/TECHNIQUE.md), [Mapbox](techniques/mapbox/TECHNIQUE.md), [MapLibre](techniques/maplibre/TECHNIQUE.md), [MapTiler](techniques/maptiler/TECHNIQUE.md), Remotion Maps, [Static map](techniques/static-map/TECHNIQUE.md), Build the flight, Camera behavior (+30 more)
+### Community 362 - "skills/remotion-markup/remotion-maps/techniques/mapbox/TECHNIQUE.md"
+Cohesion: 0.04
+Nodes (39): [CesiumJS](techniques/cesium/TECHNIQUE.md), [Mapbox](techniques/mapbox/TECHNIQUE.md), [MapLibre](techniques/maplibre/TECHNIQUE.md), [MapTiler](techniques/maptiler/TECHNIQUE.md), Remotion Maps, [Static map](techniques/static-map/TECHNIQUE.md), Build the flight, Camera behavior (+31 more)
 
-### Community 376 - "_lib/brevoNewsletter.ts"
-Cohesion: 0.12
-Nodes (23): BREVO_PACE_MS, BREVO_SEND_URL, BrevoNewsletterMessage, brevoPayload(), DeliveryRejectedError, DeliveryUncertainError, NEWSLETTER_SENDER, paceBrevoSend() (+15 more)
+### Community 373 - "newsletterRenderer.ts"
+Cohesion: 0.24
+Nodes (20): absoluteUrl(), BRAND, ctaHtml(), escapeHtml(), featureCard(), getIssueLabel(), hasSectionContent(), hasText() (+12 more)
+
+### Community 376 - "apply-seo-target-seed.ts"
+Cohesion: 0.10
+Nodes (11): byQuery, db, key, now, Seed, seeds, url, loadAllArtists() (+3 more)
 
 ### Community 377 - "API Keys & Services"
 Cohesion: 0.67
@@ -2139,9 +2150,9 @@ Nodes (9): Admin Signup Method Tracking — Design, Data layer, Error handling, 
 Cohesion: 0.11
 Nodes (14): best_frame(), _font(), gradient(), headline_block(), hexrgb(), _label(), load_rgb(), place() (+6 more)
 
-### Community 403 - "Moving Map Render Stability"
-Cohesion: 0.15
-Nodes (10): Moving Map Render Stability, Plate sizing and sharpness, Required pattern: fixed map plate, Symptom and cause, Verification, Moving Map Render Stability, Plate sizing and sharpness, Required pattern: fixed map plate (+2 more)
+### Community 403 - "preview-active-editions.ts"
+Cohesion: 0.10
+Nodes (18): add(), artists, counts, env, events, headers, ids, interestIds (+10 more)
 
 ### Community 404 - "web-frames.mjs"
 Cohesion: 0.08
@@ -2150,6 +2161,10 @@ Nodes (36): a, clampPx(), fmt(), measure(), merge, min, scale, CHROMES (+28 more
 ### Community 466 - "color.py"
 Cohesion: 0.19
 Nodes (13): box_blur(), chrome(), cmd_sample(), cmd_shot(), focus_report(), kind_of(), load(), loud_spots() (+5 more)
+
+### Community 482 - "Board"
+Cohesion: 0.12
+Nodes (3): Board, seed(), core()
 
 ### Community 483 - "contentFilter.ts"
 Cohesion: 0.46
@@ -2168,8 +2183,12 @@ Cohesion: 0.29
 Nodes (6): Files to deploy, Local test results, Screenshot, The Synth Setlist — recommendation-first update (Oct 29, 2026), Validation before sending, What changed
 
 ### Community 488 - "SceneService"
-Cohesion: 0.15
-Nodes (7): MobileScenesRail(), JamBaseEvent, Scene, SceneDetail, SceneParticipant, SceneService, UserSceneProgress
+Cohesion: 0.11
+Nodes (13): 5.1 Current state, 5.2 Friend affinity model (Twitter's `real-graph` analogue), 5.3 Graph traversal candidates, 5.4 Community detection (SimClusters analogue), 5.5 In-network / out-network balance, PHASE 5 — Social graph exploitation (Months 6–9, overlaps Phase 4), MobileScenesRail(), JamBaseEvent (+5 more)
+
+### Community 489 - "CleanOS"
+Cohesion: 0.06
+Nodes (8): CleanOS, _icon_default(), Changelog, Invariants (never change: this is the style), Planning procedure, Slots (content: what the tutorial needs) and their generators, Stan style as a system, Thesis
 
 ### Community 490 - "PHASE 0 — Instrumentation (Weeks 1–3)"
 Cohesion: 0.29
@@ -2187,9 +2206,9 @@ Nodes (39): addLoop(), addSeg(), background(), basicsModel(), beam(), bookModel(
 Cohesion: 0.07
 Nodes (9): esc(), fr(), Hud, Scene, Build, Calls, Credit, Hologram HUD (+1 more)
 
-### Community 495 - "useToast"
+### Community 495 - "admin/src/components/profile/ProfileView.tsx"
 Cohesion: 0.04
-Nodes (130): TrendingWindow(), Chat, ChatMessage, ChatView(), ChatViewProps, MatchesView(), MatchesViewProps, MatchWithChat (+122 more)
+Nodes (51): AboutPage(), AboutPageProps, Event, EventCard(), EventCardProps, EventList(), EventListProps, EventList() (+43 more)
 
 ### Community 496 - "Steps"
 Cohesion: 0.06
@@ -2209,27 +2228,27 @@ Nodes (5): failedInstagram, describeGraphError(), hasPositiveValue(), platformRe
 
 ### Community 500 - "seoul.py"
 Cohesion: 0.07
-Nodes (26): list.json, Pipeline (end to end), Rules (each one bit the smoke test or comes from the reference), Seoul list: a voice-over list over fast B-roll, two type families, phone-UI stickers, an iMessage outro, Worked example, api(), avatar(), card() (+18 more)
+Nodes (22): Pipeline (end to end), api(), avatar(), card(), copy_still(), _crop(), _first(), fr() (+14 more)
 
 ### Community 501 - "rewindSession.ts"
 Cohesion: 0.21
-Nodes (22): allowCors(), bearer(), bodyOf(), canAccessRewind(), Db, fingerprintInput(), generateDeck(), getUserRow() (+14 more)
+Nodes (20): allowCors(), bearer(), bodyOf(), canAccessRewind(), Db, fingerprintInput(), generateDeck(), getUserRow() (+12 more)
 
-### Community 502 - "Kinetic doc as a system"
-Cohesion: 0.20
-Nodes (9): Changelog, House look (fixed: house.json; one house look per style), Kinetic doc as a system, Not yet built (v2), Planning procedure, Prerequisites, Rejected (do not copy), Slots and their generators (the components are new every reel; catalog.json lists what was used) (+1 more)
+### Community 502 - "TicketsVideo.tsx"
+Cohesion: 0.24
+Nodes (17): Bar(), Beats, Caption, Captions(), card, fade(), FeePile(), Flash() (+9 more)
 
-### Community 503 - "(tabs)/index.tsx"
+### Community 503 - "event/[id].tsx"
 Cohesion: 0.03
-Nodes (128): ArtistDetailScreen(), EventRow, fetchUpcomingEventPages(), fillMissingVenueNames(), mapEventRow(), ReviewRow, styles, CalendarScreen() (+120 more)
+Nodes (113): ArtistDetailScreen(), EventRow, fetchUpcomingEventPages(), fillMissingVenueNames(), mapEventRow(), ReviewRow, styles, EntityFollowersScreen() (+105 more)
 
 ### Community 504 - "os"
 Cohesion: 0.04
-Nodes (55): snap(), clip_path(), cmd_avatar(), cmd_cutout(), cmd_still(), cmd_voice(), cmd_words(), dur() (+47 more)
+Nodes (52): ensure_ttf(), probe_dur(), media_size(), main(), table(), clip_path(), cmd_avatar(), cmd_cutout() (+44 more)
 
 ### Community 506 - "vendor/hf-paper.js"
-Cohesion: 0.09
-Nodes (34): he(), ar(), as(), Co(), cs(), ct(), Ha(), ir() (+26 more)
+Cohesion: 0.08
+Nodes (36): ae(), he(), pe(), ar(), as(), Co(), cs(), ct() (+28 more)
 
 ### Community 507 - "fb"
 Cohesion: 0.33
@@ -2252,8 +2271,8 @@ Cohesion: 0.33
 Nodes (6): 3.1 Learning-to-Rank replaces the hand-tuned coefficients, 3.2 Position-bias correction — **do this simultaneously, not later**, 3.3 Keep the stochastic selection, 3.4 Add a small randomization slice, Phase 3 exit criteria, PHASE 3 — Learned ranker (Months 3–5)
 
 ### Community 515 - "image"
-Cohesion: 0.04
-Nodes (64): 1. Route: what is the visual for?, 2. Measure, 3. Look before judging, 4. Walk the checks in order, 5. Fix, 6. Write the critique, 7. Check before sending, Colour analysis (+56 more)
+Cohesion: 0.05
+Nodes (50): 1. Route: what is the visual for?, 2. Measure, 3. Look before judging, 4. Walk the checks in order, 5. Fix, 6. Write the critique, 7. Check before sending, Colour analysis (+42 more)
 
 ### Community 516 - "emptyMetrics"
 Cohesion: 0.33
@@ -2264,7 +2283,7 @@ Cohesion: 0.17
 Nodes (11): 1. Breadth first: explore every direction, 2. Generate assets that bring the vision to life, 3. Depth: polish to an extreme, 4. Verify every frame: measure, don't eyeball, 5. Critique: one round unless the user asks for more, 6. Final pass: zero mistakes, Design from a system, Load first (+3 more)
 
 ### Community 519 - "Scene"
-Cohesion: 0.05
+Cohesion: 0.06
 Nodes (7): Build, Calls, Tactile paper, Where things are, Scene, Transition props, Transition props
 
 ### Community 520 - "ML_ROADMAP.md"
@@ -2275,37 +2294,37 @@ Nodes (9): 6.1 Why this fits Synth unusually well, 6.2 MMoE, 6.3 Practical warni
 Cohesion: 0.05
 Nodes (34): Delaying, Importing Audio, Muting, Pitch, Prerequisites, Speed, Trimming, Using audio in Remotion (+26 more)
 
-### Community 522 - "calendarDayRank.ts"
-Cohesion: 0.33
-Nodes (7): CalendarTaste, calendarTasteScore(), EMPTY_CALENDAR_TASTE, genreSlug(), loadCalendarTaste(), RankableEvent, rankCalendarDayEvents()
+### Community 523 - "shots.py"
+Cohesion: 0.29
+Nodes (11): art(), board(), cutout(), data_uri(), env_key(), fetch(), font(), main() (+3 more)
 
-### Community 523 - "inAppBrowserEscape.ts"
-Cohesion: 0.33
-Nodes (6): useInAppBrowserEscape(), detectInAppBrowser(), escapeInAppBrowser(), InAppBrowserHost, isAndroid(), isIOS()
-
-### Community 524 - "Recipes"
-Cohesion: 0.06
-Nodes (32): Async buttons, Carousels, Drawer and sheet, Entrances: split, then stagger, Exit timing in CSS, Exits, Expanders, Icon swaps (+24 more)
-
-### Community 525 - "Button"
+### Community 524 - "translate"
 Cohesion: 0.03
-Nodes (199): buildCommentTree(), DEFAULT_VISIBLE_REPLIES, flattenVisibleComments(), mergeVisibleReplyCounts(), nextVisibleReplyCount(), visibleCountsForFocus(), UserNearVerification, VerificationManagement() (+191 more)
+Nodes (68): Async buttons, Carousels, Drawer and sheet, Entrances: split, then stagger, Exit timing in CSS, Exits, Expanders, Icon swaps (+60 more)
+
+### Community 525 - "src/components/UnifiedFeed.tsx"
+Cohesion: 0.02
+Nodes (146): buildCommentTree(), DEFAULT_VISIBLE_REPLIES, flattenVisibleComments(), mergeVisibleReplyCounts(), nextVisibleReplyCount(), visibleCountsForFocus(), groupTravelPinsByLocation(), CommentMentionText() (+138 more)
 
 ### Community 526 - "admin/src/types/spotify.ts"
-Cohesion: 0.22
+Cohesion: 0.25
 Nodes (7): SpotifyAlbum, SpotifyAuthConfig, SpotifyAuthResponse, SpotifyCurrentlyPlayingResponse, SpotifyExternalUrls, SpotifyFollowers, SpotifyImage
 
 ### Community 527 - "Synth ↔ Pick Five account linking"
 Cohesion: 0.20
 Nodes (9): I(), 1. Redirect (Synth → Pick Five), 2. API (your server → Synth), 3. Synth link (Pick Five → Synth), 4. Disconnect in Synth (Synth → your server), Errors, POST `redeem`, POST `revoke` (+1 more)
 
-### Community 528 - "Styles"
-Cohesion: 0.25
-Nodes (6): Caption and overlay safety (all styles), Keeping every reel fresh (same style, not the same reel), Picking a style, Recipes (beyond the presets), Saving a new style (from a reference study or a reel the user loved), Styles
+### Community 528 - "Beats"
+Cohesion: 0.22
+Nodes (7): Beats, Caption and overlay safety (all styles), Keeping every reel fresh (same style, not the same reel), Picking a style, Recipes (beyond the presets), Saving a new style (from a reference study or a reel the user loved), Styles
+
+### Community 529 - "src/components/ArtistCard.tsx"
+Cohesion: 0.05
+Nodes (48): ArtistCardProps, ArtistSearchBox(), ArtistSearchBoxProps, Event, EventCard(), EventCardProps, EventDetailsStep(), Table (+40 more)
 
 ### Community 530 - "example/reel.py"
-Cohesion: 0.07
-Nodes (15): balance(), battery(), brain(), cell(), charge(), dotted(), fork(), moon() (+7 more)
+Cohesion: 0.06
+Nodes (17): balance(), battery(), bowl(), brain(), cell(), charge(), dotted(), fork() (+9 more)
 
 ### Community 531 - "broll_vision.py"
 Cohesion: 0.11
@@ -2319,9 +2338,9 @@ Nodes (13): Details, How long?, Motion, Physical motion and choreography, Polish
 Cohesion: 0.14
 Nodes (14): Accent, App layout, Buttons, Dark, Depth, Icons, Light, Motion (+6 more)
 
-### Community 536 - "3. How should it move?"
+### Community 536 - "Techniques"
 Cohesion: 0.05
-Nodes (40): 1. Should it move?, 2. Where should the eye go?, 3. How should it move?, 4. Can people find it, hit it and choose it?, 5. Can people finish?, Anticipation, Arcs, Compound motion and loops (+32 more)
+Nodes (40): Arcs, Cross-fades and groups, Curves, Debugging, Interruptibility, Loops, Mapping one value to another, Masks and reveals (+32 more)
 
 ### Community 539 - "main"
 Cohesion: 0.10
@@ -2332,8 +2351,8 @@ Cohesion: 0.29
 Nodes (5): inPlace, Item, weave(), woven, weaveJustAnnouncedIntoFeed()
 
 ### Community 541 - "caption-templates.mjs"
-Cohesion: 0.11
-Nodes (29): BASE, buildTemplateCaptions(), captionTemplate(), coreOf(), emitter(), esc(), FILE_STEM, finish() (+21 more)
+Cohesion: 0.12
+Nodes (28): BASE, buildTemplateCaptions(), captionTemplate(), coreOf(), emitter(), esc(), FILE_STEM, finish() (+20 more)
 
 ### Community 542 - "Signs of slop"
 Cohesion: 0.15
@@ -2356,36 +2375,36 @@ Cohesion: 0.17
 Nodes (11): dependencies, playwright-core, sharp, description, engines, node, name, private (+3 more)
 
 ### Community 548 - "video-studio/package.json"
-Cohesion: 0.06
-Nodes (30): allowScripts, esbuild, description, engines, node, eslint, react, react-dom (+22 more)
+Cohesion: 0.05
+Nodes (37): allowScripts, esbuild, description, devDependencies, eslint, prettier, @remotion/eslint-config-flat, @types/react (+29 more)
 
 ### Community 549 - "Steps"
 Cohesion: 0.18
 Nodes (10): 1. Pick the one idea, 2. Answer first, 3. Build from zero, in order, 4. Keep the real terms, and define them, 5. Use an analogy only where it earns its place, 6. Sound like a person, 7. Check it as the reader, Deliver (+2 more)
 
 ### Community 551 - "THIRD_PARTY/README.md"
-Cohesion: 0.09
-Nodes (12): Third-party sources: caption templates, Fonts (`templates/fonts/`), Third-party code and data: transitions and film looks, Third-party code, weights and ideas: person matte (`scripts/matte.py`) and cutout effects (`scripts/cutout_fx.py`), Models, Third-party code, data and weights, Runtime tools and services (not bundled), Third-party sources: workflow tools (approval sheet, render report, taste, save_style) (+4 more)
+Cohesion: 0.07
+Nodes (20): Captions that stay off the face, Copying a reference edit, How ghost-editor works, Licences, Sound, Styles, The pipeline, What's in the repo (+12 more)
 
 ### Community 552 - "Root.tsx"
-Cohesion: 0.15
-Nodes (14): Arc(), arcLength, Atom(), HelloWorld(), HelloWorldProps, Logo, LogoInner(), LogoProps (+6 more)
+Cohesion: 0.11
+Nodes (19): Arc(), arcLength, Atom(), HelloWorld(), HelloWorldProps, Logo, LogoInner(), LogoProps (+11 more)
 
 ### Community 553 - "cutout_fx.py"
 Cohesion: 0.11
 Nodes (18): checker(), _contour(), fx_bg_blur(), fx_neon(), fx_selective(), fx_spotlight(), grade(), has_audio() (+10 more)
 
 ### Community 555 - "RESULT as a system"
-Cohesion: 0.08
-Nodes (23): components(), House look (fixed), Face RESULT (the talking-head mode; faceresult.py), Generator, House look (fixed), Invariants, Planning procedure, RESULT as a system (+15 more)
+Cohesion: 0.10
+Nodes (18): components(), House look (fixed), Face RESULT (the talking-head mode; faceresult.py), Generator, House look (fixed), Invariants, Planning procedure, RESULT as a system (+10 more)
 
 ### Community 556 - "src/hf-paper.js"
-Cohesion: 0.14
-Nodes (22): Third-party code and assets: shader looks and animated emoji, 2. Open-source libraries (outside the registry), api, drawLayer(), frameAt(), genImage(), init(), jitterParams() (+14 more)
+Cohesion: 0.15
+Nodes (21): Third-party code and assets: shader looks and animated emoji, api, drawLayer(), frameAt(), genImage(), init(), jitterParams(), layers (+13 more)
 
 ### Community 557 - "B-roll, covers and motion: the rules and their QA"
-Cohesion: 0.18
-Nodes (10): 1. Covers: keep the glances, 2. Budgets (talking-head styles; the QA fails past them), 4. Grade conform (`scripts/insert_prep.py`), 5. Motion and type, 5b. One fixed house look per style, 6. Style prerequisites (say so, and propose another style), 7. Render hygiene, 8. Process (+2 more)
+Cohesion: 0.08
+Nodes (21): Changelog, House look (fixed: house.json; one house look per style), Invariants (never change: this is the style), Kinetic doc as a system, Not yet built (v2), Planning procedure, Prerequisites, Rejected (do not copy) (+13 more)
 
 ### Community 558 - "The passes"
 Cohesion: 0.20
@@ -2399,28 +2418,24 @@ Nodes (17): Background, blur(), clamp01(), clean_plate(), ease_out_back(), ease_
 Cohesion: 0.10
 Nodes (18): `<HtmlInCanvasMotionBlur>`, Motion blur, Motion blur on transitions, `shutterAngle` and `samples`, Available transition types, Calculating total composition duration, Custom presentation, Duration calculation (+10 more)
 
-### Community 561 - "admin/src/types/database.ts"
-Cohesion: 0.25
-Nodes (7): Chat, EventInterest, Match, Message, Profile, UserJamBaseEvent, UserSwipe
-
 ### Community 562 - "allframes_qa.py"
-Cohesion: 0.14
-Nodes (17): 0. Hard rules (they override everything below), api_key(), build_prompt(), clean(), is_transient(), load_rules(), main(), NoRules (+9 more)
+Cohesion: 0.15
+Nodes (16): 0. Hard rules (they override everything below), api_key(), build_prompt(), clean(), is_transient(), load_rules(), main(), NoRules (+8 more)
 
 ### Community 563 - "matte.py"
-Cohesion: 0.08
-Nodes (19): blur_fusion_fields(), _box(), covered(), DeadbandEMA, decode(), encoder(), fast_guided_upsample(), frames() (+11 more)
+Cohesion: 0.11
+Nodes (15): covered(), DeadbandEMA, decode(), encoder(), frames(), hf_dir(), log(), main() (+7 more)
 
 ### Community 564 - "streamingLinkStatus.ts"
-Cohesion: 0.16
-Nodes (16): StatsService, StreamingStats, isEmptySpotifySync(), SPOTIFY_EMPTY_SYNC_MESSAGE, streamingRowHasData(), detectProviderFromProfileUrl(), getStreamingLinkStatus(), hasAnyStatsSnapshot() (+8 more)
+Cohesion: 0.17
+Nodes (15): StatsService, StreamingStats, isEmptySpotifySync(), SPOTIFY_EMPTY_SYNC_MESSAGE, streamingRowHasData(), detectProviderFromProfileUrl(), getStreamingLinkStatus(), hasAnyStatsSnapshot() (+7 more)
 
 ### Community 565 - "Verification"
 Cohesion: 0.22
 Nodes (8): Capture the iOS Simulator, Capture the web, Contents, Cover every state, Measure spacing and alignment, Read motion frame by frame, Verification, When a script fails
 
 ### Community 566 - "kinetic.mjs"
-Cohesion: 0.17
+Cohesion: 0.15
 Nodes (17): Third-party sources: kinetic type (`textfx` beats), alignTimes(), blockHeight(), BRUSH, buildKinetic(), colorOf(), E1(), fontStack() (+9 more)
 
 ### Community 567 - "src/synthRewind.ts"
@@ -2440,16 +2455,20 @@ Cohesion: 0.19
 Nodes (20): AppIcon(), Caption, Captions(), clamp, fadeOut(), Flash(), { fontFamily }, Highlight() (+12 more)
 
 ### Community 571 - "NotificationItem.tsx"
-Cohesion: 0.17
-Nodes (9): NotificationItem(), NotificationItemProps, NotificationService, Notification, NotificationData, NotificationFilters, NotificationStats, NotificationType (+1 more)
+Cohesion: 0.18
+Nodes (8): NotificationItemProps, NotificationService, Notification, NotificationData, NotificationFilters, NotificationStats, NotificationType, NotificationWithDetails
 
-### Community 572 - "How ghost-editor works"
-Cohesion: 0.25
-Nodes (8): Captions that stay off the face, Copying a reference edit, How ghost-editor works, Licences, Sound, Styles, The pipeline, What's in the repo
+### Community 572 - "skills/remotion-markup/remotion-maps/techniques/maplibre/TECHNIQUE.md"
+Cohesion: 0.13
+Nodes (13): Moving Map Render Stability, Plate sizing and sharpness, Required pattern: fixed map plate, Symptom and cause, Verification, Animated flight route example, Basic map example, Camera guidance (+5 more)
 
 ### Community 573 - "genreEvents.ts"
-Cohesion: 0.22
-Nodes (12): expandCaseVariants(), GENRE_CHAT_TAG_MAP, GENRE_CHAT_TAG_MAP_BASE, fetchRandomInWindow(), flattenVenueArtistNames(), GenreChatEventRow, getUpcomingEventsForGenreChat(), NearbyParams (+4 more)
+Cohesion: 0.20
+Nodes (13): expandCaseVariants(), GENRE_CHAT_TAG_MAP, GENRE_CHAT_TAG_MAP_BASE, fetchRandomInWindow(), flattenVenueArtistNames(), GenreChatEventRow, getUpcomingEventsForGenreChat(), NearbyParams (+5 more)
+
+### Community 574 - "NewFriendCelebrationModal.tsx"
+Cohesion: 0.21
+Nodes (13): canvas-confetti, CelebrationEvent, EventCard(), initialsFromDisplayName(), NewFriendCelebrationModal(), NewFriendCelebrationModalProps, PILL_STYLE, SharedFollow (+5 more)
 
 ### Community 575 - "venv.sh"
 Cohesion: 0.21
@@ -2523,13 +2542,13 @@ Nodes (15): A, AB, B, clip, __dir, even, havKm(), hs (+7 more)
 Cohesion: 0.12
 Nodes (14): Azure Container Apps, Cloudflare Containers, Comparison of SSR methods, GitHub Actions, Plain Node.js APIs, Remotion Lambda, Steps to set up Lambda, Vercel (+6 more)
 
-### Community 595 - "Moving Map Render Stability"
-Cohesion: 0.33
-Nodes (5): Moving Map Render Stability, Plate sizing and sharpness, Required pattern: fixed map plate, Symptom and cause, Verification
+### Community 595 - "seoSearchData.ts"
+Cohesion: 0.26
+Nodes (12): base64url(), bingDate(), fetchBing(), fetchGoogle(), googleAccessToken(), googleSites(), gscQuery(), handler() (+4 more)
 
-### Community 596 - "skills/remotion-markup/remotion-maps/techniques/mapbox/TECHNIQUE.md"
-Cohesion: 0.12
-Nodes (14): Moving Map Render Stability, Plate sizing and sharpness, Required pattern: fixed map plate, Symptom and cause, Verification, Animated flight route example, Basic map example, Camera guidance (+6 more)
+### Community 596 - "newsletter.ts"
+Cohesion: 0.14
+Nodes (13): NewsletterBackgroundStyle, NewsletterCtaStyle, NewsletterLink, NewsletterListItem, NewsletterPersonalizationConfidence, NewsletterPersonalizationDataField, NewsletterSection, NewsletterSectionFallbackContent (+5 more)
 
 ### Community 597 - "taste.mjs"
 Cohesion: 0.19
@@ -2579,13 +2598,9 @@ Nodes (11): bearing(), CesiumFlythrough(), CesiumFlythroughProps, clamp(), Flyov
 Cohesion: 0.40
 Nodes (5): Direction, Final audit, Run it, Subtract first, Unslop
 
-### Community 612 - "Moving Map Render Stability"
-Cohesion: 0.33
-Nodes (5): Moving Map Render Stability, Plate sizing and sharpness, Required pattern: fixed map plate, Symptom and cause, Verification
-
-### Community 614 - "PHASE 5 — Social graph exploitation (Months 6–9, overlaps Phase 4)"
-Cohesion: 0.40
-Nodes (5): 5.2 Friend affinity model (Twitter's `real-graph` analogue), 5.3 Graph traversal candidates, 5.4 Community detection (SimClusters analogue), 5.5 In-network / out-network balance, PHASE 5 — Social graph exploitation (Months 6–9, overlaps Phase 4)
+### Community 612 - "3. How should it move?"
+Cohesion: 0.14
+Nodes (14): 3. How should it move?, Anticipation, Arcs, Compound motion and loops, Follow through, Interruptible, Make it mean something, Origin (+6 more)
 
 ### Community 615 - "3. Slots (content: what the script needs; the components are new every reel) and their generators"
 Cohesion: 0.13
@@ -2593,23 +2608,23 @@ Nodes (14): 1. The thesis (why the style works), 2. Invariants (never change: th
 
 ### Community 616 - "json"
 Cohesion: 0.03
-Nodes (40): api(), cam(), draw_group(), ft(), grow(), norm(), st(), tw() (+32 more)
+Nodes (39): api(), cam(), draw_group(), ft(), grow(), norm(), st(), tw() (+31 more)
 
 ### Community 617 - "src/components/events/EventDetailsModal.tsx"
-Cohesion: 0.02
-Nodes (106): buildShareLandingUrl(), ArtistFollowButton(), ArtistFollowButtonProps, JamBaseAttribution(), JamBaseAttributionProps, JamBaseAttributionFooter(), JamBaseAttributionFooterProps, GenreShowsModalProps (+98 more)
+Cohesion: 0.03
+Nodes (92): JamBaseAttribution(), JamBaseAttributionProps, JamBaseAttributionFooter(), JamBaseAttributionFooterProps, VerifiedChatBadgeProps, GenreShowsModalProps, ArtistDetailModal(), ArtistDetailModalProps (+84 more)
 
 ### Community 618 - "compilerOptions"
 Cohesion: 0.14
 Nodes (13): compilerOptions, esModuleInterop, forceConsistentCasingInFileNames, jsx, lib, module, moduleResolution, noEmit (+5 more)
 
-### Community 619 - "rline"
-Cohesion: 0.22
-Nodes (10): bed(), book(), cross(), day(), phone(), phone_apps(), rline(), rrect() (+2 more)
+### Community 619 - "audit-newsletter-real-users.ts"
+Cohesion: 0.32
+Nodes (11): AuditRow, bucketMatch(), hasHistory(), hasInterestSignals(), hasLocation(), hasMusic(), isBrandNew(), qualityFlagsForRow() (+3 more)
 
-### Community 620 - "loadRewindInput.ts"
-Cohesion: 0.70
-Nodes (4): fetchPassportUnlockProgress(), haversineKm(), loadRewindInput(), ymd()
+### Community 620 - "blur_fusion_fields"
+Cohesion: 0.21
+Nodes (5): Third-party code, weights and ideas: person matte (`scripts/matte.py`) and cutout effects (`scripts/cutout_fx.py`), blur_fusion_fields(), _box(), fast_guided_upsample(), Refiner
 
 ### Community 621 - "Design"
 Cohesion: 0.18
@@ -2647,10 +2662,6 @@ Nodes (11): Changelog, Halftone Dossier as a system, House look (fixed: house.js
 Cohesion: 0.17
 Nodes (11): Changelog, Hologram HUD as a system, House look (fixed: house.json), Invariants (never change: this is the style), Not yet built (catalog.json ideas_not_built_yet), Planning procedure, Prerequisites, Rejected (do not copy) (+3 more)
 
-### Community 632 - "txt"
-Cohesion: 0.17
-Nodes (4): esc(), fit(), tstyle(), txt()
-
 ### Community 633 - "News Package as a system"
 Cohesion: 0.17
 Nodes (11): Changelog, House look (fixed: house.json), Invariants (never change: this is the style), News Package as a system, Not yet built (catalog.json ideas_not_built_yet), Planning procedure, Prerequisites, Rejected (do not copy) (+3 more)
@@ -2676,12 +2687,12 @@ Cohesion: 0.18
 Nodes (10): pencil-write, duration, file, licence, licensed, mixkit_id, peak_db, role (+2 more)
 
 ### Community 639 - "Style libraries for the "@loompixual RESULT" podcast-edit look"
-Cohesion: 0.18
-Nodes (10): 0. TL;DR stack (what to actually use), 1. HyperFrames registry hits (`$S/scripts/hf.sh catalog --query … --json`), 3. Film dust, scratches and grain overlays, 4. Paper, polaroid and sticker cut-out cards, 5. Fonts (all on Google Fonts; SIL OFL unless noted, so free to embed), 6. Hand-drawn arrow and doodle SVG packs, 7. Integration recipe for HyperFrames (one paused timeline), 8. Vocabulary for the look (reference only) (+2 more)
-
-### Community 640 - "Step Deck as a system"
 Cohesion: 0.17
-Nodes (11): Changelog, House look (fixed: house.json), Invariants (never change: this is the style), Not yet built (catalog.json ideas_not_built_yet), Planning procedure, Prerequisites, Rejected (do not copy), Slots and their generators (the components are new every reel; catalog.json lists what was used) (+3 more)
+Nodes (11): 0. TL;DR stack (what to actually use), 1. HyperFrames registry hits (`$S/scripts/hf.sh catalog --query … --json`), 2. Open-source libraries (outside the registry), 3. Film dust, scratches and grain overlays, 4. Paper, polaroid and sticker cut-out cards, 5. Fonts (all on Google Fonts; SIL OFL unless noted, so free to embed), 6. Hand-drawn arrow and doodle SVG packs, 7. Integration recipe for HyperFrames (one paused timeline) (+3 more)
+
+### Community 640 - "commentThreads.test.ts"
+Cohesion: 0.18
+Nodes (10): a, b, byId, collapsed, nestedLegacy, replyToA, revealed, root (+2 more)
 
 ### Community 641 - "artistEventsNearby.ts"
 Cohesion: 0.20
@@ -2887,6 +2898,10 @@ Nodes (10): wood-sanding, duration, file, licence, licensed, mixkit_id, peak_db,
 Cohesion: 0.20
 Nodes (10): wood-saw, duration, file, licence, licensed, mixkit_id, peak_db, role (+2 more)
 
+### Community 693 - "Button/SynthButton.tsx"
+Cohesion: 0.25
+Nodes (8): Borders, Gradients, IconSizes, Radii, Sizing, Spacing, Typography, ZIndices
+
 ### Community 695 - "Add an Element"
 Cohesion: 0.20
 Nodes (9): 1. Get the Element page URL and install its Element library, 2. Dry run, 3. Install, 4. Adapt and preview, Add an Element, Element libraries, Elements, Install an Element library (+1 more)
@@ -2947,6 +2962,10 @@ Nodes (9): vastness, duration, file, licence, lufs_i, mood, source, styles (+1 m
 Cohesion: 0.22
 Nodes (9): vocal-percussions, duration, file, licence, lufs_i, mood, source, styles (+1 more)
 
+### Community 711 - "regenerate-newsletter-utf8-demos.ts"
+Cohesion: 0.31
+Nodes (8): assertUtf8Document(), MOJIBAKE_PATTERNS, OUT_DIR, PRESETS, run(), SAM_OUT, scanMojibake(), writeUtf8Html()
+
 ### Community 712 - "Whiteboard: a marker board draws each thought over the speaker's talking head"
 Cohesion: 0.22
 Nodes (8): Anatomy, Checks that caught real problems, Footage, Pipeline, reel.py (a generator per reel, keyed to words), The build refuses (fix the generator, never the check), Whiteboard: a marker board draws each thought over the speaker's talking head, Worked example
@@ -2963,17 +2982,25 @@ Nodes (8): Audio Visualization in Remotion, Bass-Reactive Effects, Loading Audio
 Cohesion: 0.22
 Nodes (8): Alternative, Basic usage, Getting GIF duration, Looping behavior, Playback speed, Sizing and fit, Styling, Using Animated images in Remotion
 
+### Community 716 - "import-brevo-logs-csv.mjs"
+Cohesion: 0.31
+Nodes (9): CSV_EVENT_MAP, __dirname, loadEnvLocal(), main(), normalizeCsvEventType(), parseBrevoExportTimestamp(), parseCsv(), parseCsvLine() (+1 more)
+
 ### Community 717 - "send-engagement-notifications.mjs"
 Cohesion: 0.33
 Nodes (7): __dirname, __filename, getSupabaseClient(), main(), sendAttendanceReminders(), sendFriendInterestDigest(), ymd()
 
 ### Community 718 - "Playbook: every style, every building block, everything we learned"
-Cohesion: 0.25
+Cohesion: 0.22
 Nodes (8): Cost: what a reel costs in Claude usage, and how to keep it low, Named styles (recipes), Pipeline, Playbook: every style, every building block, everything we learned, Presets (one line in reel.json: `"style": "<name>"`), Sound, Type (free, OFL, Latin + Cyrillic), What we learned (each rule came from a real mistake or a measurement)
 
 ### Community 719 - "Whiteboard as a system"
 Cohesion: 0.25
 Nodes (7): Generator, House look (fixed), Invariants, Planning procedure, Slots (content: what the story needs), Thesis, Whiteboard as a system
+
+### Community 720 - "Using Animated images in Remotion"
+Cohesion: 0.22
+Nodes (8): Alternative, Basic usage, Getting GIF duration, Looping behavior, Playback speed, Sizing and fit, Styling, Using Animated images in Remotion
 
 ### Community 721 - "7. Instagram Platform API (Edge Function)"
 Cohesion: 0.29
@@ -2987,10 +3014,6 @@ Nodes (6): a-new-life, added, file, licence, mood, source
 Cohesion: 0.29
 Nodes (6): Beats (timing set to the real voiceover once generated), Build, Look, Script, Sound, "Two directions" — explainer reel plan (9:16, ~60 s)
 
-### Community 724 - "adv"
-Cohesion: 0.15
-Nodes (4): adv(), check_glyphs(), _font(), is_cyr()
-
 ### Community 725 - "ai-tag.mjs"
 Cohesion: 0.57
 Nodes (5): AI_TAGS, aiTag(), call(), PROMPT(), validateKey()
@@ -2999,13 +3022,17 @@ Nodes (5): AI_TAGS, aiTag(), call(), PROMPT(), validateKey()
 Cohesion: 0.31
 Nodes (6): apca(), cmd_contrast(), describe(), lch_of(), reach(), temp()
 
-### Community 728 - "devDependencies"
+### Community 727 - "admin/src/services/simpleEventRecommendationService.ts"
 Cohesion: 0.29
-Nodes (7): devDependencies, eslint, prettier, @remotion/eslint-config-flat, @types/react, @types/web, typescript
+Nodes (6): SimpleRecommendationParams, SimpleRecommendationResult, SimpleRecommendedEvent, UserStreamingStatsInsert, UserStreamingStatsSummary, UserTopArtist
 
 ### Community 730 - "5. Cities API Integration"
 Cohesion: 0.33
 Nodes (6): 5. Cities API Integration, API Endpoints Used, Configuration, Overview, Services, Use Cases
+
+### Community 731 - "Using Three.js and React Three Fiber in Remotion"
+Cohesion: 0.29
+Nodes (6): Animate using `useCurrentFrame()`, No animations not driven by `useCurrentFrame()`, Prerequisites, Using `<Sequence>` inside `<ThreeCanvas>`, Using Three.js and React Three Fiber in Remotion, Using ThreeCanvas
 
 ### Community 732 - "a-baby-story"
 Cohesion: 0.33
@@ -3043,6 +3070,14 @@ Nodes (6): staring-at-the-night-sky, added, file, licence, mood, source
 Cohesion: 0.33
 Nodes (6): the-long-road, added, file, licence, mood, source
 
+### Community 741 - "Using Three.js and React Three Fiber in Remotion"
+Cohesion: 0.29
+Nodes (6): Animate using `useCurrentFrame()`, No animations not driven by `useCurrentFrame()`, Prerequisites, Using `<Sequence>` inside `<ThreeCanvas>`, Using Three.js and React Three Fiber in Remotion, Using ThreeCanvas
+
+### Community 742 - "reviewEventMatch"
+Cohesion: 0.43
+Nodes (5): Id, reviewEventMatch(), reviewQuoteFor(), sameId(), review
+
 ### Community 743 - "News Package"
 Cohesion: 0.33
 Nodes (5): Calls, Credit, News Package, What it needs, Where things are
@@ -3072,8 +3107,8 @@ Cohesion: 0.33
 Nodes (5): Custom geodata mode, Decision rule, Hybrid mode, Map element data sources, MapTiler vector mode
 
 ### Community 750 - "text_contrast"
-Cohesion: 0.40
-Nodes (3): floors_for(), otsu(), text_contrast()
+Cohesion: 0.29
+Nodes (5): floors_for(), otsu(), text_contrast(), to_linear(), wcag()
 
 ### Community 751 - "newsletter-send/newsletterDelivery.ts"
 Cohesion: 0.21
@@ -3147,41 +3182,53 @@ Nodes (3): Fetching a page as Markdown, Searching the docs, Workflow
 Cohesion: 0.27
 Nodes (10): PM_STATUSES, PmTaskStatus, extractMention(), HELP_TEXT, ParsedAssign, ParsedCommand, parseDue(), parseTaskCommand() (+2 more)
 
+### Community 788 - "scripts"
+Cohesion: 0.33
+Nodes (6): scripts, android, ios, postinstall, start, web
+
+### Community 789 - "shareSummaryCard.ts"
+Cohesion: 0.53
+Nodes (5): Slide, loadImage(), renderRewindSummaryCard(), shareRewindSummary(), wrap()
+
 ### Community 790 - "extractNotes.ts"
 Cohesion: 0.36
 Nodes (9): applyAutoAssignees(), extractActionItemsFromNotes(), ExtractedActionItem, heuristicExtract(), inferAssigneeFromText(), memberLabel(), MemberRow, nameTokens() (+1 more)
+
+### Community 791 - "darkMode.ts"
+Cohesion: 0.33
+Nodes (4): DARK, meta, NEWSLETTER_DARK_MODE_MARK, styleBlock
 
 ### Community 792 - "HyperFrames Composition Project"
 Cohesion: 0.25
 Nodes (7): Commands, Documentation, HyperFrames Composition Project, Key Rules, Linting — ALWAYS RUN AFTER CHANGES, Project Structure, Skills — USE THESE FIRST
 
+### Community 793 - "Caption News"
+Cohesion: 0.40
+Nodes (4): Calls, Caption News, Credit, What it needs
+
 ### Community 794 - "IntroVideo.tsx"
 Cohesion: 0.31
 Nodes (8): Caption, Captions(), { fontFamily }, IntroData, IntroVideo(), SynthIcon(), Title(), @remotion/google-fonts
+
+### Community 795 - "sharePersonalityCard.ts"
+Cohesion: 0.70
+Nodes (4): loadImage(), renderPersonalityShareCard(), sharePersonalityCard(), wrapText()
+
+### Community 796 - "Kinetic doc"
+Cohesion: 0.50
+Nodes (3): Build, Calls, Kinetic doc
 
 ### Community 798 - ".a"
 Cohesion: 0.22
 Nodes (7): Choosing takes from a multi-take recording, Procedure, The raw cut, step by step (a scripted recording with many takes), When whisper smears a long raw take (a 5:38 raw with 8 hidden restarts), Worked example (a fictional recording), 3. Choose takes (`references/take-selection.md`), pieces()
 
-### Community 801 - "EchostageVideo.tsx"
-Cohesion: 0.43
-Nodes (5): Caption, Captions(), EchostageVideo(), LinkInBio(), Title()
-
-### Community 802 - "Using `<HtmlInCanvas>` in Remotion"
-Cohesion: 0.29
-Nodes (6): 2D effect with `onPaint`, Async `onPaint`, Basic usage, Enabling WebGL during renders, Using `<HtmlInCanvas>` in Remotion, WebGL effects
-
 ### Community 804 - "Using calculateMetadata"
 Cohesion: 0.29
 Nodes (7): Matching dimensions of a video, Return value, Setting a default outName, Setting duration based on a video, Setting duration based on multiple videos, Transforming props, Using calculateMetadata
 
-### Community 805 - "Using `<HtmlInCanvas>` in Remotion"
-Cohesion: 0.29
-Nodes (6): 2D effect with `onPaint`, Async `onPaint`, Basic usage, Enabling WebGL during renders, Using `<HtmlInCanvas>` in Remotion, WebGL effects
-
-### Community 807 - "Build"
-Cohesion: 0.15
-Nodes (10): Build, Calls, Caption News, Credit, What it needs, Checks that caught real problems, Clean OS: talking head edited like an Apple ad that lives inside your phone, Pipeline (+2 more)
+### Community 807 - "Clean OS: talking head edited like an Apple ad that lives inside your phone"
+Cohesion: 0.33
+Nodes (5): Checks that caught real problems, Clean OS: talking head edited like an Apple ad that lives inside your phone, Pipeline, The grammar (keep all of it), Worked example
 
 ### Community 810 - "phone_art"
 Cohesion: 0.50
@@ -3189,23 +3236,23 @@ Nodes (3): phone_art(), corners(), g()
 
 ## Knowledge Gaps
 - **289 isolated node(s):** `apn`, `dotenv`, `jsonwebtoken`, `ngeohash`, `@supabase/supabase-js` (+284 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 7931 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **199 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 7943 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **201 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Kinetic type: `textfx` beats (scripts/lib/kinetic.mjs)` connect `kit.py` to `Scene`, `seoul-list/build.mjs`, `Deck`, `src/components/UnifiedChatView.tsx`, `forgivingNameSearch.ts`, `scripts/build.mjs`, `Dossier`, `.behind`, `BuildError`, `settle`, `main`, `.hook`, `from`?**
-  _High betweenness centrality (0.042) - this node is a cross-community bridge._
+- **Why does `Kinetic type: `textfx` beats (scripts/lib/kinetic.mjs)` connect `Kinetic type: `textfx` beats (scripts/lib/kinetic.mjs)` to `Scene`, `seoul-list/build.mjs`, `kit.py`, `Deck`, `forgivingNameSearch.ts`, `scripts/build.mjs`, `Dossier`, `settle`, `argparse`, `Button/SynthButton.tsx`, `.hook`, `from`?**
+  _High betweenness centrality (0.034) - this node is a cross-community bridge._
 - **What connects `apn`, `dotenv`, `jsonwebtoken` to the rest of the system?**
   _289 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `src/components/MainApp.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.024213836477987423 - nodes in this community are weakly interconnected._
-- **Why does `Spacing` connect `src/components/UnifiedChatView.tsx` to `kit.py`?**
-  _High betweenness centrality (0.026) - this node is a cross-community bridge._
-- **Should `EventReviewFlow.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.03650615901455767 - nodes in this community are weakly interconnected._
-- **Why does `main()` connect `subprocess` to `re`, `json`, `time.ts`, `sys`, `broll_qa.py`, `shutil`, `os`?**
-  _High betweenness centrality (0.024) - this node is a cross-community bridge._
 - **Should `cn` be split into smaller, more focused modules?**
-  _Cohesion score 0.015051428226706482 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.02735906862745098 - nodes in this community are weakly interconnected._
+- **Why does `interpolate()` connect `interpolate` to `remotion-render/REFERENCE.md`, `Export to OpenTimelineIO`, `Using audio in Remotion`, `ref_crypto`, `translate`, `from`?**
+  _High betweenness centrality (0.032) - this node is a cross-community bridge._
+- **Should `lucide-react-native` be split into smaller, more focused modules?**
+  _Cohesion score 0.03644688644688645 - nodes in this community are weakly interconnected._
+- **Why does `expo-router` connect `(tabs)/index.tsx` to `lucide-react-native`, `react-native`, `Themed.tsx`, `SearchContents.tsx`, `re`, `ProfileMyEventsPanel.tsx`, `mobile/src/integrations/supabase/client.ts`, `stats.tsx`, `chat/[id].tsx`, `event/[id].tsx`, `SynthText`, `artists.tsx`, `mobile/package.json`?**
+  _High betweenness centrality (0.027) - this node is a cross-community bridge._
+- **Should `cn` be split into smaller, more focused modules?**
+  _Cohesion score 0.01960365365098018 - nodes in this community are weakly interconnected._
