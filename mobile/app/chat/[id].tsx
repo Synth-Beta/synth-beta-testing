@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { StyleSheet, View, FlatList, TextInput, Pressable, KeyboardAvoidingView, Platform, Text, ActivityIndicator, Alert, Keyboard, InteractionManager, DeviceEventEmitter, Modal } from 'react-native';
+import { StyleSheet, View, FlatList, TextInput, Pressable, KeyboardAvoidingView, Platform, Text, ActivityIndicator, Alert, Keyboard, InteractionManager, DeviceEventEmitter, Modal, useColorScheme } from 'react-native';
 import { CHAT_READ_EVENT } from '../../src/hooks/useUnreadMessageCount';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { ChevronLeft, Send, Image as ImageIcon, Star, MapPin, Calendar, Music, FileText, MoreVertical, Heart } from 'lucide-react-native';
@@ -170,6 +170,7 @@ export default function ChatThreadScreen() {
     const copyFeedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const router = useRouter();
     const insets = useSafeAreaInsets();
+    const isDark = useColorScheme() === 'dark';
     const flatListRef = useRef<FlatList>(null);
     const stickToBottomRef = useRef(true);
 
@@ -1308,6 +1309,8 @@ export default function ChatThreadScreen() {
                 </Pressable>
                 <TextInput
                     placeholder="Message..."
+                    placeholderTextColor={SynthTokens.colors.neutral600}
+                    keyboardAppearance={isDark ? 'dark' : 'light'}
                     style={styles.input}
                     value={inputText}
                     onChangeText={text => {
@@ -1507,7 +1510,7 @@ const styles = StyleSheet.create({
     },
     // Dark, not pink: pink is reserved for the Send button (isolation effect).
     myBubble: {
-        backgroundColor: SynthTokens.colors.neutral900,
+        backgroundColor: SynthTokens.colors.sentBubble,
         borderBottomRightRadius: 4,
     },
     theirBubble: {
@@ -1535,7 +1538,7 @@ const styles = StyleSheet.create({
         borderRadius: 12,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: SynthTokens.colors.neutral900,
+        backgroundColor: SynthTokens.colors.sentBubble,
         borderWidth: 1.5,
         borderColor: SynthTokens.colors.neutral0,
     },
@@ -1547,7 +1550,7 @@ const styles = StyleSheet.create({
         height: 14,
         borderRadius: 7,
         paddingHorizontal: 2,
-        backgroundColor: SynthTokens.colors.neutral900,
+        backgroundColor: SynthTokens.colors.sentBubble,
         color: '#FFFDFA',
         textAlign: 'center',
         fontSize: 9,
@@ -1572,6 +1575,7 @@ const styles = StyleSheet.create({
         marginHorizontal: SynthTokens.spacing.sm,
         fontSize: 16,
         maxHeight: 100,
+        color: SynthTokens.colors.neutral900,
     },
     iconButton: {
         padding: 8,

@@ -48,6 +48,8 @@ const lightColors = {
 
     /** Text and icons on pink, red, black or photo fills: stays off-white in both themes. */
     onAccent: '#FFFDFA',
+    /** Your own chat bubbles, under off-white text: near-black in light mode, deep plum in dark. */
+    sentBubble: '#0E0E0E',
 };
 
 /** Venue at night: warm near-black, surfaces lift by getting lighter, pink lifted for dark contrast. */
@@ -83,6 +85,8 @@ const darkColors: Record<keyof typeof lightColors, string> = {
     overlay20: 'rgba(0, 0, 0, 0.3)',
 
     onAccent: '#FFFDFA',
+    // neutral900 turns light in dark mode and near-black would vanish on the background.
+    sentBubble: '#7A1F5C',
 };
 
 export type SynthColorName = keyof typeof lightColors;

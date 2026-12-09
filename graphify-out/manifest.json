@@ -714,9 +714,9 @@
     "semantic_hash": ""
   },
   "mobile/src/components/navigation/SynthTabBar.tsx": {
-    "mtime": 1793219384.0239842,
-    "seen": 1793221566.4552305,
-    "ast_hash": "c11795877095ef9f7527dee896c102d8",
+    "mtime": 1796760330.9323137,
+    "seen": 1796761403.3627985,
+    "ast_hash": "fd2f5a3adb7e9eb3276fa4b0e837567c",
     "semantic_hash": ""
   },
   "mobile/src/components/notifications/NotificationsFeed.tsx": {
@@ -17709,6 +17709,18 @@
     "mtime": 1796756424.6975436,
     "seen": 1796758982.2383254,
     "ast_hash": "be8a62c49271e439f21047ed9c24f3d8",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261207160000_social_api_tokens.sql": {
+    "mtime": 1796682424.3303182,
+    "seen": 1796761403.364802,
+    "ast_hash": "c06952ec4780f700199ce6af78452238",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261208120000_bucket_list_update_policy.sql": {
+    "mtime": 1796748816.3969533,
+    "seen": 1796761403.364802,
+    "ast_hash": "07317d0752fa4c94f7c286a20d09a2a3",
     "semantic_hash": ""
   }
 }

@@ -2379,7 +2379,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
                                 padding: 'var(--spacing-small, 12px)',
                                 borderRadius: 'var(--radius-corner, 10px)',
                                 border: message.sender_id === currentUserId ? 'none' : '1px solid var(--neutral-200)',
-                                backgroundColor: message.sender_id === currentUserId ? 'var(--neutral-900)' : 'var(--neutral-100)',
+                                backgroundColor: message.sender_id === currentUserId ? 'var(--sent-bubble)' : 'var(--neutral-100)',
                                 overflowWrap: 'anywhere',
                                 wordWrap: 'break-word',
                                 whiteSpace: 'pre-wrap'
@@ -2398,7 +2398,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
                                   fontWeight: 'var(--typography-body-weight, 500)',
                                   lineHeight: 1.4,
                                   margin: 0,
-                                  color: message.sender_id === currentUserId ? 'var(--neutral-50)' : 'var(--neutral-900)'
+                                  color: message.sender_id === currentUserId ? 'var(--on-accent)' : 'var(--neutral-900)'
                                 }}
                               >
                                 {message.content}
@@ -2924,7 +2924,8 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
                     id="chat-message-input-container"
                     className="border-2 rounded-[10px] flex items-center justify-between h-[44px] pl-5 pr-[1px] flex-1"
                     style={{
-                      backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                      // Theme surface, not white: the typed text is light in dark mode.
+                      backgroundColor: 'var(--neutral-0)',
                       backdropFilter: 'blur(20px)',
                       WebkitBackdropFilter: 'blur(20px)',
                       borderColor: 'rgba(236, 72, 153, 0.2)',

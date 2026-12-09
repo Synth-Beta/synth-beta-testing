@@ -1,17 +1,17 @@
 # Graph Report - synth-beta-testing  (2026-12-08)
 
 ## Corpus Check
-- 2490 files · ~4,357,359 words
+- 2490 files · ~4,357,371 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 125 file(s) not represented in the graph (top: .css 35, .woff2 32, (none) 28)
 
 ## Summary
-- 18501 nodes · 45452 edges · 793 communities (594 shown, 199 thin omitted)
+- 18501 nodes · 45451 edges · 792 communities (593 shown, 199 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 1007 edges (avg confidence: 0.91)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `00a14c73`
+- Built from commit: `0bc7ceb5`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -47,7 +47,7 @@
 - ref_node_fs
 - editorial-writing/index.ts
 - storageService
-- SynthText
+- mobile/src/integrations/supabase/client.ts
 - appleMusicService
 - synth-shared/src/index.ts
 - appleMusicService
@@ -57,7 +57,7 @@
 - share.ts
 - admin/package.json
 - Key Sections
-- mobile/src/integrations/supabase/client.ts
+- app/_layout.tsx
 - editorial-research/index.ts
 - slack-pm/commands.ts
 - newsletterStore.ts
@@ -172,7 +172,7 @@
 - search-routes.js
 - preview-real-edition.ts
 - ref_supabase_supabase_js
-- PassportTravelMap.tsx
+- SynthText
 - comprehensive-setlist-enrichment.js
 - devDependencies
 - Writing Style Guide
@@ -704,7 +704,6 @@
 - posterJpeg.ts
 - Audio Visualization in Remotion
 - Using Animated images in Remotion
-- LocationSheet.tsx
 - send-engagement-notifications.mjs
 - Playbook: every style, every building block, everything we learned
 - Whiteboard as a system
@@ -796,12 +795,12 @@
 ## Surprising Connections (you probably didn't know these)
 - `5.4 Community detection (SimClusters analogue)` --references--> `SceneService`  [INFERRED]
   docs/feed/ML_ROADMAP.md → mobile/src/services/sceneService.ts
-- `0.2 Impression log schema` --references--> `fetchFeedForLocations()`  [INFERRED]
-  docs/feed/ML_ROADMAP.md → src/components/home/UnifiedEventsFeed.tsx
 - `1. Shared rules (`packages/synth-shared/src/onboardingRules.ts`)` --references--> `OnboardingFlow()`  [INFERRED]
   docs/superpowers/specs/2026-10-24-onboarding-solid-design.md → src/components/onboarding/OnboardingFlow.tsx
 - `Data layer` --references--> `updateUsername()`  [INFERRED]
   docs/superpowers/specs/2026-08-07-mandatory-email-collection-design.md → src/services/usernameService.ts
+- `0.2 Impression log schema` --references--> `fetchFeedForLocations()`  [INFERRED]
+  docs/feed/ML_ROADMAP.md → src/components/home/UnifiedEventsFeed.tsx
 - `One component per captioned source` --references--> `from()`  [INFERRED]
   .claude/skills/remotion-best-practices/remotion-captions/display-captions.md → apps/admin/scripts/test-newsletter-edition.ts
 
@@ -814,7 +813,7 @@
 - **Mobile CI/CD build & release pipeline (GitHub Actions → EAS → app stores)** — deployment_doc, mobile_readme_doc, mobile_readme_eas_profiles [INFERRED 0.85]
 - **Cross-platform share/deep-link handling flow (web bootstrap script, web hook, Expo hook, shared URL contract)** — src_hooks_usesharedeeplink_usesharedeeplink, mobile_lib_usesharedeeplink_usesharedeeplink, packages_synth_shared_parseshareurl [INFERRED 0.85]
 
-## Communities (793 total, 199 thin omitted)
+## Communities (792 total, 199 thin omitted)
 
 ### Community 0 - "src/components/MainApp.tsx"
 Cohesion: 0.02
@@ -849,8 +848,8 @@ Cohesion: 0.12
 Nodes (11): ArtistProfileService, JamBaseArtistSearchResult, JamBaseArtistSearchService, ArtistMember, ArtistProfile, ArtistProfileSummary, ExternalIdentifier, FoundingLocation (+3 more)
 
 ### Community 8 - "(tabs)/profile.tsx"
-Cohesion: 0.07
-Nodes (36): MyEventsScreen(), ProfileTab, styles, FriendStatus, styles, formatCompactReviewDate(), HalfStarDisplay(), PLACEHOLDER (+28 more)
+Cohesion: 0.10
+Nodes (26): MyEventsScreen(), ProfileTab, styles, FriendStatus, styles, formatCompactReviewDate(), HalfStarDisplay(), PLACEHOLDER (+18 more)
 
 ### Community 10 - "ref_react_router_dom"
 Cohesion: 0.09
@@ -886,7 +885,7 @@ Nodes (95): count, out, result, seed, ANCHOR, eventFact(), iso(), PILOT_EVENTS (
 
 ### Community 19 - "supabase"
 Cohesion: 0.04
-Nodes (106): ConnectScreen(), ServiceCard(), styles, ConnectedAppsScreen(), styles, DeleteAccountScreen(), styles, calcAge() (+98 more)
+Nodes (96): ConnectScreen(), ServiceCard(), styles, DeleteAccountScreen(), styles, SettingsSecurityScreen(), styles, providerLabel() (+88 more)
 
 ### Community 20 - "settle"
 Cohesion: 0.06
@@ -894,7 +893,7 @@ Nodes (37): settle(), 1. Provider initialization, 2. The camera path — structu
 
 ### Community 21 - "chat/[id].tsx"
 Cohesion: 0.04
-Nodes (64): ChatImageBubble(), ChatParticipant, ChatThreadScreen(), formatEventWhen(), getHeartUserIds(), HeaderMenuAction, isPlaceholderContent(), MessageAction (+56 more)
+Nodes (68): ChatImageBubble(), ChatParticipant, ChatThreadScreen(), formatEventWhen(), getHeartUserIds(), HeaderMenuAction, isPlaceholderContent(), MessageAction (+60 more)
 
 ### Community 22 - "newsletterRenderer.ts"
 Cohesion: 0.05
@@ -928,9 +927,9 @@ Nodes (69): assertUtf8Document(), MOJIBAKE_PATTERNS, OUT_DIR, PRESETS, run(), SA
 Cohesion: 0.07
 Nodes (62): buildClaimLedger(), claimTypeFromSignal(), defaultForumRules(), FIRST_PARTY_SOURCES, isSearchResultsUrl(), parseSentimentMethod(), shortClaim(), SnippetRow (+54 more)
 
-### Community 31 - "SynthText"
-Cohesion: 0.05
-Nodes (61): ChatMembersScreen(), FriendStatus, FriendStatusMaps, loadFriendStatuses(), MemberRow, styles, initials(), NewChatScreen() (+53 more)
+### Community 31 - "mobile/src/integrations/supabase/client.ts"
+Cohesion: 0.04
+Nodes (54): AppMenuScreen(), DarkModeRow(), GlyphIn, MenuRow(), styles, COLORS, EASE_SHEET, LastUsedBadge() (+46 more)
 
 ### Community 32 - "appleMusicService"
 Cohesion: 0.06
@@ -968,9 +967,9 @@ Nodes (78): description, autoprefixer, class-variance-authority, clsx, cmdk, con
 Cohesion: 0.05
 Nodes (36): 10. Security, 11. Children's Privacy, 12. Contact and Rights, 13. Policy Changes, 14. Additional Provisions, 1. Information We Collect, 2. How We Collect Information, 3. How We Use Information (+28 more)
 
-### Community 41 - "mobile/src/integrations/supabase/client.ts"
-Cohesion: 0.02
-Nodes (143): AppMenuScreen(), DarkModeRow(), GlyphIn, MenuRow(), styles, COLORS, EASE_SHEET, LastUsedBadge() (+135 more)
+### Community 41 - "app/_layout.tsx"
+Cohesion: 0.03
+Nodes (98): linking, Index(), getOnboardingStorageKey(), getStorageItemWithTimeout(), homeAfterAuth(), openPendingProfileIfAny(), RootLayout(), prefixes (+90 more)
 
 ### Community 42 - "editorial-research/index.ts"
 Cohesion: 0.08
@@ -1065,8 +1064,8 @@ Cohesion: 0.03
 Nodes (77): ConcertEvent, ConcertEvents(), ConcertEventsProps, eventIcon, EventMap(), EventMapProps, groupEventsByVenue(), MapMoveHandler() (+69 more)
 
 ### Community 66 - "react-native"
-Cohesion: 0.05
-Nodes (74): Gate, styles, styles, styles, formatCount(), GenreCard(), GenreChatsSection(), Props (+66 more)
+Cohesion: 0.03
+Nodes (110): Gate, styles, ChatMembersScreen(), FriendStatus, FriendStatusMaps, loadFriendStatuses(), MemberRow, styles (+102 more)
 
 ### Community 67 - "scripts/transcribe.py"
 Cohesion: 0.09
@@ -1081,8 +1080,8 @@ Cohesion: 0.06
 Nodes (50): buildFailReasonModal(), FAIL_REASONS, SlackBlock, buildAppHomeView(), defaultPilotState(), getPilotState(), getReviewHistory(), handleShadowCommand() (+42 more)
 
 ### Community 70 - "event/[id].tsx"
-Cohesion: 0.10
-Nodes (34): EventDetailScreen(), firstRouteSegment(), { height: SCREEN_HEIGHT }, mapSubtitleLine(), MeetUser, styles, clamp(), Props (+26 more)
+Cohesion: 0.09
+Nodes (37): EventDetailScreen(), firstRouteSegment(), { height: SCREEN_HEIGHT }, mapSubtitleLine(), MeetUser, styles, clamp(), Props (+29 more)
 
 ### Community 71 - "admin/src/components/EventCard.tsx"
 Cohesion: 0.16
@@ -1412,9 +1411,9 @@ Nodes (16): artistNames, byUser, chosen, different, env, envText, events, header
 Cohesion: 0.06
 Nodes (24): attachRawBody(), config, handler(), Job, LINK_JOBS, pathOf(), queryJob(), resolveJob() (+16 more)
 
-### Community 156 - "PassportTravelMap.tsx"
-Cohesion: 0.04
-Nodes (68): PublicUserProfileScreen(), PassportAchievementsTab(), styles, HitAvatar(), ItemAvatar(), PassportBucketTab(), SearchHit, styles (+60 more)
+### Community 156 - "SynthText"
+Cohesion: 0.03
+Nodes (87): SearchTab(), PublicUserProfileScreen(), PassportAchievementsTab(), styles, HitAvatar(), ItemAvatar(), PassportBucketTab(), SearchHit (+79 more)
 
 ### Community 157 - "comprehensive-setlist-enrichment.js"
 Cohesion: 0.22
@@ -1945,8 +1944,8 @@ Cohesion: 0.05
 Nodes (11): DataStory, Layer, ramp(), text_w(), Build, Calls, Credit, Data Story (+3 more)
 
 ### Community 305 - "review/[id].tsx"
-Cohesion: 0.06
-Nodes (43): CategoryRatingRow(), catStyles, cmtStyles, CommentBodyText(), CommentRow, CommentsSheet(), EventSummary, isUndefinedColumnPostgrestError() (+35 more)
+Cohesion: 0.05
+Nodes (55): CategoryRatingRow(), catStyles, cmtStyles, CommentBodyText(), CommentRow, CommentsSheet(), EventSummary, isUndefinedColumnPostgrestError() (+47 more)
 
 ### Community 306 - "Event de-duplication — 2026-07-17"
 Cohesion: 0.29
@@ -2026,7 +2025,7 @@ Nodes (7): assertNoPlaceholders(), AUTH_SENDER, EmailData, escapeHtml(), HookUse
 
 ### Community 328 - "settings.tsx"
 Cohesion: 0.06
-Nodes (53): AccountNavRow(), RowDivider(), SettingsScreen(), SettingsSection(), styles, ToggleRow(), TabLayout(), FEATURE_TOUR_AUTO_MAX_ACCOUNT_AGE_DAYS (+45 more)
+Nodes (55): AccountNavRow(), RowDivider(), SettingsScreen(), SettingsSection(), styles, ToggleRow(), TabLayout(), FEATURE_TOUR_AUTO_MAX_ACCOUNT_AGE_DAYS (+47 more)
 
 ### Community 329 - "deploy_production_ready.sh"
 Cohesion: 0.70
@@ -2222,7 +2221,7 @@ Nodes (9): Changelog, House look (fixed: house.json; one house look per style), 
 
 ### Community 503 - "(tabs)/index.tsx"
 Cohesion: 0.03
-Nodes (118): ArtistDetailScreen(), EventRow, fetchUpcomingEventPages(), fillMissingVenueNames(), mapEventRow(), ReviewRow, styles, CalendarScreen() (+110 more)
+Nodes (128): ArtistDetailScreen(), EventRow, fetchUpcomingEventPages(), fillMissingVenueNames(), mapEventRow(), ReviewRow, styles, CalendarScreen() (+120 more)
 
 ### Community 504 - "os"
 Cohesion: 0.04
@@ -2964,10 +2963,6 @@ Nodes (8): Audio Visualization in Remotion, Bass-Reactive Effects, Loading Audio
 Cohesion: 0.22
 Nodes (8): Alternative, Basic usage, Getting GIF duration, Looping behavior, Playback speed, Sizing and fit, Styling, Using Animated images in Remotion
 
-### Community 716 - "LocationSheet.tsx"
-Cohesion: 0.23
-Nodes (14): LocationSheet(), Props, styles, BrowseLocationContext, BrowseLocationContextValue, BrowseLocationProvider(), StoredBrowseLocation, CityData (+6 more)
-
 ### Community 717 - "send-engagement-notifications.mjs"
 Cohesion: 0.33
 Nodes (7): __dirname, __filename, getSupabaseClient(), main(), sendAttendanceReminders(), sendFriendInterestDigest(), ymd()
@@ -3194,23 +3189,23 @@ Nodes (3): phone_art(), corners(), g()
 
 ## Knowledge Gaps
 - **289 isolated node(s):** `apn`, `dotenv`, `jsonwebtoken`, `ngeohash`, `@supabase/supabase-js` (+284 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 7930 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 7931 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **199 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Kinetic type: `textfx` beats (scripts/lib/kinetic.mjs)` connect `kit.py` to `Scene`, `seoul-list/build.mjs`, `Deck`, `src/components/UnifiedChatView.tsx`, `forgivingNameSearch.ts`, `scripts/build.mjs`, `Dossier`, `.behind`, `BuildError`, `settle`, `main`, `.hook`, `from`?**
-  _High betweenness centrality (0.043) - this node is a cross-community bridge._
+  _High betweenness centrality (0.042) - this node is a cross-community bridge._
 - **What connects `apn`, `dotenv`, `jsonwebtoken` to the rest of the system?**
   _289 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `src/components/MainApp.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.024213836477987423 - nodes in this community are weakly interconnected._
-- **Why does `ProfileReviewCard()` connect `useToast` to `cn`, `ref_react`, `admin/src/services/reviewService.ts`, `📸 Photo Integration Guide`, `Card`?**
-  _High betweenness centrality (0.032) - this node is a cross-community bridge._
+- **Why does `Spacing` connect `src/components/UnifiedChatView.tsx` to `kit.py`?**
+  _High betweenness centrality (0.026) - this node is a cross-community bridge._
 - **Should `EventReviewFlow.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.03650615901455767 - nodes in this community are weakly interconnected._
-- **Why does `2. Review Photo Display` connect `📸 Photo Integration Guide` to `useToast`?**
-  _High betweenness centrality (0.032) - this node is a cross-community bridge._
+- **Why does `main()` connect `subprocess` to `re`, `json`, `time.ts`, `sys`, `broll_qa.py`, `shutil`, `os`?**
+  _High betweenness centrality (0.024) - this node is a cross-community bridge._
 - **Should `cn` be split into smaller, more focused modules?**
   _Cohesion score 0.015051428226706482 - nodes in this community are weakly interconnected._

@@ -1,0 +1,198 @@
+{
+ "duration": 39.813,
+ "captions": [
+  {
+   "start": 0.0,
+   "end": 1.249,
+   "text": "not actually paying for"
+  },
+  {
+   "start": 1.249,
+   "end": 2.194,
+   "text": "the concert tickets"
+  },
+  {
+   "start": 2.194,
+   "end": 3.376,
+   "text": "you're actually paying in"
+  },
+  {
+   "start": 3.376,
+   "end": 5.502,
+   "text": "between first dynamic pricing"
+  },
+  {
+   "start": 5.502,
+   "end": 6.356,
+   "text": "more the people want"
+  },
+  {
+   "start": 6.356,
+   "end": 7.138,
+   "text": "it the higher the"
+  },
+  {
+   "start": 7.138,
+   "end": 10.421,
+   "text": "price $89 $149 $200"
+  },
+  {
+   "start": 10.421,
+   "end": 12.156,
+   "text": "and then the fees"
+  },
+  {
+   "start": 12.156,
+   "end": 13.811,
+   "text": "facility fee venue fee"
+  },
+  {
+   "start": 13.811,
+   "end": 16.055,
+   "text": "ticket fee service fee"
+  },
+  {
+   "start": 16.055,
+   "end": 17.693,
+   "text": "on fee on fee"
+  },
+  {
+   "start": 17.693,
+   "end": 18.403,
+   "text": "then the bots you"
+  },
+  {
+   "start": 18.403,
+   "end": 19.468,
+   "text": "could be waiting two"
+  },
+  {
+   "start": 19.468,
+   "end": 20.232,
+   "text": "hours on a waiting"
+  },
+  {
+   "start": 20.232,
+   "end": 20.959,
+   "text": "line for a pre"
+  },
+  {
+   "start": 20.959,
+   "end": 22.41,
+   "text": "-sale ticket then boom"
+  },
+  {
+   "start": 22.41,
+   "end": 23.046,
+   "text": "the bots bought up"
+  },
+  {
+   "start": 23.046,
+   "end": 23.909,
+   "text": "all the cheap tickets"
+  },
+  {
+   "start": 23.909,
+   "end": 24.473,
+   "text": "and now it's double"
+  },
+  {
+   "start": 24.473,
+   "end": 25.64,
+   "text": "the price if there's"
+  },
+  {
+   "start": 25.64,
+   "end": 27.31,
+   "text": "actually good cheap shows?"
+  },
+  {
+   "start": 27.31,
+   "end": 28.219,
+   "text": "what if you can find?"
+  },
+  {
+   "start": 28.219,
+   "end": 29.819,
+   "text": "alternative music and artists"
+  },
+  {
+   "start": 29.819,
+   "end": 30.492,
+   "text": "that you and your"
+  },
+  {
+   "start": 30.492,
+   "end": 31.583,
+   "text": "friends still like and"
+  },
+  {
+   "start": 31.583,
+   "end": 32.686,
+   "text": "it's half the price"
+  },
+  {
+   "start": 32.686,
+   "end": 33.213,
+   "text": "if you want that"
+  },
+  {
+   "start": 33.213,
+   "end": 33.962,
+   "text": "check out our app"
+  },
+  {
+   "start": 33.962,
+   "end": 34.749,
+   "text": "and synth will show"
+  },
+  {
+   "start": 34.749,
+   "end": 36.344,
+   "text": "you the alternative shows"
+  },
+  {
+   "start": 36.344,
+   "end": 37.272,
+   "text": "all the prices and"
+  },
+  {
+   "start": 37.272,
+   "end": 38.144,
+   "text": "see if that artist"
+  },
+  {
+   "start": 38.144,
+   "end": 39.323,
+   "text": "is worth going to"
+  },
+  {
+   "start": 39.323,
+   "end": 39.813,
+   "text": "check it out"
+  }
+ ],
+ "beats": {
+  "pricing": 4.218,
+  "p89": 7.912,
+  "p149": 8.675,
+  "p200": 9.975,
+  "fees": 11.431,
+  "f1": 12.156,
+  "f2": 12.883,
+  "f3": 13.811,
+  "f4": 14.793,
+  "f5": 15.7,
+  "f5b": 16.382,
+  "f5c": 17.055,
+  "bots": 17.984,
+  "wait": 19.196,
+  "boom": 21.86,
+  "double": 24.346,
+  "whatif": 24.891,
+  "half": 31.764,
+  "synth": 34.089,
+  "worth": 38.363,
+  "end": 39.705
+ }
+}

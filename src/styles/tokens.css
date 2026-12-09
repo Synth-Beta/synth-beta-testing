@@ -19,6 +19,7 @@
   --neutral-600: #5D646F; /* secondary text, metadata */
   --neutral-900: #0E0E0E; /* primary text */
   --on-accent: #FFFDFA;   /* text/icons on pink, red or photos: same in both themes */
+  --sent-bubble: #0E0E0E; /* your own chat bubbles, under --on-accent text */
   
   /* ============================================
      COLORS - BRAND PINKS
@@ -185,6 +186,7 @@
   --neutral-400: #807B76;
   --neutral-600: #ABA59F;
   --neutral-900: #F4F0EB;
+  --sent-bubble: #7A1F5C; /* near-black would vanish on the dark background */
 
   --brand-pink-050: #2B1621;
   --brand-pink-500: #D63C93;
