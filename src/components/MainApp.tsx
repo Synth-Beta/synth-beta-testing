@@ -856,6 +856,8 @@ export const MainApp = ({ onSignOut }: MainAppProps) => {
 
     // Onboarding just saved a username; don't leave a stale "pick a username" modal up.
     setUsernameRequired(null);
+    // Onboarding requires the contact email when it's missing; don't ask a second time.
+    setEmailRequired(false);
     setCurrentView('feed');
     setShowOnboardingReminder(false);
     // Ensure we're on home route without full reload (also clears any lingering hash)

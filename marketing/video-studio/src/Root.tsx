@@ -10,6 +10,8 @@ import introHook from "./synth4/data_hook.json";
 import introStraight from "./synth4/data_straight.json";
 import { TicketsVideo } from "./synth5/TicketsVideo";
 import ticketsData from "./synth5/data.json";
+import { TwofacedVideo } from "./synth6/TwofacedVideo";
+import twofacedData from "./synth6/data.json";
 import { HelloWorld } from "./HelloWorld";
 import { Logo } from "./HelloWorld/Logo";
 import { Title } from "./HelloWorld/Title";
@@ -69,6 +71,15 @@ export const RemotionRoot: React.FC = () => {
         width={1080}
         height={1920}
         defaultProps={{ data: ticketsData, title: "why are concert tickets so expensive?" }}
+      />
+      <Composition
+        id="Twofaced"
+        component={TwofacedVideo}
+        durationInFrames={Math.round(twofacedData.duration * 30)}
+        fps={30}
+        width={1080}
+        height={1920}
+        defaultProps={{ data: twofacedData, title: "the duo every kettama fan needs to hear" }}
       />
       <Folder name="Elements">
         <Composition

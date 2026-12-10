@@ -59,6 +59,8 @@ export default function ConnectScreen() {
                 const status = await getStreamingLinkStatus(user.id);
                 setIsLinked(status.linked);
             }
+        } catch {
+            // Status is a nice-to-have; the step stays usable (called with void, so never throw).
         } finally {
             setChecking(false);
         }

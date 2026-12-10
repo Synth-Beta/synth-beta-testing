@@ -30,7 +30,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { getAuthRedirectOrigin } from '@synth/shared';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isSupabaseConfigured, MAGIC_LINK_PENDING_KEY, supabase } from '../../src/integrations/supabase/client';
-import { getAppleSignInCredential, persistAppleDisplayName } from '../../lib/appleAuth';
+import { getAppleSignInCredential, persistAppleDisplayName, saveAppleNameLocally } from '../../lib/appleAuth';
 import { AppleLogoGlyph } from '../../src/components/auth/AppleLogoGlyph';
 import { HorizonGlow } from '../../src/components/auth/HorizonGlow';
 import { useDarkMode } from '../../src/theme/themePreference';
@@ -187,7 +187,8 @@ export default function SignInScreen() {
   };
 
   const onSignInPassword = async () => {
-    if (!ensureConfigured()) return;
+    // The keyboard's Go key bypasses the disabled button; one request at a time.
+    if (loading || !ensureConfigured()) return;
     setLoading(true);
     setError(null);
     setMessage(null);
@@ -203,7 +204,7 @@ export default function SignInScreen() {
   };
 
   const onSignUpPassword = async () => {
-    if (!ensureConfigured()) return;
+    if (loading || !ensureConfigured()) return;
     setLoading(true);
     setError(null);
     setMessage(null);
@@ -298,6 +299,7 @@ export default function SignInScreen() {
         setError('Apple Sign In was cancelled or no token returned');
         return;
       }
+      await saveAppleNameLocally(cred);
       const { error: e } = await supabase.auth.signInWithIdToken({
         provider: 'apple',
         token: cred.identityToken,

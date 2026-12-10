@@ -28,10 +28,11 @@ import {
   loadPendingProfileLink,
 } from '../lib/profileDeepLinkStorage';
 import { InterestedProvider } from '../src/contexts/InterestedContext';
-import { BrowseLocationProvider } from '../src/contexts/BrowseLocationContext';
+import { BrowseLocationProvider, BROWSE_LOCATION_STORAGE_KEY } from '../src/contexts/BrowseLocationContext';
+import { APPLE_NAME_STORAGE_KEY } from '../lib/appleAuth';
 import { AppLoadingSkeleton } from '../src/components/AppLoadingSkeleton';
 import { ensurePublicUserProfile } from '../src/services/publicUserRecoveryService';
-import { InviteService, inviteCodeFromUrl } from '../src/services/inviteService';
+import { InviteService, inviteCodeFromUrl, INVITE_PENDING_KEY } from '../src/services/inviteService';
 import { installAppIssueReporter, setAppIssueRoute } from '../src/services/clientIssueReporter';
 import { needsContactEmail, resolveNotificationExpoPath, SYNTH_REWIND_YEAR } from '@synth/shared';
 import { ToastHost } from '../src/components/Toast';
@@ -236,6 +237,10 @@ function RootLayout() {
 
       subscription = supabase.auth.onAuthStateChange((event, s) => {
         clearTimeout(fallbackTimer);
+        // Device-wide keys: a pending invite or browse city must not carry over to the next account.
+        if (event === 'SIGNED_OUT') {
+          void AsyncStorage.multiRemove([INVITE_PENDING_KEY, BROWSE_LOCATION_STORAGE_KEY, APPLE_NAME_STORAGE_KEY]).catch(() => {});
+        }
         // INITIAL_SESSION is null when the refresh failed on the network, not only
         // when signed out; don't let it override the saved session.
         if (!s && event === 'INITIAL_SESSION') keepOrNull();
@@ -349,6 +354,7 @@ function RootLayout() {
     if (storageOnboardingComplete === true) {
       setIsOnboardingComplete(true);
       setOnboardingEffectiveReady(true);
+      setOnboardingResolvedFor(sessionUserId);
     }
 
     void (async () => {
@@ -407,7 +413,10 @@ function RootLayout() {
         // onboarded user is sent back through the wizard.
         applyLateAnswer(OnboardingService.isOnboardingCompletedInProfile(sessionUserId));
       } finally {
-        if (!cancelled) setOnboardingEffectiveReady(true);
+        if (!cancelled) {
+          setOnboardingEffectiveReady(true);
+          setOnboardingResolvedFor(sessionUserId);
+        }
       }
     })();
 
@@ -415,6 +424,11 @@ function RootLayout() {
       cancelled = true;
     };
   }, [sessionResolved, sessionUserId, storageOnboardingComplete]);
+
+  // Which signed-in user the onboarding read above answered for. A fresh sign-in keeps
+  // onboardingEffectiveReady=true from the signed-out pass, so without this the wizard could
+  // flash before the server said they had already onboarded. Keyed on the id, so token refreshes don't re-gate.
+  const [onboardingResolvedFor, setOnboardingResolvedFor] = useState<string | null>(null);
 
   const updateRequired = useUpdateRequired();
   const [contactEmail, setContactEmail] = useState<string | null>(null);
@@ -431,6 +445,13 @@ function RootLayout() {
       return;
     }
     let cancelled = false;
+    // Routing waits on this read and the client has no fetch timeout: cap it like the onboarding read.
+    const timeout = setTimeout(() => {
+      if (cancelled) return;
+      cancelled = true;
+      setContactEmailLookupFailed(true);
+      setContactEmailLoaded(true);
+    }, 4000);
     supabase
       .from('users')
       .select('contact_email')
@@ -438,6 +459,7 @@ function RootLayout() {
       .maybeSingle()
       .then(({ data, error }) => {
         if (cancelled) return;
+        clearTimeout(timeout);
         // A failed read is "unknown", never "missing": don't strand them on the email screen.
         if (error) setContactEmailLookupFailed(true);
         setContactEmail(data?.contact_email ?? null);
@@ -445,6 +467,7 @@ function RootLayout() {
       });
     return () => {
       cancelled = true;
+      clearTimeout(timeout);
     };
   }, [sessionUserId]);
 
@@ -478,7 +501,7 @@ function RootLayout() {
     session !== undefined &&
     storageOnboardingComplete !== null &&
     onboardingEffectiveReady &&
-    (!sessionUserId || contactEmailLoaded);
+    (!sessionUserId || (contactEmailLoaded && onboardingResolvedFor === sessionUserId));
 
   // Deliberately NOT gated on `isOnboardingComplete`. Whether we can reach someone by
   // email has nothing to do with whether they finished the wizard, and coupling the two
@@ -717,6 +740,13 @@ function RootLayout() {
 
     if (inEmailRequired && !needsEmail) {
       router.replace(session ? homeAfterAuth('/(tabs)') : '/(auth)/sign-in');
+      // Finishing onboarding sends Apple relay users here, which skipped the invite onboarding saved.
+      if (session && isOnboardingComplete) {
+        void InviteService.getPending().then((code) => {
+          if (code) router.push(`/i/${code}?welcome=1` as Href);
+        });
+        void openPendingProfileIfAny(router);
+      }
       return;
     }
 

@@ -289,8 +289,10 @@ export default function SettingsScreen() {
   const onSignOut = async () => {
     setSigningOut(true);
     try {
-      await unregisterExpoPushToken();
-      await supabase.auth.signOut();
+      await unregisterExpoPushToken().catch(() => {});
+      // Offline, signOut returns an error and keeps the session; clear it on this device anyway.
+      const { error } = await supabase.auth.signOut();
+      if (error) await supabase.auth.signOut({ scope: 'local' });
     } finally {
       setSigningOut(false);
     }

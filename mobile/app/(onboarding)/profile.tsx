@@ -13,6 +13,7 @@ import {
     Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { loadAppleNameLocally } from '../../lib/appleAuth';
 import { ChevronLeft } from 'lucide-react-native';
 import { SynthText } from '../../src/components/SynthText';
 import { SynthButton } from '../../src/components/SynthButton';
@@ -171,7 +172,9 @@ export default function ProfileSetupScreen() {
         let cancelled = false;
 
         void (async () => {
-            const { data: { user } } = await supabase.auth.getUser();
+            // getSession reads the stored session; getUser needs the network, so offline it left the form blank.
+            const { data: { session } } = await supabase.auth.getSession();
+            const user = session?.user;
             if (!user || cancelled) return;
             setUserId(user.id);
             setAuthUser(user);
@@ -190,6 +193,8 @@ export default function ProfileSetupScreen() {
                 storedName ||
                 user.user_metadata?.full_name ||
                 user.user_metadata?.name ||
+                // Apple's name, saved on the device at sign-in: metadata may not have landed yet.
+                (await loadAppleNameLocally()) ||
                 '';
             if (displayName) setName(displayName);
 
@@ -353,7 +358,21 @@ export default function ProfileSetupScreen() {
         if (y != null) scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
     };
 
+    // One Continue at a time: a slow invite/username check let repeat taps stack several Connect screens.
+    const continuing = useRef(false);
     const handleContinue = async () => {
+        if (continuing.current) return;
+        continuing.current = true;
+        setSaving(true);
+        try {
+            await runContinue();
+        } finally {
+            continuing.current = false;
+            setSaving(false);
+        }
+    };
+
+    const runContinue = async () => {
         // The button stays tappable: show what's wrong and jump to it instead of a dead grey button.
         const errs = rules.errors;
         if (errs.name) {

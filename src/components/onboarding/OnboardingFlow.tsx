@@ -338,16 +338,15 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
     let cancelled = false;
 
     const run = async () => {
-      if (!session?.user?.id) {
-        setPrefillLoading(false);
-        return;
-      }
+      // Keep loading until the session arrives: the form reads initialData only at mount,
+      // so ending here let it mount empty and the prefill (name, draft on refresh) never showed.
+      if (!session?.user?.id) return;
 
       try {
         const { data, error } = await supabase
           .from('users')
           .select(
-            'name, username, location_city, birthday, gender, bio, avatar_url, acquisition_source, other_acquisition_source'
+            'name, username, location_city, birthday, gender, bio, avatar_url, acquisition_source, other_acquisition_source, contact_email'
           )
           .eq('user_id', session.user.id)
           .maybeSingle();
@@ -380,6 +379,7 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
           });
           setAcquisitionSource((data as any).acquisition_source ?? null);
           setAcquisitionSourceOther((data as any).other_acquisition_source ?? '');
+          setContactEmail((data as any).contact_email ?? '');
         }
       } finally {
         if (!cancelled) {

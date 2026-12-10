@@ -252,10 +252,11 @@ export class OnboardingService {
       // Postgres validates NOT NULL on the proposed insert tuple before it arbitrates the
       // conflict - so a payload missing users.name or users.username failed 23502 even
       // though the row always exists (ensureUserExists ran above).
-      const { error } = await supabase
+      const { data: updated, error } = await supabase
         .from('users')
         .update(updateData)
-        .eq('user_id', userId);
+        .eq('user_id', userId)
+        .select('user_id');
 
       if (error) {
         // There used to be a retry here that re-ran the update WITHOUT username,
@@ -269,6 +270,8 @@ export class OnboardingService {
         // returning false, showed users a generic error they retried until they quit.
         throw error;
       }
+      // RLS blocks an update silently (no error, 0 rows): don't report a save that didn't happen.
+      if (!updated?.length) throw new Error('users profile save: no rows updated');
 
       return true;
     } catch (error: any) {

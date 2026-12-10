@@ -1,5 +1,6 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '../src/integrations/supabase/client';
 
 /**
@@ -31,12 +32,30 @@ export async function getAppleSignInCredential(): Promise<AppleAuthentication.Ap
  * No-op when Apple sent no name (every sign-in after the first), and every step is
  * best-effort — onboarding can always still set the name manually.
  */
+/** Device copy of Apple's one-time name: survives a failed token exchange and a slow updateUser. */
+export const APPLE_NAME_STORAGE_KEY = 'synth:appleFullName';
+
+function appleFullName(cred: AppleAuthentication.AppleAuthenticationCredential): string {
+  const given = cred.fullName?.givenName?.trim() ?? '';
+  const family = cred.fullName?.familyName?.trim() ?? '';
+  return [given, family].filter(Boolean).join(' ').trim();
+}
+
+/** Call right after Apple returns, BEFORE the Supabase exchange (Apple never sends the name again). */
+export async function saveAppleNameLocally(cred: AppleAuthentication.AppleAuthenticationCredential): Promise<void> {
+  const name = appleFullName(cred);
+  if (name) await AsyncStorage.setItem(APPLE_NAME_STORAGE_KEY, name).catch(() => {});
+}
+
+export async function loadAppleNameLocally(): Promise<string | null> {
+  return AsyncStorage.getItem(APPLE_NAME_STORAGE_KEY).catch(() => null);
+}
+
 export async function persistAppleDisplayName(
   cred: AppleAuthentication.AppleAuthenticationCredential,
 ): Promise<void> {
-  const given = cred.fullName?.givenName?.trim() ?? '';
-  const family = cred.fullName?.familyName?.trim() ?? '';
-  const fullName = [given, family].filter(Boolean).join(' ').trim();
+  // Falls back to the saved copy: a retry after a failed first exchange has no name in the credential.
+  const fullName = appleFullName(cred) || ((await loadAppleNameLocally()) ?? '');
   if (!fullName) return;
 
   // 1) Auth metadata — onboarding profile.tsx prefills from user_metadata.full_name.

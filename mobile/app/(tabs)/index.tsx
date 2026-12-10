@@ -440,7 +440,7 @@ export default function FeedScreen() {
   // zero results. If it failed, say so and keep retrying instead — a backend
   // hiccup must never present as "there's nothing here".
   const emptyMessage = feedError
-    ? 'Having trouble loading. Retrying…'
+    ? (retryAttemptRef.current >= 6 ? 'Having trouble loading. Pull to refresh.' : 'Having trouble loading. Retrying…')
     : 'No events yet. Pull to refresh.';
 
   // Friends rail folds into a header chip once scrolled past; flips state only when crossing the line.

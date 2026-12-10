@@ -44,6 +44,16 @@ export async function getCurrentLatLng(): Promise<LatLng | null> {
   }
 }
 
+/** City text -> coords (e.g. the onboarding home city). Null when it can't be found. */
+export async function geocodeCity(city: string): Promise<LatLng | null> {
+  try {
+    const first = (await Location.geocodeAsync(city))?.[0];
+    return first ? { latitude: first.latitude, longitude: first.longitude } : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function reverseGeocode(latitude: number, longitude: number): Promise<string | null> {
   try {
     const addresses = await Location.reverseGeocodeAsync({ latitude, longitude });

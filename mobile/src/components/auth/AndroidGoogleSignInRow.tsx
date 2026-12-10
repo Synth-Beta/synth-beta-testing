@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import * as Crypto from 'expo-crypto';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity } from 'react-native';
 import * as Google from 'expo-auth-session/providers/google';
 import { supabase } from '../../integrations/supabase/client';
@@ -35,9 +36,19 @@ export const AndroidGoogleSignInRow: React.FC<Props> = ({
   const onSignedInRef = useRef(onSignedIn);
   onSignedInRef.current = onSignedIn;
 
+  // Supabase checks sha256(nonce) against the token: Google gets the hash, Supabase the raw value.
+  // Without this the provider's own unhashed nonce fails unless "Skip nonce check" is on.
+  const [nonce, setNonce] = useState<{ raw: string; hashed: string } | null>(null);
+  useEffect(() => {
+    const raw = Crypto.randomUUID();
+    void Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, raw).then((hashed) => setNonce({ raw, hashed }));
+  }, []);
+  const extraParams = useMemo(() => (nonce ? { nonce: nonce.hashed } : undefined), [nonce]);
+
   const [request, googleResult, promptAsync] = Google.useIdTokenAuthRequest({
     androidClientId,
     webClientId,
+    extraParams,
   });
 
   useEffect(() => {
@@ -73,6 +84,7 @@ export const AndroidGoogleSignInRow: React.FC<Props> = ({
         const { error } = await supabase.auth.signInWithIdToken({
           provider: 'google',
           token: idToken,
+          nonce: nonce?.raw,
         });
         if (cancelled) return;
         if (error) setError(error.message);
@@ -87,10 +99,10 @@ export const AndroidGoogleSignInRow: React.FC<Props> = ({
     return () => {
       cancelled = true;
     };
-  }, [googleResult, setError, setLoading]);
+  }, [googleResult, nonce, setError, setLoading]);
 
   const onPress = async () => {
-    if (!request || disabled) return;
+    if (!request || !nonce || disabled) return;
     setLoading(true);
     setError(null);
     try {

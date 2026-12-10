@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { StyleSheet, View, Pressable, SafeAreaView, TextInput, FlatList, Alert } from 'react-native';
+import { StyleSheet, View, Pressable, SafeAreaView, TextInput, FlatList, Alert, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -41,6 +41,7 @@ export default function ArtistsScreen() {
         loadSuggestedArtists();
     }, []);
 
+    const finishing = useRef(false);
     const searchSeq = useRef(0);
     const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     useEffect(() => () => { if (searchTimer.current) clearTimeout(searchTimer.current); }, []);
@@ -112,7 +113,9 @@ export default function ArtistsScreen() {
 
     const handleContinue = async () => {
         // Require a minimum so the personalized feed has real signal to work with.
-        if (!canContinue || saving) return;
+        // Ref, not state: two taps in one frame both saw saving=false. Released only on failure.
+        if (!canContinue || finishing.current) return;
+        finishing.current = true;
         setSaving(true);
         try {
             const { data: { user } } = await supabase.auth.getUser();
@@ -125,7 +128,9 @@ export default function ArtistsScreen() {
             }
             // The profile screen saved in the background; make sure it landed before finishing.
             await awaitProfileSave();
-            await OnboardingService.followArtists(user.id, selectedArtistIds);
+            if (!(await OnboardingService.followArtists(user.id, selectedArtistIds))) {
+                showToast('You can follow them from Discover.', { title: "Couldn't follow those artists" });
+            }
             // The old scene step asked DC users to pick a "vibe" just to join the DC room. Join it
             // automatically here instead, in the background: a failure must never block finishing
             // (the room can still be joined from inside the app). No-op for non-DC users.
@@ -169,6 +174,7 @@ export default function ArtistsScreen() {
                     { text: 'Try again', style: 'cancel' },
                     { text: 'Edit profile', onPress: () => router.replace('/(onboarding)/profile') },
                 ]);
+                finishing.current = false;
                 return;
             }
             // The last gate. Anyone here did EVERYTHING and still has no account - the
@@ -176,6 +182,7 @@ export default function ArtistsScreen() {
             trackOnboardingBlock('completion_write');
             console.warn('Artist follow / onboarding-complete write failed:', error);
             showToast('Check your connection and try again.', { title: 'Could not finish setting up' });
+            finishing.current = false;
             return;
         } finally {
             setSaving(false);
@@ -295,7 +302,7 @@ export default function ArtistsScreen() {
                     </View>
                 }
                 ListEmptyComponent={
-                    isLoading ? null : (
+                    isLoading ? (<ActivityIndicator style={styles.emptyState} color={SynthTokens.colors.brandPink500} />) : (
                         <View style={styles.emptyState}>
                             <SynthText variant="meta" color="secondary" style={styles.emptyText}>
                                 {searchQuery.length > 2

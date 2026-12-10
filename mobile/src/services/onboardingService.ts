@@ -129,8 +129,9 @@ export class OnboardingService {
     /**
      * Follow artists in artist_follows
      */
-    static async followArtists(userId: string, artistIds: string[]): Promise<void> {
-        if (!artistIds.length) return;
+    /** Returns false when the follows failed, so the caller can tell the user (never blocks finishing). */
+    static async followArtists(userId: string, artistIds: string[]): Promise<boolean> {
+        if (!artistIds.length) return true;
 
         try {
             const follows = artistIds.map(artistId => ({
@@ -144,8 +145,10 @@ export class OnboardingService {
                 .from('artist_follows')
                 .upsert(follows, { onConflict: 'user_id,artist_id', ignoreDuplicates: true });
             if (error) throw error;
+            return true;
         } catch (error) {
-            console.warn('Silent fail: Error following artists:', error);
+            console.warn('Error following artists:', error);
+            return false;
         }
     }
 

@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getCurrentLatLng, reverseGeocode, type LatLng } from '../services/locationService';
+import { getCurrentLatLng, reverseGeocode, geocodeCity, type LatLng } from '../services/locationService';
+import { supabase } from '../integrations/supabase/client';
 import { resolveLocation } from '@synth/shared';
 
 /**
@@ -13,7 +14,8 @@ import { resolveLocation } from '@synth/shared';
  * city. This stores on-device only.
  */
 
-const STORAGE_KEY = '@synth/browseLocation';
+export const BROWSE_LOCATION_STORAGE_KEY = '@synth/browseLocation';
+const STORAGE_KEY = BROWSE_LOCATION_STORAGE_KEY;
 // Same default as web (BrowseLocationContext) and the feed RPC.
 const DEFAULT_RADIUS_MILES = 50;
 
@@ -45,6 +47,26 @@ const BrowseLocationContext = createContext<BrowseLocationContextValue>({
   resetToCurrentLocation: () => {},
 });
 
+async function fetchProfileLocation(): Promise<{ coords: LatLng; label: string } | null> {
+  try {
+    const userId = (await supabase.auth.getSession()).data.session?.user?.id;
+    if (!userId) return null;
+    const { data: row } = await supabase
+      .from('users')
+      .select('latitude, longitude, location_city')
+      .eq('user_id', userId)
+      .maybeSingle();
+    const label = row?.location_city || 'Home city';
+    if (row?.latitude != null && row?.longitude != null) {
+      return { coords: { latitude: Number(row.latitude), longitude: Number(row.longitude) }, label };
+    }
+    const coords = row?.location_city ? await geocodeCity(row.location_city) : null;
+    return coords ? { coords, label } : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * `enabled` stays false until the user is signed in and past onboarding, so the iOS
  * location prompt never fires cold on the sign-in screen.
@@ -57,6 +79,16 @@ export function BrowseLocationProvider({ children, enabled = true }: { children:
   const [loading, setLoading] = useState(true);
   const initialized = useRef(false);
 
+  // Signed out: forget this user's location so the next account starts fresh.
+  useEffect(() => {
+    if (enabled) return;
+    initialized.current = false;
+    setCoords(null);
+    setLabel('Your location');
+    setIsManual(false);
+    setLoading(true);
+  }, [enabled]);
+
   const fetchGpsLocation = useCallback(async () => {
     const live = await getCurrentLatLng();
     // Precedence here is trivially "live or nothing" (expo-location's own
@@ -65,8 +97,10 @@ export function BrowseLocationProvider({ children, enabled = true }: { children:
     // place with web's BrowseLocationContext.
     const resolved = resolveLocation({ live });
     if (!resolved) {
-      setCoords(null);
-      setLabel('Your location');
+      // GPS denied/off: fall back to the profile's home city (same as web), not "anywhere".
+      const home = await fetchProfileLocation();
+      setCoords(home?.coords ?? null);
+      setLabel(home?.label ?? 'Your location');
       return;
     }
     setCoords(resolved);

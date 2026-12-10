@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "mobile/app/(onboarding)/profile.tsx": {
-    "mtime": 1795894672.556752,
-    "seen": 1795908947.2828486,
-    "ast_hash": "60a8feace3431e74318a70eec1ba20ee",
+    "mtime": 1796833992.4844706,
+    "seen": 1796834480.9374485,
+    "ast_hash": "056b625efec3dc3d8d1b8f1f4ff3b2a3",
     "semantic_hash": ""
   },
   "mobile/app/(onboarding)/welcome.tsx": {
@@ -1254,9 +1254,9 @@
     "semantic_hash": "08c53da708bc2783468275489b1b2170"
   },
   "packages/synth-shared/src/index.ts": {
-    "mtime": 1796659405.3510418,
-    "seen": 1796660710.5360758,
-    "ast_hash": "0af618f53114629b69f8973805201fa2",
+    "mtime": 1796833983.5649796,
+    "seen": 1796834480.9374485,
+    "ast_hash": "453c55a148fde91d41def1f32ae2ef3e",
     "semantic_hash": ""
   },
   "packages/synth-shared/src/notificationNavigation.ts": {
@@ -2064,9 +2064,9 @@
     "semantic_hash": ""
   },
   "src/components/onboarding/OnboardingFlow.tsx": {
-    "mtime": 1796241371.5707042,
-    "seen": 1796248801.7680187,
-    "ast_hash": "25cf1b20232541e07f0e556ffad494b4",
+    "mtime": 1796833996.540923,
+    "seen": 1796834480.9374485,
+    "ast_hash": "c7c0de0e4639e395e8b4ae4ba16b2362",
     "semantic_hash": ""
   },
   "src/components/onboarding/OnboardingReminderBanner.tsx": {
@@ -12012,15 +12012,15 @@
     "semantic_hash": ""
   },
   "packages/synth-shared/src/onboardingRules.test.ts": {
-    "mtime": 1793907278.3415184,
-    "seen": 1793907700.2325802,
-    "ast_hash": "a0b1315a9ef89213f71134ba8c2f30d2",
+    "mtime": 1796833988.1647556,
+    "seen": 1796834480.9374485,
+    "ast_hash": "022c342af7083d8a0c0069186c8de2a4",
     "semantic_hash": ""
   },
   "packages/synth-shared/src/onboardingRules.ts": {
-    "mtime": 1793907278.3415184,
-    "seen": 1793907700.2325802,
-    "ast_hash": "3c25dd6a7c039e52ac010cb7fdad0c87",
+    "mtime": 1796833983.5262053,
+    "seen": 1796834480.9374485,
+    "ast_hash": "6f5a37c21be797e475e7bdf2a870cb2b",
     "semantic_hash": ""
   },
   "packages/synth-shared/src/spotifySyncGuard.test.ts": {
@@ -17745,6 +17745,12 @@
     "mtime": 1796762629.5921156,
     "seen": 1796782663.4616215,
     "ast_hash": "f7925fe8b1726fd3dfb7341d81ae7745",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261208130000_friend_interest_10min_spacing.sql": {
+    "mtime": 1796772601.4779875,
+    "seen": 1796834480.9374485,
+    "ast_hash": "8688246f696039822cf24477e466320c",
     "semantic_hash": ""
   }
 }

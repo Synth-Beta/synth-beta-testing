@@ -9,7 +9,8 @@ import { supabase } from '../integrations/supabase/client';
  * the app installed, the code is saved here and prefilled instead.
  */
 
-const PENDING_KEY = 'synth:pendingInviteCode';
+export const INVITE_PENDING_KEY = 'synth:pendingInviteCode';
+const PENDING_KEY = INVITE_PENDING_KEY;
 export const INVITE_LINK_BASE = 'https://join.getsynth.app/i/';
 
 export interface InvitePreview {
