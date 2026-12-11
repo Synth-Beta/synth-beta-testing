@@ -4,6 +4,7 @@ import App from './App.tsx'
 import ErrorBoundary from './components/ErrorBoundary'
 import { installWebIssueReporter, markStaleBuildReload, reportClientIssue } from './services/clientIssueReporter'
 import './index.css'
+import { guessAcquisitionSource } from '@synth/shared'
 
 installWebIssueReporter()
 
@@ -15,7 +16,10 @@ try {
     let ref = '';
     try { ref = document.referrer ? new URL(document.referrer).hostname : ''; } catch { /* bad referrer */ }
     if (ref === window.location.hostname) ref = '';
-    if (utm || ref) localStorage.setItem('synth:landingSource', JSON.stringify({ utm, ref }));
+    // Only a source that maps to an answer; an OAuth return or unknown site must not lock the slot.
+    if (guessAcquisitionSource({ hasInvite: false, utmSource: utm, referrerHost: ref })) {
+      localStorage.setItem('synth:landingSource', JSON.stringify({ utm, ref }));
+    }
   }
 } catch { /* storage blocked */ }
 

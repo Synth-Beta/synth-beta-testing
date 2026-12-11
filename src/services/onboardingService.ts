@@ -176,7 +176,9 @@ export class OnboardingService {
       const born = new Date(`${update.birthday}T00:00:00`);
       const cutoff = new Date();
       cutoff.setFullYear(cutoff.getFullYear() - 13);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(update.birthday) || Number.isNaN(born.getTime()) || born > cutoff) delete update.birthday;
+      // 2000-02-31 parses as Mar 2, so the day must survive the round trip.
+      const realDay = !Number.isNaN(born.getTime()) && born.getDate() === Number(update.birthday.slice(8, 10));
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(update.birthday) || !realDay || born > cutoff) delete update.birthday;
     }
     if (Object.keys(update).length === 0) return;
 

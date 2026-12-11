@@ -84,13 +84,13 @@ export const ProfileSetupStep = forwardRef<ProfileSetupStepRef, ProfileSetupStep
 
   // Prefill city from the location the browser already shared (or IP). Only while the field
   // is empty and untouched; generic labels mean "no city name yet".
-  const { label: browseLabel } = useBrowseLocation();
+  const { label: browseLabel, isManual: browseIsManual } = useBrowseLocation();
   const cityTouchedRef = useRef(false);
   useEffect(() => {
-    if (cityTouchedRef.current) return;
-    if (!browseLabel || ['Your Location', 'Current location', 'Not found', 'Custom location'].includes(browseLabel)) return;
+    if (cityTouchedRef.current || browseIsManual) return;
+    if (!browseLabel || ['Your Location', 'Current location', 'Not found', 'Custom location', 'Home city', 'Approximate location'].includes(browseLabel)) return;
     setFormData(prev => (prev.location_city ? prev : { ...prev, location_city: browseLabel }));
-  }, [browseLabel]);
+  }, [browseLabel, browseIsManual]);
   
   // Persist draft form state up to parent (OnboardingFlow) so it survives
   // step unmounts (e.g., when showing loading UI for skip/complete).

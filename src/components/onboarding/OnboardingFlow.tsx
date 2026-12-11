@@ -114,6 +114,7 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
   const [profileData, setProfileData] = useState<ProfileSetupData>({});
   const [acquisitionSource, setAcquisitionSource] = useState<AcquisitionSource | null>(guessSourceFromThisBrowser);
   const [acquisitionSourceOther, setAcquisitionSourceOther] = useState('');
+  const sourceChosenRef = useRef(false);
   const [acquisitionSourceError, setAcquisitionSourceError] = useState<string | null>(null);
   const [contactEmail, setContactEmail] = useState('');
   const [contactEmailError, setContactEmailError] = useState<string | null>(null);
@@ -237,7 +238,7 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
   useEffect(() => {
     if (!user?.id) return;
     const timer = setTimeout(() => {
-      const usernameOk = /^[a-z0-9_.]{3,30}$/i.test(profileData.username ?? '');
+      const usernameOk = /^[a-z0-9_.]{3,30}$/i.test(profileData.username ?? '') && !/[_.]$/.test(profileData.username ?? '');
       void OnboardingService.saveProfileDraft(user.id, {
         name: profileData.name,
         username: usernameOk ? profileData.username : undefined,
@@ -245,9 +246,10 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
         birthday: profileData.birthday,
         gender: profileData.gender,
         bio: profileData.bio,
-        acquisition_source: acquisitionSource,
+        // A pre-picked guess is not an answer until they tap it or press Complete.
+        acquisition_source: sourceChosenRef.current ? acquisitionSource : undefined,
         other_acquisition_source:
-          acquisitionSource === 'Other' ? acquisitionSourceOther : undefined,
+          sourceChosenRef.current && acquisitionSource === 'Other' ? acquisitionSourceOther : undefined,
         contact_email: showContactEmailField ? contactEmail : undefined,
       });
     }, 1500);
@@ -646,6 +648,7 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
                 type="button"
                 aria-pressed={selected}
                 onClick={() => {
+                  sourceChosenRef.current = true;
                   setAcquisitionSource(source);
                   setAcquisitionSourceError(null);
                   if (source !== 'Other') setAcquisitionSourceOther('');
