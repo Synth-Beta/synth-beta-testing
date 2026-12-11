@@ -34,7 +34,7 @@ import { AppLoadingSkeleton } from '../src/components/AppLoadingSkeleton';
 import { ensurePublicUserProfile } from '../src/services/publicUserRecoveryService';
 import { InviteService, inviteCodeFromUrl, INVITE_PENDING_KEY } from '../src/services/inviteService';
 import { installAppIssueReporter, setAppIssueRoute } from '../src/services/clientIssueReporter';
-import { needsContactEmail, resolveNotificationExpoPath, SYNTH_REWIND_YEAR } from '@synth/shared';
+import { describeEmailLinkError, needsContactEmail, resolveNotificationExpoPath, SYNTH_REWIND_YEAR } from '@synth/shared';
 import { ToastHost } from '../src/components/Toast';
 import { TicketStubHost } from '../src/components/TicketStub';
 import { StatusBar } from 'expo-status-bar';
@@ -269,7 +269,15 @@ function RootLayout() {
     const { params, errorCode } = QueryParams.getQueryParams(authLinkUrl);
     if (errorCode || params.error_description) {
       console.warn('[auth] sign-in link rejected', errorCode ?? params.error_description);
-      Alert.alert('Sign-in link expired', 'Request a new link from the sign-in screen.');
+      const linkError = describeEmailLinkError({
+        error: errorCode,
+        error_code: params.error_code,
+        error_description: params.error_description,
+      });
+      Alert.alert(
+        linkError?.title ?? 'That link has expired',
+        linkError?.message ?? 'Request a new link from the sign-in screen.',
+      );
       return;
     }
     if (params.access_token && params.refresh_token) {

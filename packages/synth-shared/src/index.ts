@@ -371,3 +371,17 @@ export {
   buildWelcomeLaurenProfileUrl,
   parseProfileUrl,
 } from './profileDeepLink';
+export {
+  RESEND_COOLDOWN_SECONDS,
+  type SignupErrorKind,
+  type DescribedAuthError,
+  type EmailLinkError,
+  type MailboxShortcut,
+  retryAfterSecondsFromMessage,
+  isEmailNotConfirmedError,
+  describeSignupAuthError,
+  describeEmailLinkError,
+  readEmailLinkErrorFromUrl,
+  mailboxShortcutForEmail,
+  formatCooldown,
+} from './emailVerification';

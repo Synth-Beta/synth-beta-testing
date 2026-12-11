@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  AppState,
   BackHandler,
   Image,
   Platform,
@@ -27,7 +28,13 @@ import { PressableScale, useShake } from '../../src/motion';
 import * as Haptics from 'expo-haptics';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
-import { getAuthRedirectOrigin } from '@synth/shared';
+import {
+  RESEND_COOLDOWN_SECONDS,
+  describeSignupAuthError,
+  getAuthRedirectOrigin,
+  isEmailNotConfirmedError,
+} from '@synth/shared';
+import { EmailVerificationPending, type ResendResult } from '../../src/components/auth/EmailVerificationPending';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isSupabaseConfigured, MAGIC_LINK_PENDING_KEY, supabase } from '../../src/integrations/supabase/client';
 import { getAppleSignInCredential, persistAppleDisplayName, saveAppleNameLocally } from '../../lib/appleAuth';
@@ -109,6 +116,7 @@ export default function SignInScreen() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState<{ email: string; notice: string | null; cooldownSeconds: number } | null>(null);
   const { shake, shakeStyle } = useShake();
 
   // Wiggle the email/password fields whenever a new error appears (wrong password, taken email…).
@@ -197,45 +205,106 @@ export default function SignInScreen() {
       if (e) throw e;
       rememberMethod('email');
     } catch (err: unknown) {
+      if (isEmailNotConfirmedError(err)) {
+        setPending({ email: email.trim(), notice: 'Confirm your email to finish signing in.', cooldownSeconds: 0 });
+        return;
+      }
       setError(formatAuthError(err));
     } finally {
       setLoading(false);
     }
   };
 
+  // The confirmation link opens the app (synth://#access_token=…&type=signup) and the root
+  // layout signs them in. It only trusts token links this device asked for, so mark it.
+  const confirmationRedirect = () => Linking.createURL('/', { scheme: 'synth' });
+  const markEmailLinkRequested = () =>
+    AsyncStorage.setItem(MAGIC_LINK_PENDING_KEY, String(Date.now())).catch(() => {});
+
   const onSignUpPassword = async () => {
     if (loading || !ensureConfigured()) return;
     setLoading(true);
     setError(null);
     setMessage(null);
+    const signupEmail = email.trim();
     try {
-      const origin = getAuthRedirectOrigin({
-        siteUrlEnv: process.env.EXPO_PUBLIC_SITE_URL,
-        fallback: 'https://join.getsynth.app',
-      });
+      await markEmailLinkRequested();
       const { data, error: e } = await supabase.auth.signUp({
-        email: email.trim(),
+        email: signupEmail,
         password,
         options: {
-          emailRedirectTo: `${origin}/`,
+          emailRedirectTo: confirmationRedirect(),
           data: { name: name.trim() || undefined },
         },
       });
       if (e) throw e;
-      // Supabase answers success with no identities when the email is already registered.
-      if (data.user && (!data.user.identities || data.user.identities.length === 0)) {
-        setError('That email already has an account. Switch to Sign in.');
+      rememberMethod('email');
+      // With a session the root layout takes over. Without one they must confirm first.
+      // An already-confirmed email also lands here (no identities, nothing sent): the
+      // check-email state offers Sign in, so we never reveal whether the email exists.
+      if (!data.session) {
+        setPending({ email: signupEmail, notice: null, cooldownSeconds: RESEND_COOLDOWN_SECONDS });
+      }
+    } catch (err: unknown) {
+      const described = describeSignupAuthError(err);
+      if (described.kind === 'recently_sent') {
+        setPending({
+          email: signupEmail,
+          notice: null,
+          cooldownSeconds: described.retryAfterSeconds ?? RESEND_COOLDOWN_SECONDS,
+        });
         return;
       }
-      rememberMethod('email');
-      // Email confirmation is off, so a session comes back and the root layout takes over.
-      // Without one the account can't enter the app, so say why rather than failing silently.
-      if (!data.session) setMessage('Account created. Check your email to confirm it, then sign in.');
-    } catch (err: unknown) {
-      setError(formatAuthError(err));
+      setError(described.kind === 'unknown' ? formatAuthError(err) : described.message);
     } finally {
       setLoading(false);
     }
+  };
+
+  const onResendConfirmation = async (): Promise<ResendResult> => {
+    if (!pending) return { ok: false, message: 'Enter your email to get a new link.' };
+    try {
+      await markEmailLinkRequested();
+      const { error: e } = await supabase.auth.resend({
+        type: 'signup',
+        email: pending.email,
+        options: { emailRedirectTo: confirmationRedirect() },
+      });
+      if (!e) return { ok: true };
+      const described = describeSignupAuthError(e);
+      return {
+        ok: false,
+        message: described.kind === 'unknown' ? "We couldn't resend the email. Please try again." : described.message,
+        retryAfterSeconds: described.retryAfterSeconds,
+      };
+    } catch (err: unknown) {
+      return { ok: false, message: describeSignupAuthError(err).message };
+    }
+  };
+
+  // If they confirmed somewhere the link couldn't reach the app (another device, or the
+  // browser), coming back signs them in with what they typed and onboarding starts.
+  useEffect(() => {
+    if (!pending || !password) return;
+    let lastTry = 0;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active' || Date.now() - lastTry < 5000) return;
+      lastTry = Date.now();
+      void supabase.auth.signInWithPassword({ email: pending.email, password }).then(({ data }) => {
+        if (data.session) rememberMethod('email');
+      });
+    });
+    return () => sub.remove();
+  }, [pending, password, rememberMethod]);
+
+  const onChangeEmail = () => {
+    setPending(null);
+    setMode('signup');
+  };
+
+  const onSignInInstead = () => {
+    setPending(null);
+    setMode('signin');
   };
 
   const onMagicLink = async () => {
@@ -394,13 +463,28 @@ export default function SignInScreen() {
               style={[styles.sheet, { backgroundColor: c.sheet }, sheetKeyboardStyle]}
             >
               <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
-                <View style={styles.sheetHeader}>
-                  <Text style={[styles.sheetTitle, { color: c.text }]}>{mode === 'signin' ? 'Sign in with email' : 'Create your account'}</Text>
+                <View style={[styles.sheetHeader, pending ? styles.sheetHeaderBare : null]}>
+                  <Text style={[styles.sheetTitle, { color: c.text }]}>
+                    {pending ? '' : mode === 'signin' ? 'Sign in with email' : 'Create your account'}
+                  </Text>
                   <Pressable onPress={() => setEmailOpen(false)} hitSlop={12} style={styles.close} accessibilityRole="button" accessibilityLabel="Close">
                     <Text style={[styles.closeText, { color: c.muted }]}>✕</Text>
                   </Pressable>
                 </View>
 
+                {pending ? (
+                  <EmailVerificationPending
+                    key={pending.email}
+                    email={pending.email}
+                    notice={pending.notice}
+                    initialCooldownSeconds={pending.cooldownSeconds}
+                    colors={c}
+                    onResend={onResendConfirmation}
+                    onChangeEmail={onChangeEmail}
+                    onSignIn={onSignInInstead}
+                  />
+                ) : (
+                <>
                 {mode === 'signup' ? (
                   <TextInput
                     style={[styles.input, { backgroundColor: c.field, borderColor: c.fieldBorder, color: c.text }]}
@@ -479,6 +563,8 @@ export default function SignInScreen() {
                     <Text style={[styles.switchStrong, { color: c.text }]}>{mode === 'signin' ? 'Create an account' : 'Sign in'}</Text>
                   </Text>
                 </Pressable>
+                </>
+                )}
               </ScrollView>
             </Animated.View>
           </View>
@@ -526,6 +612,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
+  sheetHeaderBare: { marginBottom: 0 },
   sheetTitle: { color: PAPER, fontSize: 22, fontWeight: '600' },
   close: { width: 44, height: 44, alignItems: 'flex-end', justifyContent: 'center' },
   closeText: { color: MUTED, fontSize: 18 },
