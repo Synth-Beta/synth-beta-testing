@@ -322,6 +322,7 @@ function RootLayout() {
     if (!sessionUserId) {
       setIsOnboardingComplete(storageOnboardingComplete);
       setOnboardingEffectiveReady(true);
+      setOnboardingResolvedFor(null); // same user signing back in must wait for a fresh read
       return;
     }
 
@@ -440,15 +441,16 @@ function RootLayout() {
   useEffect(() => {
     setContactEmailLoaded(false);
     setContactEmailLookupFailed(false);
-    if (!sessionUserId) {
-      setContactEmail(null);
-      return;
-    }
+    setContactEmail(null); // new user: never carry the previous account's email
+    if (!sessionUserId) return;
     let cancelled = false;
     // Routing waits on this read and the client has no fetch timeout: cap it like the onboarding read.
+    // Only routing waits 4s. A late answer may only ADD a found email: a late "missing"
+    // must not yank someone to /email-required mid-session or wipe an email they just saved.
+    let timedOut = false;
     const timeout = setTimeout(() => {
       if (cancelled) return;
-      cancelled = true;
+      timedOut = true;
       setContactEmailLookupFailed(true);
       setContactEmailLoaded(true);
     }, 4000);
@@ -461,8 +463,15 @@ function RootLayout() {
         if (cancelled) return;
         clearTimeout(timeout);
         // A failed read is "unknown", never "missing": don't strand them on the email screen.
-        if (error) setContactEmailLookupFailed(true);
-        setContactEmail(data?.contact_email ?? null);
+        if (timedOut) {
+          if (data?.contact_email) {
+            setContactEmail(prev => prev ?? data.contact_email);
+            setContactEmailLookupFailed(false);
+          }
+          return;
+        }
+        setContactEmailLookupFailed(!!error);
+        setContactEmail(prev => prev ?? data?.contact_email ?? null);
         setContactEmailLoaded(true);
       });
     return () => {

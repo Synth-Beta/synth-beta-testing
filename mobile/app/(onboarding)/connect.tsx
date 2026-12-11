@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { StyleSheet, View, Pressable, SafeAreaView, Text, Alert, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -23,16 +23,19 @@ export default function ConnectScreen() {
     const [checking, setChecking] = useState(false);
     // Shown when a connection attempt didn't take, so nobody waits on a silent failure.
     const [connectNote, setConnectNote] = useState<string | null>(null);
+    const checkingRef = useRef(false);
 
     useEffect(() => {
         trackOnboardingStep('connect');
     }, []);
 
     const openConnectAppleMusic = useCallback(async () => {
+        if (checkingRef.current) return; // second tap while the browser is open
+        checkingRef.current = true;
         const url = `${getExpoSiteUrl()}/streaming-stats?connect=apple-music&source=expo`;
-        await WebBrowser.openBrowserAsync(await withSessionHash(url));
         setChecking(true);
         try {
+            await WebBrowser.openBrowserAsync(await withSessionHash(url));
             const { data: { user } } = await supabase.auth.getUser();
             if (user) {
                 const status = await getStreamingLinkStatus(user.id);
@@ -48,6 +51,7 @@ export default function ConnectScreen() {
             setConnectNote("Apple Music didn't connect. You can try again or skip for now.");
         } finally {
             setChecking(false);
+            checkingRef.current = false;
         }
     }, []);
 
@@ -67,8 +71,12 @@ export default function ConnectScreen() {
     }, []);
 
     // Connecting music is optional. Next: artists (the DC room is joined automatically there).
+    const leaving = useRef(false);
     const handleContinue = () => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        if (leaving.current) return; // double tap stacked two artists screens
+        leaving.current = true;
+        setTimeout(() => { leaving.current = false; }, 1000);
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
         router.push('/(onboarding)/artists');
     };
 

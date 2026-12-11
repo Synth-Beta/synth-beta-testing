@@ -59,7 +59,7 @@ export async function checkUsernameAvailability(
       if (error.code === 'PGRST116' || error.message?.includes('does not exist')) {
         return { available: true };
       }
-      return { available: false, error: 'Error checking username availability' };
+      return { available: false, error: "Couldn't check your username. Check your connection and try again." };
     }
     
     // Username is available if no results found
@@ -70,7 +70,7 @@ export async function checkUsernameAvailability(
     return { available: false, error: 'This username is already taken' };
   } catch (error) {
     console.error('Error checking username availability:', error);
-    return { available: false, error: 'Error checking username availability' };
+    return { available: false, error: "Couldn't check your username. Check your connection and try again." };
   }
 }
 

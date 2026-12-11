@@ -11,6 +11,8 @@ import {
     Alert,
     KeyboardAvoidingView,
     Platform,
+    InputAccessoryView,
+    Keyboard,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { loadAppleNameLocally } from '../../lib/appleAuth';
@@ -23,7 +25,7 @@ import { supabase } from '../../src/integrations/supabase/client';
 import { OnboardingService } from '../../src/services/onboardingService';
 import { InviteService, normalizeInviteCode } from '../../src/services/inviteService';
 import { getCurrentLatLng, reverseGeocode } from '../../src/services/locationService';
-import { ACQUISITION_SOURCE_CANONICAL_ORDER, type AcquisitionSource, needsContactEmail, describeProfileSaveError, validateOnboardingProfile, normalizeBirthday, isPlaceholderName, isPlaceholderUsername } from '@synth/shared';
+import { ACQUISITION_SOURCE_CANONICAL_ORDER, type AcquisitionSource, needsContactEmail, describeProfileSaveError, GENDER_OPTIONS, validateOnboardingProfile, normalizeBirthday, isPlaceholderName, isPlaceholderUsername } from '@synth/shared';
 import type { User } from '@supabase/supabase-js';
 import { ContactEmailContext } from '../_layout';
 import { startProfileSave } from '../../src/services/pendingProfileSave';
@@ -38,18 +40,8 @@ const PINK = SynthTokens.colors.brandPink500;
 
 const USERNAME_RE = /^[a-z0-9_.]{3,30}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-// Inclusive gender options. `value` is what's stored (lowercase, matches web + existing
-// data); `label` is what's shown. Keep this list in sync with web + profile-edit.
-const GENDER_OPTIONS = [
-    { value: 'female', label: 'Female' },
-    { value: 'male', label: 'Male' },
-    { value: 'non-binary', label: 'Non-binary' },
-    { value: 'transgender', label: 'Transgender' },
-    { value: 'genderqueer', label: 'Genderqueer' },
-    { value: 'agender', label: 'Agender' },
-    { value: 'prefer-not-to-say', label: 'Prefer not to say' },
-    { value: 'other', label: 'Other' },
-] as const;
+// Gender options come from @synth/shared GENDER_OPTIONS (same list as web onboarding).
+const BIRTHDAY_ACCESSORY_ID = 'birthdayDone';
 
 /** Sanitize text to valid username characters (lowercase, letters, numbers, _, .) */
 function sanitizeUsername(text: string): string {
@@ -101,6 +93,7 @@ function BirthdayInput({ value, onChange, hasError }: { value: string; onChange:
                 keyboardType="number-pad"
                 maxLength={2}
                 accessibilityLabel="Birthday month"
+                inputAccessoryViewID={BIRTHDAY_ACCESSORY_ID}
             />
             <TextInput
                 ref={dRef}
@@ -112,18 +105,30 @@ function BirthdayInput({ value, onChange, hasError }: { value: string; onChange:
                 keyboardType="number-pad"
                 maxLength={2}
                 accessibilityLabel="Birthday day"
+                inputAccessoryViewID={BIRTHDAY_ACCESSORY_ID}
             />
             <TextInput
                 ref={yRef}
                 style={[...boxStyle, { flex: 2 }]}
                 value={y}
-                onChangeText={t => { const v = digits(t, 4); setY(v); emit(m, d, v); }}
+                onChangeText={t => { const v = digits(t, 4); setY(v); emit(m, d, v); if (v.length === 4) Keyboard.dismiss(); }}
                 placeholder="YYYY"
                 placeholderTextColor={SynthTokens.colors.neutral400}
                 keyboardType="number-pad"
                 maxLength={4}
                 accessibilityLabel="Birthday year"
+                inputAccessoryViewID={BIRTHDAY_ACCESSORY_ID}
             />
+            {/* iOS number pad has no Done key; this bar sits on top of it. */}
+            {Platform.OS === 'ios' ? (
+                <InputAccessoryView nativeID={BIRTHDAY_ACCESSORY_ID}>
+                    <View style={styles.keyboardBar}>
+                        <Pressable onPress={Keyboard.dismiss} hitSlop={10} accessibilityRole="button" accessibilityLabel="Done">
+                            <Text style={styles.keyboardDone}>Done</Text>
+                        </Pressable>
+                    </View>
+                </InputAccessoryView>
+            ) : null}
         </View>
     );
 }
@@ -159,7 +164,12 @@ export default function ProfileSetupScreen() {
 
     // Opened a friend's invite link before signing up: the code was saved by _layout.
     useEffect(() => {
-        void InviteService.getPending().then((code) => code && setInviteCode(code));
+        void InviteService.getPending().then((code) => {
+            if (!code) return;
+            setInviteCode(code);
+            // Came from a friend's invite: pre-pick the answer (they can change it).
+            setAcquisitionSource(prev => prev || 'Friends or Family');
+        }).catch(() => {});
     }, []);
 
     const usernameCheckTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -509,10 +519,15 @@ export default function ProfileSetupScreen() {
         });
 
         // Redeemed at the end of onboarding (artists step); here we only store it.
-        if (inviteNorm) {
-            await InviteService.savePending(inviteNorm);
-        } else {
-            await InviteService.clearPending();
+        // Storage failure must not strand them on this screen.
+        try {
+            if (inviteNorm) {
+                await InviteService.savePending(inviteNorm);
+            } else {
+                await InviteService.clearPending();
+            }
+        } catch (e) {
+            console.warn('invite code store failed:', e);
         }
 
         router.push('/(onboarding)/connect');
@@ -527,6 +542,14 @@ export default function ProfileSetupScreen() {
         // Root layout enters here via replace() after signup, so there is no
         // previous screen. Sign out first — a still-authenticated visit to
         // sign-in is immediately sent back to this profile step.
+        // Signing out drops what they typed, so a stray tap must be confirmed.
+        const ok = await new Promise<boolean>(resolve =>
+            Alert.alert('Leave setup?', "You'll be signed out. Sign back in any time to finish.", [
+                { text: 'Stay', style: 'cancel', onPress: () => resolve(false) },
+                { text: 'Sign out', style: 'destructive', onPress: () => resolve(true) },
+            ], { cancelable: true, onDismiss: () => resolve(false) }),
+        );
+        if (!ok) return;
         try {
             await supabase.auth.signOut();
         } catch {
@@ -556,7 +579,7 @@ export default function ProfileSetupScreen() {
                 <View style={styles.skipButton} />
             </View>
 
-            <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+            <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
                 <ScrollView
                     ref={scrollRef}
                     contentContainerStyle={styles.content}
@@ -565,7 +588,7 @@ export default function ProfileSetupScreen() {
                 >
                     <SynthText variant="h1" style={styles.title}>Tell us about yourself</SynthText>
                     <SynthText variant="meta" color="secondary" style={styles.subtitle}>
-                        Set up your profile to get personalized event recommendations
+                        Takes about 30 seconds. You can change everything later.
                     </SynthText>
 
                     {/* Name */}
@@ -575,6 +598,7 @@ export default function ProfileSetupScreen() {
                             style={styles.input}
                             value={name}
                             onChangeText={t => { setName(t); if (nameError) setNameError(''); }}
+                            maxLength={50}
                             placeholder="Your name"
                             placeholderTextColor={SynthTokens.colors.neutral400}
                             autoCorrect={false}
@@ -637,6 +661,7 @@ export default function ProfileSetupScreen() {
                             style={styles.input}
                             value={city}
                             onChangeText={text => { setCity(text); setLocateCityError(''); }}
+                            maxLength={80}
                             placeholder="Los Angeles, CA"
                             placeholderTextColor={SynthTokens.colors.neutral400}
                         />
@@ -683,6 +708,7 @@ export default function ProfileSetupScreen() {
                                     setAcquisitionSourceOther(text);
                                     if (acquisitionSourceError) setAcquisitionSourceError('');
                                 }}
+                                maxLength={200}
                                 placeholder="e.g., referred by DJ Alex / saw Synth at Embarcadero Festival"
                                 placeholderTextColor={SynthTokens.colors.neutral400}
                                 multiline
@@ -703,6 +729,7 @@ export default function ProfileSetupScreen() {
                             onChangeText={text => {
                                 setInviteCode(text.toUpperCase());
                                 if (inviteCodeError) setInviteCodeError('');
+                                if (text.trim()) setAcquisitionSource(prev => prev || 'Friends or Family');
                             }}
                             placeholder="e.g., K7M2QX"
                             placeholderTextColor={SynthTokens.colors.neutral400}
@@ -754,8 +781,8 @@ export default function ProfileSetupScreen() {
                         </View>
                     </View>
                 </ScrollView>
-            </KeyboardAvoidingView>
 
+            {/* Inside the KAV so Continue stays above the keyboard. */}
             <View style={styles.footer}>
                 {saving ? (
                     <ActivityIndicator color={PINK} />
@@ -767,11 +794,26 @@ export default function ProfileSetupScreen() {
                     />
                 )}
             </View>
+            </KeyboardAvoidingView>
         </SafeAreaView>
     );
 }
 
 const styles = StyleSheet.create({
+    keyboardBar: {
+        flexDirection: 'row',
+        justifyContent: 'flex-end',
+        paddingHorizontal: 16,
+        paddingVertical: 10,
+        backgroundColor: SynthTokens.colors.neutral100,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: SynthTokens.colors.neutral200,
+    },
+    keyboardDone: {
+        fontSize: 17,
+        fontWeight: '600',
+        color: PINK,
+    },
     container: {
         flex: 1,
         backgroundColor: SynthTokens.colors.neutral50,

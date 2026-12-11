@@ -2,13 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { ProfileSetupStep, type ProfileSetupStepRef } from './ProfileSetupStep';
 import { MusicTagsStep } from './MusicTagsStep';
 import {
@@ -36,7 +29,23 @@ import {
   describeProfileSaveError,
   isPlaceholderName,
   isPlaceholderUsername,
+  guessAcquisitionSource,
 } from '@synth/shared';
+import { PENDING_INVITE_KEY } from '@/hooks/usePendingInviteRedeem';
+
+/** Pre-pick for "How did you hear": invite link, else first visit's utm_source / referrer (main.tsx). */
+function guessSourceFromThisBrowser(): AcquisitionSource | null {
+  try {
+    const landing = JSON.parse(localStorage.getItem('synth:landingSource') || '{}') as { utm?: string | null; ref?: string | null };
+    return guessAcquisitionSource({
+      hasInvite: !!localStorage.getItem(PENDING_INVITE_KEY),
+      utmSource: landing.utm,
+      referrerHost: landing.ref,
+    });
+  } catch {
+    return null;
+  }
+}
 
 interface OnboardingFlowProps {
   onComplete: () => void;
@@ -103,7 +112,7 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
   }, []);
 
   const [profileData, setProfileData] = useState<ProfileSetupData>({});
-  const [acquisitionSource, setAcquisitionSource] = useState<AcquisitionSource | null>(null);
+  const [acquisitionSource, setAcquisitionSource] = useState<AcquisitionSource | null>(guessSourceFromThisBrowser);
   const [acquisitionSourceOther, setAcquisitionSourceOther] = useState('');
   const [acquisitionSourceError, setAcquisitionSourceError] = useState<string | null>(null);
   const [contactEmail, setContactEmail] = useState('');
@@ -377,7 +386,7 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
             bio: (data as any).bio ?? undefined,
             avatar_url: (data as any).avatar_url ?? undefined,
           });
-          setAcquisitionSource((data as any).acquisition_source ?? null);
+          setAcquisitionSource((prev) => (data as any).acquisition_source ?? prev);
           setAcquisitionSourceOther((data as any).other_acquisition_source ?? '');
           setContactEmail((data as any).contact_email ?? '');
         }
@@ -396,14 +405,17 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
 
 
   const completeSetupRunningRef = useRef(false);
+  const [checkingSetup, setCheckingSetup] = useState(false);
   // setLoading(true) only runs after validation awaits, so a double-click started two runs.
   const handleCompleteSetup = async () => {
     if (completeSetupRunningRef.current) return;
     completeSetupRunningRef.current = true;
+    setCheckingSetup(true);
     try {
       await handleCompleteSetupInner();
     } finally {
       completeSetupRunningRef.current = false;
+      setCheckingSetup(false);
     }
   };
   const handleCompleteSetupInner = async () => {
@@ -431,6 +443,8 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
       // it is prefilled for them and was until now reported as "already taken" on their
       // own row. If that ever regresses, this shows up in the data instead of in support.
       trackBlock(profileResult?.errors?.username ? 'username' : 'profile_fields');
+      // Show every missing field at once, not one batch per press.
+      setAcquisitionSourceError(acquisitionSource === null ? 'Please select where you heard about Synth' : null);
       scrollToFirstFieldError();
       return;
     }
@@ -448,18 +462,18 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
     setContactEmailError(null);
     if (showContactEmailField) {
       if (!trimmedContactEmail) {
-        // Only Apple Hide My Email users ever see this field. If they pile up here, the
+        // Only relay-email users (no real address) ever see this field. If they pile up here, the
         // same trap mobile had (demanding an address from people who just hid theirs) is
         // costing signups on web too, and the fix is to defer to the post-onboarding gate.
         trackBlock('contact_email_missing');
         setContactEmailError('Please enter your email');
-        completeButtonRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        scrollToFirstFieldError();
         return;
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedContactEmail)) {
         trackBlock('contact_email_invalid');
         setContactEmailError('Please enter a valid email');
-        completeButtonRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        scrollToFirstFieldError();
         return;
       }
     }
@@ -607,6 +621,78 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
     }
   };
 
+
+  // "How did you hear" sits with the other required fields. One tap per answer instead of a
+  // dropdown; the wrapper gets border-destructive so scrollToFirstFieldError lands on it.
+  const sourceMissing = !!acquisitionSourceError && acquisitionSource === null;
+  const acquisitionField = (
+    <div className="space-y-4">
+      <div className="space-y-2">
+        <Label id="acquisition_source_label">
+          How did you hear about Synth? <span className="text-destructive">*</span>
+        </Label>
+        <div
+          role="group"
+          aria-labelledby="acquisition_source_label"
+          aria-invalid={sourceMissing || undefined}
+          tabIndex={-1}
+          className={`flex flex-wrap gap-2 rounded-md ${sourceMissing ? 'border border-destructive p-2' : ''}`}
+        >
+          {ACQUISITION_SOURCE_CANONICAL_ORDER.map((source) => {
+            const selected = acquisitionSource === source;
+            return (
+              <button
+                key={source}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => {
+                  setAcquisitionSource(source);
+                  setAcquisitionSourceError(null);
+                  if (source !== 'Other') setAcquisitionSourceOther('');
+                }}
+                className={`min-h-[44px] rounded-full border px-4 text-[15px] font-medium transition-colors ${
+                  selected
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-border bg-white text-foreground hover:bg-muted'
+                }`}
+              >
+                {source}
+              </button>
+            );
+          })}
+        </div>
+        {acquisitionSourceError && acquisitionSource !== 'Other' && (
+          <p className="text-[15px] font-medium leading-[1.5] text-destructive">
+            {acquisitionSourceError}
+          </p>
+        )}
+      </div>
+      {acquisitionSource === 'Other' && (
+        <div className="space-y-2">
+          <Label htmlFor="acquisition_source_other">Tell us more (optional)</Label>
+          <Input
+            id="acquisition_source_other"
+            value={acquisitionSourceOther}
+            maxLength={200}
+            onChange={(event) => {
+              setAcquisitionSourceOther(event.target.value);
+              if (acquisitionSourceError) setAcquisitionSourceError(null);
+            }}
+            placeholder="e.g., referred by DJ Alex / saw Synth at Embarcadero Festival"
+            className={`bg-white ${acquisitionSourceError ? 'border-destructive' : ''}`}
+          />
+          {acquisitionSourceError ? (
+            <p className="text-[15px] font-medium leading-[1.5] text-destructive">{acquisitionSourceError}</p>
+          ) : (
+            <p className="text-[15px] font-medium leading-[1.5] text-muted-foreground">
+              Share any detail that helps us attribute this referral.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-primary/10 to-accent/10">
       <Card className="w-full max-w-2xl max-h-[90vh] flex flex-col">
@@ -651,85 +737,10 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
                   ref={profileStepRef}
                   initialData={profileData}
                   onChange={handleProfileDraftChange}
+                  requiredExtra={acquisitionField}
                 />
               </section>
 
-              <section>
-                <h2 className="text-xl font-semibold mb-4">How did you hear about Synth?</h2>
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="acquisition_source_select">Acquisition source *</Label>
-                    <Select
-                      value={acquisitionSource ?? ''}
-                      onValueChange={(value) => {
-                        if (!value) {
-                          setAcquisitionSource(null);
-                          setAcquisitionSourceOther('');
-                          return;
-                        }
-
-                        const selectedSource = value as AcquisitionSource;
-                        setAcquisitionSource(selectedSource);
-                        setAcquisitionSourceError(null);
-                        if (selectedSource !== 'Other') {
-                          setAcquisitionSourceOther('');
-                        }
-                      }}
-                    >
-                      {/* border-destructive is what scrollToFirstFieldError looks for; without it the
-                          error sat off-screen and people kept pressing the button (19 taps, Dec 1). */}
-                      <SelectTrigger
-                        id="acquisition_source_select"
-                        aria-invalid={acquisitionSourceError && acquisitionSource === null ? true : undefined}
-                        className={`bg-white w-full ${acquisitionSourceError && acquisitionSource === null ? 'border-destructive' : ''}`}
-                      >
-                        <SelectValue placeholder="Select a source" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-white">
-                        {ACQUISITION_SOURCE_CANONICAL_ORDER.map((source) => (
-                          <SelectItem key={source} value={source}>
-                            {source}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <p className="text-[15px] font-medium leading-[1.5] text-muted-foreground">
-                      This helps us understand which communities find Synth most often.
-                    </p>
-                    {acquisitionSourceError && acquisitionSource !== 'Other' && (
-                      <p className="text-[15px] font-medium leading-[1.5] text-destructive">
-                        {acquisitionSourceError}
-                      </p>
-                    )}
-                  </div>
-                  {acquisitionSource === 'Other' && (
-                    <div className="space-y-2">
-                      <Label htmlFor="acquisition_source_other">Tell us more (optional)</Label>
-                      <Input
-                        id="acquisition_source_other"
-                        value={acquisitionSourceOther}
-                        onChange={(event) => {
-                          setAcquisitionSourceOther(event.target.value);
-                          if (acquisitionSourceError) {
-                            setAcquisitionSourceError(null);
-                          }
-                        }}
-                        placeholder="e.g., referred by DJ Alex / saw Synth at Embarcadero Festival"
-                        className={`bg-white ${acquisitionSourceError ? 'border-destructive' : ''}`}
-                      />
-                      {acquisitionSourceError ? (
-                        <p className="text-[15px] font-medium leading-[1.5] text-destructive">
-                          {acquisitionSourceError}
-                        </p>
-                      ) : (
-                        <p className="text-[15px] font-medium leading-[1.5] text-muted-foreground">
-                          Share any detail that helps us attribute this referral.
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </section>
 
               {showContactEmailField && (
                 <section>
@@ -779,9 +790,10 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
               )}
               <Button
                 onClick={handleCompleteSetup}
+                disabled={checkingSetup}
                 className="w-full"
               >
-                Complete setup
+                {checkingSetup ? 'Checking…' : 'Complete setup'}
               </Button>
             </div>
           )}

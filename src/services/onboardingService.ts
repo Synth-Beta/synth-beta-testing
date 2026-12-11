@@ -171,6 +171,13 @@ export class OnboardingService {
         update[key] = value.trim();
       }
     }
+    // The draft skips the final age check, so never store a birthday under 13 from it.
+    if (typeof update.birthday === 'string') {
+      const born = new Date(`${update.birthday}T00:00:00`);
+      const cutoff = new Date();
+      cutoff.setFullYear(cutoff.getFullYear() - 13);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(update.birthday) || Number.isNaN(born.getTime()) || born > cutoff) delete update.birthday;
+    }
     if (Object.keys(update).length === 0) return;
 
     update.updated_at = new Date().toISOString();

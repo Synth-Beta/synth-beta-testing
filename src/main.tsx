@@ -7,6 +7,18 @@ import './index.css'
 
 installWebIssueReporter()
 
+// Remember where the first visit came from (utm_source or an outside referrer) so onboarding
+// can pre-pick "How did you hear about Synth?". First visit wins; never overwritten.
+try {
+  if (!localStorage.getItem('synth:landingSource')) {
+    const utm = new URLSearchParams(window.location.search).get('utm_source');
+    let ref = '';
+    try { ref = document.referrer ? new URL(document.referrer).hostname : ''; } catch { /* bad referrer */ }
+    if (ref === window.location.hostname) ref = '';
+    if (utm || ref) localStorage.setItem('synth:landingSource', JSON.stringify({ utm, ref }));
+  }
+} catch { /* storage blocked */ }
+
 // Every deploy rewrites the hashed asset filenames, so a tab still running the previous
 // build 404s the moment it lazy-loads a chunk it hasn't fetched yet ("Failed to fetch
 // dynamically imported module"). Vite fires vite:preloadError for exactly this; reload

@@ -223,6 +223,8 @@ export function mobileReviewDraftStorageKey(userId: string): string {
 export {
   ACQUISITION_SOURCE_CANONICAL_ORDER,
   type AcquisitionSource,
+  guessAcquisitionSource,
+  GENDER_OPTIONS,
 } from './acquisitionSources';
 export {
   type BucketListFeedEvent,

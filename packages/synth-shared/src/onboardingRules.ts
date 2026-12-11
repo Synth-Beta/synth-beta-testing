@@ -63,7 +63,7 @@ export function validateOnboardingProfile(
   if (!birthday) errors.birthday = 'Birthday is required';
   else {
     const age = ageOn(birthday, now);
-    if (age === null) errors.birthday = 'Enter your birthday as YYYY-MM-DD';
+    if (age === null) errors.birthday = 'Enter a real date for your birthday';
     else if (age < ONBOARDING_MIN_AGE) errors.birthday = `You must be at least ${ONBOARDING_MIN_AGE} years old`;
     else if (age > 120) errors.birthday = 'Enter a valid birthday';
   }

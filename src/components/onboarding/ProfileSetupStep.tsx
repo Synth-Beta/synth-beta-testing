@@ -15,7 +15,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { SinglePhotoUpload } from '@/components/ui/photo-upload';
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
-import { validateOnboardingProfile } from '@synth/shared';
+import { validateOnboardingProfile, GENDER_OPTIONS } from '@synth/shared';
+import { useBrowseLocation } from '@/contexts/BrowseLocationContext';
 
 export interface ProfileSetupFormData {
   name: string;
@@ -48,6 +49,8 @@ interface ProfileSetupStepProps {
     avatar_url?: string;
   }) => void;
   onSkip?: () => void;
+  /** Rendered right after the required profile fields (OnboardingFlow puts "How did you hear" here). */
+  requiredExtra?: React.ReactNode;
 }
 
 export type ProfileSetupStepRef = {
@@ -55,7 +58,7 @@ export type ProfileSetupStepRef = {
 };
 
 export const ProfileSetupStep = forwardRef<ProfileSetupStepRef, ProfileSetupStepProps>(function ProfileSetupStep(
-  { initialData, onChange, onNext, onSkip },
+  { initialData, onChange, onNext, onSkip, requiredExtra },
   ref
 ) {
   const [formData, setFormData] = useState({
@@ -75,6 +78,19 @@ export const ProfileSetupStep = forwardRef<ProfileSetupStepRef, ProfileSetupStep
   // Use a ref to track if we've already suggested to prevent infinite loops
   const hasSuggestedRef = React.useRef(false);
   const isGeneratingRef = React.useRef(false);
+
+  // Optional extras start folded unless they already hold something.
+  const [moreOpen] = useState(() => !!(initialData?.avatar_url || initialData?.gender || initialData?.bio));
+
+  // Prefill city from the location the browser already shared (or IP). Only while the field
+  // is empty and untouched; generic labels mean "no city name yet".
+  const { label: browseLabel } = useBrowseLocation();
+  const cityTouchedRef = useRef(false);
+  useEffect(() => {
+    if (cityTouchedRef.current) return;
+    if (!browseLabel || ['Your Location', 'Current location', 'Not found', 'Custom location'].includes(browseLabel)) return;
+    setFormData(prev => (prev.location_city ? prev : { ...prev, location_city: browseLabel }));
+  }, [browseLabel]);
   
   // Persist draft form state up to parent (OnboardingFlow) so it survives
   // step unmounts (e.g., when showing loading UI for skip/complete).
@@ -101,7 +117,7 @@ export const ProfileSetupStep = forwardRef<ProfileSetupStepRef, ProfileSetupStep
           const suggested = await generateAvailableUsername(user.user_metadata.name, user.id);
           if (suggested) {
             hasSuggestedRef.current = true; // Mark as suggested
-            setFormData(prev => ({ ...prev, username: suggested }));
+            setFormData(prev => (prev.username ? prev : { ...prev, username: suggested }));
           }
         } catch (error) {
           logger.error('Error generating suggested username:', error);
@@ -182,8 +198,9 @@ export const ProfileSetupStep = forwardRef<ProfileSetupStepRef, ProfileSetupStep
       const { validateUsernameFormat, sanitizeUsername } = await import('@/utils/usernameUtils');
       // Re-sanitize to ensure consistency (sanitizeUsername is idempotent)
       const sanitized = sanitizeUsername(username);
+      if (sanitized !== username) setFormData(prev => ({ ...prev, username: sanitized }));
       const formatCheck = validateUsernameFormat(sanitized);
-      
+
       if (!formatCheck.valid) {
         setErrors(prev => ({ ...prev, username: formatCheck.error || 'Invalid username format' }));
       return;
@@ -260,6 +277,7 @@ export const ProfileSetupStep = forwardRef<ProfileSetupStepRef, ProfileSetupStep
       return { valid: false, errors: newErrors };
     }
 
+    setErrors({});
     return {
       valid: true,
       data: {
@@ -295,6 +313,9 @@ export const ProfileSetupStep = forwardRef<ProfileSetupStepRef, ProfileSetupStep
         <h2 className="text-[24px] font-bold leading-[1.3]">Welcome to Synth!</h2>
         <p className="text-muted-foreground">
           Let's set up your profile to personalize your experience
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Takes about 30 seconds. You can change everything later.
         </p>
       </div>
 
@@ -339,8 +360,8 @@ export const ProfileSetupStep = forwardRef<ProfileSetupStepRef, ProfileSetupStep
                   let value = e.target.value.toLowerCase().trim();
                   // Allow alphanumeric, underscore, period only
                   value = value.replace(/[^a-z0-9_.]/g, '');
-                  // Remove leading/trailing periods/underscores
-                  value = value.replace(/^[_.]+|[_.]+$/g, '');
+                  // Remove leading periods/underscores; trailing ones are trimmed on blur/submit so "john_doe" can be typed
+                  value = value.replace(/^[_.]+/, '');
                   // Replace multiple consecutive periods or underscores with single (matches sanitizeUsername)
                   value = value.replace(/[_.]{2,}/g, (match) => match[0]);
                   setFormData({ ...formData, username: value });
@@ -374,6 +395,60 @@ export const ProfileSetupStep = forwardRef<ProfileSetupStepRef, ProfileSetupStep
           </p>
         </div>
 
+        {/* Birthday (Required): three boxes, same as iOS */}
+        <div className="space-y-2">
+          <Label htmlFor="birthday">
+            Birthday <span className="text-destructive">*</span>
+          </Label>
+          <BirthdayBoxes
+            value={formData.birthday}
+            hasError={!!errors.birthday}
+            onChange={(birthday) => {
+              setFormData(prev => ({ ...prev, birthday }));
+              if (errors.birthday) setErrors(prev => ({ ...prev, birthday: '' }));
+            }}
+          />
+          {errors.birthday && (
+            <p className="text-[16px] font-medium leading-[1.5] text-destructive">{errors.birthday}</p>
+          )}
+          <p className="text-[16px] font-medium leading-[1.5] text-muted-foreground">
+            Your age will be displayed to other users, but not your exact birthday
+          </p>
+        </div>
+
+        {requiredExtra}
+
+        {/* Location/City (Optional: the feed and alerts fall back to the browse location) */}
+        <div className="space-y-2">
+          <Label htmlFor="location_city">
+            City <span className="text-muted-foreground">(optional)</span>
+          </Label>
+          <Input
+            id="location_city"
+            placeholder="e.g., Los Angeles, CA"
+            value={formData.location_city}
+            onChange={(e) => {
+              cityTouchedRef.current = true;
+              setFormData({ ...formData, location_city: e.target.value });
+            }}
+            maxLength={80}
+            autoComplete="address-level2"
+            className={`bg-white ${errors.location_city ? 'border-destructive' : ''}`}
+          />
+          {errors.location_city && (
+            <p className="text-[16px] font-medium leading-[1.5] text-destructive">{errors.location_city}</p>
+          )}
+          <p className="text-[16px] font-medium leading-[1.5] text-muted-foreground">
+            We'll show you events happening near you
+          </p>
+        </div>
+
+        {/* Optional extras, folded so the form looks as short as it is */}
+        <details open={moreOpen} className="group rounded-md border border-border/60 px-4 py-3">
+          <summary className="cursor-pointer select-none text-[16px] font-semibold">
+            Add more (optional): photo, gender, bio
+          </summary>
+          <div className="space-y-4 pt-4">
         {/* Profile Photo (Optional) */}
         <div className="space-y-2">
           <Label>Profile Photo (Optional)</Label>
@@ -393,52 +468,6 @@ export const ProfileSetupStep = forwardRef<ProfileSetupStepRef, ProfileSetupStep
           </p>
         </div>
 
-        {/* Location/City (Optional: the feed and alerts fall back to the browse location) */}
-        <div className="space-y-2">
-          <Label htmlFor="location_city">
-            City <span className="text-muted-foreground">(optional)</span>
-          </Label>
-          <Input
-            id="location_city"
-            placeholder="e.g., Los Angeles, CA"
-            value={formData.location_city}
-            onChange={(e) =>
-              setFormData({ ...formData, location_city: e.target.value })
-            }
-            autoComplete="address-level2"
-            className={`bg-white ${errors.location_city ? 'border-destructive' : ''}`}
-          />
-          {errors.location_city && (
-            <p className="text-[16px] font-medium leading-[1.5] text-destructive">{errors.location_city}</p>
-          )}
-          <p className="text-[16px] font-medium leading-[1.5] text-muted-foreground">
-            We'll show you events happening near you
-          </p>
-        </div>
-
-        {/* Birthday (Required) */}
-        <div className="space-y-2">
-          <Label htmlFor="birthday">
-            Birthday <span className="text-destructive">*</span>
-          </Label>
-          <Input
-            id="birthday"
-            type="date"
-            value={formData.birthday}
-            onChange={(e) =>
-              setFormData({ ...formData, birthday: e.target.value })
-            }
-            autoComplete="bday"
-            className={`bg-white ${errors.birthday ? 'border-destructive' : ''}`}
-          />
-          {errors.birthday && (
-            <p className="text-[16px] font-medium leading-[1.5] text-destructive">{errors.birthday}</p>
-          )}
-          <p className="text-[16px] font-medium leading-[1.5] text-muted-foreground">
-            Your age will be displayed to other users, but not your exact birthday
-          </p>
-        </div>
-
         {/* Gender (Optional) */}
         <div className="space-y-2">
           <Label>Gender (Optional)</Label>
@@ -452,11 +481,9 @@ export const ProfileSetupStep = forwardRef<ProfileSetupStepRef, ProfileSetupStep
               <SelectValue placeholder="Select your gender" />
             </SelectTrigger>
             <SelectContent className="bg-white">
-              <SelectItem value="male">Male</SelectItem>
-              <SelectItem value="female">Female</SelectItem>
-              <SelectItem value="non-binary">Non-binary</SelectItem>
-              <SelectItem value="prefer-not-to-say">Prefer not to say</SelectItem>
-              <SelectItem value="other">Other</SelectItem>
+              {GENDER_OPTIONS.map((g) => (
+                <SelectItem key={g.value} value={g.value}>{g.label}</SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
@@ -468,7 +495,10 @@ export const ProfileSetupStep = forwardRef<ProfileSetupStepRef, ProfileSetupStep
             id="bio"
             placeholder="Tell us a bit about yourself..."
             value={formData.bio}
-            onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
+            onChange={(e) => {
+              setFormData({ ...formData, bio: e.target.value });
+              if (errors.bio) setErrors(prev => ({ ...prev, bio: '' }));
+            }}
             maxLength={120}
             className={`bg-white ${errors.bio ? 'border-destructive' : ''}`}
           />
@@ -479,6 +509,9 @@ export const ProfileSetupStep = forwardRef<ProfileSetupStepRef, ProfileSetupStep
             <p className="text-[16px] font-medium leading-[1.5] text-destructive">{errors.bio}</p>
           )}
         </div>
+
+          </div>
+        </details>
 
         {(onNext != null || onSkip != null) && (
           <div className="flex gap-3 pt-4">
@@ -498,3 +531,47 @@ export const ProfileSetupStep = forwardRef<ProfileSetupStepRef, ProfileSetupStep
     </div>
   );
 });
+
+/** MM / DD / YYYY boxes with auto-advance; emits YYYY-MM-DD when complete, the raw parts while partial. */
+function BirthdayBoxes({ value, onChange, hasError }: { value: string; onChange: (v: string) => void; hasError: boolean }) {
+  const initial = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  const [m, setM] = useState(initial?.[2] ?? '');
+  const [d, setD] = useState(initial?.[3] ?? '');
+  const [y, setY] = useState(initial?.[1] ?? '');
+  const dRef = useRef<HTMLInputElement>(null);
+  const yRef = useRef<HTMLInputElement>(null);
+  const mRef = useRef<HTMLInputElement>(null);
+
+  const emit = (nm: string, nd: string, ny: string) => {
+    if (!nm && !nd && !ny) return onChange('');
+    // Partial input stays invalid on purpose so validation says "Enter a real date".
+    onChange(nm && nd && ny.length === 4 ? `${ny}-${nm.padStart(2, '0')}-${nd.padStart(2, '0')}` : `${ny}-${nm}-${nd}`);
+  };
+  const digits = (t: string, max: number) => t.replace(/\D/g, '').slice(0, max);
+  const back = (e: React.KeyboardEvent<HTMLInputElement>, cur: string, prev: React.RefObject<HTMLInputElement>) => {
+    if (e.key === 'Backspace' && !cur) prev.current?.focus();
+  };
+  const cls = `bg-white text-center ${hasError ? 'border-destructive' : ''}`;
+
+  return (
+    <div className="flex gap-2">
+      <Input
+        id="birthday" ref={mRef} className={`${cls} flex-1`} placeholder="MM" inputMode="numeric"
+        autoComplete="bday-month" aria-label="Birthday month" value={m} maxLength={2}
+        onChange={(e) => { const v = digits(e.target.value, 2); setM(v); emit(v, d, y); if (v.length === 2) dRef.current?.focus(); }}
+      />
+      <Input
+        id="birthday_day" ref={dRef} className={`${cls} flex-1`} placeholder="DD" inputMode="numeric"
+        autoComplete="bday-day" aria-label="Birthday day" value={d} maxLength={2}
+        onKeyDown={(e) => back(e, d, mRef)}
+        onChange={(e) => { const v = digits(e.target.value, 2); setD(v); emit(m, v, y); if (v.length === 2) yRef.current?.focus(); }}
+      />
+      <Input
+        id="birthday_year" ref={yRef} className={`${cls} flex-[2]`} placeholder="YYYY" inputMode="numeric"
+        autoComplete="bday-year" aria-label="Birthday year" value={y} maxLength={4}
+        onKeyDown={(e) => back(e, y, dRef)}
+        onChange={(e) => { const v = digits(e.target.value, 4); setY(v); emit(m, d, v); }}
+      />
+    </div>
+  );
+}

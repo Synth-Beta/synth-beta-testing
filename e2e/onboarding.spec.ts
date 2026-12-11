@@ -61,9 +61,13 @@ test('test account completes web onboarding and reaches the app', async ({ page 
   await expect(page.getByRole('heading', { name: 'Complete your profile' })).toBeVisible({ timeout: 30_000 });
   await page.getByPlaceholder('Your name').fill('E2E Tester');
   await page.locator('#username').fill(`e2e_${Date.now().toString(36)}`);
-  await page.locator('#birthday').fill('2000-01-01');
-  await page.locator('#acquisition_source_select').click();
-  await page.getByRole('option').first().click();
+  // Birthday is three boxes (MM / DD / YYYY) that auto-advance.
+  await page.getByLabel('Birthday month').pressSequentially('01');
+  await page.getByLabel('Birthday day').pressSequentially('01');
+  await page.getByLabel('Birthday year').pressSequentially('2000');
+  // "How did you hear" is one-tap chips now.
+  await page.getByRole('button', { name: 'Friends or Family', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Friends or Family', exact: true })).toHaveAttribute('aria-pressed', 'true');
   // Music taste (optional): one genre, checked in the DB at the end.
   await page.getByPlaceholder('Or type a custom genre...').fill('jam band');
   await page.getByPlaceholder('Or type a custom genre...').press('Enter');
