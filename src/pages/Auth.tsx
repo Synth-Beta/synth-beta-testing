@@ -5,6 +5,14 @@ import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getCanonicalSiteUrl } from '@/utils/canonicalSiteUrl';
+import { EmailVerificationPending, type ResendResult } from '@/components/auth/EmailVerificationPending';
+import {
+  RESEND_COOLDOWN_SECONDS,
+  describeSignupAuthError,
+  isEmailNotConfirmedError,
+  readEmailLinkErrorFromUrl,
+  type EmailLinkError,
+} from '@synth/shared';
 
 // Stage light that pans slowly across the top. Transform-only so it stays on the compositor.
 const styles = `
@@ -43,7 +51,42 @@ export default function Auth({ onAuthSuccess }: AuthProps) {
   const [signupEmailAlreadyRegistered, setSignupEmailAlreadyRegistered] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [resetPasswordSent, setResetPasswordSent] = useState(false);
+  const [pendingVerification, setPendingVerification] = useState<{
+    email: string;
+    notice: string | null;
+    cooldownSeconds: number;
+  } | null>(null);
+  const [linkError, setLinkError] = useState<EmailLinkError | null>(() =>
+    typeof window === 'undefined' ? null : readEmailLinkErrorFromUrl(window.location.hash, window.location.search),
+  );
   const signInEmailInputRef = useRef<HTMLInputElement | null>(null);
+  const signUpEmailInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Drop the error params from a failed confirmation link so a refresh doesn't re-show it.
+  useEffect(() => {
+    if (linkError) window.history.replaceState(window.history.state, '', window.location.pathname);
+  }, [linkError]);
+
+  // While they verify, coming back to this tab (after tapping the link elsewhere) signs
+  // them in with what they typed, so they continue into onboarding without re-entering it.
+  useEffect(() => {
+    if (!pendingVerification || !password) return;
+    let cancelled = false;
+    let lastTry = 0;
+    const tryContinue = async () => {
+      if (document.visibilityState !== 'visible' || Date.now() - lastTry < 5000) return;
+      lastTry = Date.now();
+      const { data, error } = await supabase.auth.signInWithPassword({ email: pendingVerification.email, password });
+      if (!cancelled && !error && data.session) onAuthSuccess();
+    };
+    window.addEventListener('focus', tryContinue);
+    document.addEventListener('visibilitychange', tryContinue);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('focus', tryContinue);
+      document.removeEventListener('visibilitychange', tryContinue);
+    };
+  }, [pendingVerification, password, onAuthSuccess]);
 
   const handleEmailChange = (value: string) => {
     setEmail(value);
@@ -112,12 +155,15 @@ export default function Auth({ onAuthSuccess }: AuthProps) {
     setSignupEmailAlreadyRegistered(false);
     setAuthError(null);
 
+    const signupEmail = email.trim();
     try {
       const { data, error } = await supabase.auth.signUp({
-        email,
+        email: signupEmail,
         password,
         options: {
-          emailRedirectTo: getRedirectUrl('/#onboarding'),
+          // No fragment: Supabase appends #access_token=… to this URL, and a second
+          // fragment made the session unreadable. Signed-in new users land in onboarding.
+          emailRedirectTo: getRedirectUrl('/'),
           data: {
             name: name,
           }
@@ -126,42 +172,44 @@ export default function Auth({ onAuthSuccess }: AuthProps) {
 
       if (error) throw error;
 
-      // Supabase may return success with empty identities when the email already exists.
-      if (data?.user && (!data.user.identities || data.user.identities.length === 0)) {
-        setSignupEmailAlreadyRegistered(true);
-        setLoading(false);
-        return;
+      // An already-confirmed email comes back as a user with no identities (enumeration
+      // protection). Show the same check-email state; it offers Sign in for that case.
+      const isNewIdentity = !!data?.user?.identities?.length;
+      if (isNewIdentity) {
+        (window as Window & { synthTrack?: (name: string) => void }).synthTrack?.('signup');
       }
-
-      (window as Window & { synthTrack?: (name: string) => void }).synthTrack?.('signup');
 
       if (import.meta.env.DEV && data?.user) {
         console.log("Sign-up success: user id:", data.user.id, "email confirmed:", !!data.user.email_confirmed_at);
       }
 
-      // Email confirmation is off, so sign-up returns a session. Without one the account
-      // can't enter the app, so say why rather than failing silently.
-      if (!data?.session) {
-        setAuthError('Account created. Check your email to confirm it, then sign in.');
+      if (data?.session) {
+        onAuthSuccess();
         return;
       }
 
-      onAuthSuccess();
+      setLinkError(null);
+      setPendingVerification({ email: signupEmail, notice: null, cooldownSeconds: RESEND_COOLDOWN_SECONDS });
     } catch (error: any) {
       logSupabaseAuthError('signUp', error);
+      const described = describeSignupAuthError(error);
 
-      // Inline error for "email already registered" (Supabase AuthApiError 422)
-      const isUserAlreadyRegisteredError =
-        error?.status === 422 &&
-        typeof error?.message === 'string' &&
-        error.message.toLowerCase().includes('user already registered');
-
-      if (isUserAlreadyRegisteredError) {
+      if (described.kind === 'duplicate') {
         setSignupEmailAlreadyRegistered(true);
         return;
       }
 
-      setAuthError(error?.message || 'Sign up failed. Please try again.');
+      // A confirmation went out moments ago (double submit, or an unconfirmed account).
+      if (described.kind === 'recently_sent') {
+        setPendingVerification({
+          email: signupEmail,
+          notice: null,
+          cooldownSeconds: described.retryAfterSeconds ?? RESEND_COOLDOWN_SECONDS,
+        });
+        return;
+      }
+
+      setAuthError(described.kind === 'unknown' ? error?.message || described.message : described.message);
     } finally {
       setLoading(false);
     }
@@ -209,11 +257,16 @@ export default function Auth({ onAuthSuccess }: AuthProps) {
           error.message?.includes('Network request failed')
         );
 
-        const unconfirmed =
-          (error as any).code === 'email_not_confirmed' || /email not confirmed/i.test(error.message || '');
-        if (unconfirmed) {
-          userMessage = 'Please confirm your email first. Check your inbox for the confirmation link.';
-        } else if (error.status === 400 || error.message?.includes('Invalid login credentials')) {
+        if (isEmailNotConfirmedError(error)) {
+          setLinkError(null);
+          setPendingVerification({
+            email: email.trim(),
+            notice: 'Confirm your email to finish signing in.',
+            cooldownSeconds: 0,
+          });
+          return;
+        }
+        if (error.status === 400 || error.message?.includes('Invalid login credentials')) {
           userMessage = 'Invalid email or password. Please check your credentials.';
         } else if (isNetworkError) {
           userMessage = 'Network error. Please check your internet connection.';
@@ -244,6 +297,39 @@ export default function Auth({ onAuthSuccess }: AuthProps) {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleResendConfirmation = async (): Promise<ResendResult> => {
+    if (!pendingVerification) return { ok: false, message: 'Enter your email to get a new link.' };
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: pendingVerification.email,
+        options: { emailRedirectTo: getRedirectUrl('/') },
+      });
+      if (!error) return { ok: true };
+      logSupabaseAuthError('resend', error);
+      const described = describeSignupAuthError(error);
+      return {
+        ok: false,
+        message: described.kind === 'unknown' ? "We couldn't resend the email. Please try again." : described.message,
+        retryAfterSeconds: described.retryAfterSeconds,
+      };
+    } catch (error) {
+      return { ok: false, message: describeSignupAuthError(error).message };
+    }
+  };
+
+  const handleChangeEmail = () => {
+    setPendingVerification(null);
+    setActiveTab('signup');
+    requestAnimationFrame(() => signUpEmailInputRef.current?.focus());
+  };
+
+  const handleSignInInstead = () => {
+    setPendingVerification(null);
+    setSignupEmailAlreadyRegistered(false);
+    setActiveTab('signin');
   };
 
   const handleForgotPassword = async () => {
@@ -301,22 +387,52 @@ export default function Auth({ onAuthSuccess }: AuthProps) {
         style={{ background: 'radial-gradient(ellipse 45% 65% at 50% 0%, #FFC2DF 0%, rgba(255,194,223,0.45) 45%, rgba(255,194,223,0) 75%)' }}
       />
       <Card className="relative w-full max-w-md bg-[var(--neutral-0)] rounded-3xl border-0 shadow-[0_8px_24px_rgba(123,21,89,0.08)]">
-        <CardHeader className="text-center pb-8">
-          <div className="flex justify-center mb-6">
+        <CardHeader className={`text-center ${pendingVerification ? 'pb-2' : 'pb-8'}`}>
+          <div className={`flex justify-center ${pendingVerification ? 'mb-0' : 'mb-6'}`}>
             <img
               src="/Logos/Main logo black background.png"
               alt="Synth Logo"
-              className="w-20 h-20 rounded-2xl"
+              className={pendingVerification ? 'w-12 h-12 rounded-xl' : 'w-20 h-20 rounded-2xl'}
             />
           </div>
-          <CardTitle className="text-[32px] font-semibold leading-[1.2] text-black mb-1" style={{ fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif' }}>
-            Synth
-          </CardTitle>
-          <CardDescription className="text-[var(--neutral-600)] text-[18px] font-normal leading-[1.5]" style={{ fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif' }}>
-            Connect with people at events you love
-          </CardDescription>
+          {pendingVerification ? null : (
+            <>
+              <CardTitle className="text-[32px] font-semibold leading-[1.2] text-black mb-1" style={{ fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif' }}>
+                Synth
+              </CardTitle>
+              <CardDescription className="text-[var(--neutral-600)] text-[18px] font-normal leading-[1.5]" style={{ fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif' }}>
+                Connect with people at events you love
+              </CardDescription>
+            </>
+          )}
         </CardHeader>
         <CardContent className="px-10 pb-10">
+          {pendingVerification ? (
+            <EmailVerificationPending
+              key={pendingVerification.email}
+              email={pendingVerification.email}
+              notice={pendingVerification.notice}
+              initialCooldownSeconds={pendingVerification.cooldownSeconds}
+              onResend={handleResendConfirmation}
+              onChangeEmail={handleChangeEmail}
+              onSignIn={handleSignInInstead}
+            />
+          ) : (
+          <>
+          {linkError && (
+            <div
+              role="alert"
+              className="mb-4 rounded-xl px-4 py-3 text-left"
+              style={{ background: 'var(--neutral-100)', fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif' }}
+            >
+              <p className="text-[15px] font-semibold leading-[1.4]" style={{ color: 'var(--neutral-900)' }}>
+                {linkError.title}
+              </p>
+              <p className="mt-1 text-[14px] leading-[1.5]" style={{ color: 'var(--neutral-600)' }}>
+                {linkError.message}
+              </p>
+            </div>
+          )}
           <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'signin' | 'signup')}>
             <TabsList className="grid w-full grid-cols-2 bg-[var(--neutral-100)] rounded-xl p-1">
               <TabsTrigger
@@ -422,6 +538,7 @@ export default function Auth({ onAuthSuccess }: AuthProps) {
                 <form onSubmit={handleSignUp} className="space-y-6">
                   {signupEmailAlreadyRegistered && (
                     <p
+                      role="alert"
                       style={{
                         color: 'var(--status-error-500)',
                         fontSize: 'var(--typography-meta-size, 16px)',
@@ -430,7 +547,15 @@ export default function Auth({ onAuthSuccess }: AuthProps) {
                         fontFamily: 'var(--font-family)',
                       }}
                     >
-                      Email already associated with an account
+                      An account with this email already exists.{' '}
+                      <button
+                        type="button"
+                        onClick={handleSignInInstead}
+                        className="font-semibold underline underline-offset-4"
+                        style={{ color: 'var(--neutral-900)' }}
+                      >
+                        Sign in instead
+                      </button>
                     </p>
                   )}
                   <div>
@@ -448,6 +573,7 @@ export default function Auth({ onAuthSuccess }: AuthProps) {
                   </div>
                   <div>
                     <Input
+                      ref={signUpEmailInputRef}
                       id="signup-email"
                       name="signupEmail"
                       type="email"
@@ -493,6 +619,8 @@ export default function Auth({ onAuthSuccess }: AuthProps) {
               </div>
             </TabsContent>
           </Tabs>
+          </>
+          )}
         </CardContent>
       </Card>
     </div>
