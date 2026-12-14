@@ -40,6 +40,8 @@ export default defineConfig({
       // Importer lives outside apps/admin, so resolve shared deps from this app's install.
       zod: path.resolve(__dirname, "node_modules/zod"),
       fflate: path.resolve(__dirname, "node_modules/fflate"),
+      "@noble/ciphers": path.resolve(__dirname, "node_modules/@noble/ciphers"),
+      "@noble/hashes": path.resolve(__dirname, "node_modules/@noble/hashes"),
     },
   },
 });
