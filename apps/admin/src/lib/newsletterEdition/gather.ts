@@ -11,7 +11,7 @@ import { composeEdition } from "./compose";
 import { ArtistRegistry, planEdition, type EditorialQualityReport, type HistoryEdition } from "./planner";
 import { renderEditionHtml } from "./render";
 import { contentHash } from "./gate";
-import { nextEditionDate, editionSendAt } from "./time";
+import { editionCalendarDate, editionSendAt } from "./time";
 import type { ComposedEdition, EditionEvent, EditionListen, EditionNews, EditionReader, EditionReview } from "./types";
 import { excludesFromVetoes, type NewsletterContentVeto } from "./vetoes";
 
@@ -150,7 +150,7 @@ export const generateDraftsFromSource = async (
     warnings?: string[];
   },
   now = new Date(),
-  targetEditionDate = nextEditionDate(now),
+  targetEditionDate = editionCalendarDate(now),
   options: { userIds?: string[]; engine?: "planner" | "legacy"; mode?: "production" | "preview" | "test" } = {},
 ): Promise<{
   editionDate: string;

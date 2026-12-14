@@ -22,7 +22,7 @@ import NewsletterColorPreview from "@/components/admin/newsletter/NewsletterColo
 import { generateDraftsFromSource } from "@/lib/newsletterEdition/gather";
 import type { EditorialQualityReport } from "@/lib/newsletterEdition/planner";
 import { NEWSLETTER_WRITER_MARK } from "@/lib/newsletterEdition/render";
-import { centralCalendarDate, nextEditionDate } from "@/lib/newsletterEdition/time";
+import { centralCalendarDate, isCurrentOrFutureEditionDate } from "@/lib/newsletterEdition/time";
 import { contentKeysForSource } from "@/lib/newsletterEdition/vetoes";
 import {
   approveDrafts,
@@ -232,14 +232,15 @@ export default function NewsletterProofreader() {
     try {
       const source = await loadNewsletterSource();
       const accountCount = Array.isArray(source.users) ? source.users.length : 0;
-      const today = nextEditionDate(new Date());
-      let target = selectedEdition ? editionDate : shiftIso(today, EDITION_WINDOW_DAYS);
-      for (let index = 0; !selectedEdition && index < EDITION_WINDOW_DAYS; index += 1) {
-        const date = shiftIso(today, index);
-        const rows = await listNewsletterDrafts(date);
-        if (rows.length === 0) {
-          target = date;
-          break;
+      // Any date works as long as it is today or later and has no drafts yet.
+      const target = editionDate;
+      if (!selectedEdition) {
+        if (!isCurrentOrFutureEditionDate(target)) {
+          throw new Error(`${target} is in the past. Pick today or a future date in Edition date, then create the edition.`);
+        }
+        const existing = await listNewsletterDrafts(target);
+        if (existing.length) {
+          throw new Error(`${target} already has ${existing.length} draft${existing.length === 1 ? "" : "s"}. Pick another date, or use Regenerate selected edition.`);
         }
       }
       setProgress(`Building a new edition for ${target}…`);
@@ -309,7 +310,7 @@ export default function NewsletterProofreader() {
       await load();
       toast({
         title: status === "approved" ? "Approved" : "Approval removed",
-        description: status === "approved" ? "This exact version can send at 10:00 a.m. Eastern on Mondays." : "This newsletter will stay unsent.",
+        description: status === "approved" ? "This exact version is ready to send. Use “Send approved now” when you want it to go out." : "This newsletter will stay unsent.",
       });
     } catch (error: unknown) {
       toast({
@@ -438,7 +439,7 @@ export default function NewsletterProofreader() {
         <div>
           <h2 className="text-2xl font-bold">Proofread</h2>
           <p className="text-sm text-muted-foreground">
-            Showing edition {editionDate}. Drafts auto-generate Mondays at 9:00 a.m. Eastern; Create new edition still works anytime and targets the next Monday 10 a.m. Eastern send. Regenerate selected edition refreshes unsent content and removes its approvals. Delete edition removes every unsent draft for this date. Editions with send history stay locked.
+            Showing edition {editionDate}. Editions are not scheduled: pick today or any future date, then Create new edition, review, approve and send by hand. Regenerate selected edition refreshes unsent content and removes its approvals. Delete edition removes every unsent draft for this date. Editions with send history stay locked.
           </p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
@@ -503,7 +504,7 @@ export default function NewsletterProofreader() {
           {approvedCount} of {drafts.length} stored drafts approved{eligibleCount !== null ? ` · ${eligibleCount} eligible recipients` : ""}
         </AlertTitle>
         <AlertDescription>
-          The Monday 10:00 a.m. Eastern send uses only approved drafts whose reviewed content still matches. Unapproved drafts stay unsent. Use “Send approved now” to send this edition immediately after review. Sent means Brevo accepted the message, not that it reached the inbox.{unconfirmedCount ? ` ${unconfirmedCount} ${unconfirmedCount === 1 ? "send was" : "sends were"} not confirmed and will not be retried automatically.` : ""}
+          Nothing sends automatically. “Send approved now” sends only approved drafts whose reviewed content still matches; unapproved drafts stay unsent. Sent means Brevo accepted the message, not that it reached the inbox.{unconfirmedCount ? ` ${unconfirmedCount} ${unconfirmedCount === 1 ? "send was" : "sends were"} not confirmed and will not be retried automatically.` : ""}
         </AlertDescription>
       </Alert>
 

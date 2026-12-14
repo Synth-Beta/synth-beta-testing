@@ -56,6 +56,7 @@ export {
   SEND_TIME_ZONE,
   editionCalendarDate,
   editionSendAt,
+  isCurrentOrFutureEditionDate,
   isNewsletterGenerateWindow,
   isNewsletterSendWindow,
   nextEditionDate,

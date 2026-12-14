@@ -79,11 +79,22 @@ export const nextEditionDate = (now: Date) => {
   return ymd(date.year, date.month, date.day);
 };
 
-/** Resolve 10 a.m. Eastern on the edition date, including the DST offset. */
+/**
+ * Reference send time for an edition: 10 a.m. Eastern on the edition date, including the
+ * DST offset. Editions can be any date and are sent by hand, so this only decides which
+ * events still count as upcoming. It is not a schedule.
+ */
 export const editionSendAt = (editionDate: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(editionDate)) throw new Error("Invalid newsletter edition date (expected YYYY-MM-DD).");
   for (const hour of SEND_UTC_HOURS) {
     const candidate = new Date(`${editionDate}T${String(hour).padStart(2, "0")}:00:00.000Z`);
-    if (isNewsletterSendWindow(candidate)) return candidate;
+    if (Number.isNaN(candidate.getTime())) break;
+    const parts = sendZoneParts(candidate);
+    if (parts.hour === 10 && editionCalendarDate(candidate) === editionDate) return candidate;
   }
-  throw new Error("Invalid newsletter edition date (expected a Monday).");
+  throw new Error("Invalid newsletter edition date.");
 };
+
+/** True when the edition date is today (Eastern) or later. Past dates cannot be created. */
+export const isCurrentOrFutureEditionDate = (editionDate: string, now = new Date()) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(editionDate) && editionDate >= editionCalendarDate(now);

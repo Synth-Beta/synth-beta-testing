@@ -9,6 +9,7 @@ import { generateDraftsFromSource } from "../src/lib/newsletterEdition/gather";
 import { ArtistRegistry, loadDeliveredHistory } from "../src/lib/newsletterEdition/planner";
 import { historyEditionFromPersisted } from "../src/lib/newsletterEdition/planner/index";
 import { editorialWithheld } from "../src/lib/newsletterEdition/gate";
+import { editionSendAt, isCurrentOrFutureEditionDate } from "../src/lib/newsletterEdition/time";
 import type { PersistedHistory } from "../src/lib/newsletterEdition/planner/report";
 
 const now = new Date("2026-12-14T15:00:00Z");
@@ -123,6 +124,17 @@ assert.equal((fallback.byUser.get("u1") ?? []).length, 1, "legacy sent drafts st
 const afterFallback = await generateDraftsFromSource({ ...source, history: fallback.byUser }, now, "2026-12-14");
 const usedNews = afterFallback.drafts[0].sources.find((item) => item.kind === "history")!.history!.sections.flatMap((section) => section.newsUrls);
 assert.ok(!usedNews.includes("https://news.example.com/vinyl"), "a delivered legacy story is never repeated");
+
+// 8. Editions are not tied to Mondays or 10 a.m.: any date today or later works.
+assert.equal(editionSendAt("2026-12-16").toISOString(), "2026-12-16T15:00:00.000Z", "a Wednesday edition resolves (EST)");
+assert.equal(editionSendAt("2027-07-04").toISOString(), "2027-07-04T14:00:00.000Z", "a Sunday edition resolves (EDT)");
+assert.equal(isCurrentOrFutureEditionDate("2026-12-14", now), true, "today is allowed");
+assert.equal(isCurrentOrFutureEditionDate("2026-12-13", now), false, "yesterday is not");
+assert.equal(isCurrentOrFutureEditionDate("2027-03-03", now), true);
+assert.equal(isCurrentOrFutureEditionDate("not-a-date", now), false);
+const wednesday = await generateDraftsFromSource(source, now, "2026-12-16");
+assert.equal(wednesday.drafts.length, 1, "a non-Monday edition builds");
+assert.equal((await generateDraftsFromSource(source, now)).editionDate, "2026-12-14", "default edition date is today, not the next Monday");
 
 // 7. Drafts that carry no history (legacy engine) produce no fabricated history.
 assert.equal(legacy.drafts[0].sources.some((item) => item.kind === "history"), false);

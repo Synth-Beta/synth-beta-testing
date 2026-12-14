@@ -9,7 +9,7 @@ import { loadEventsNearPlaces, placeKey, rankedArtistNames, withHubPlaces, type 
 import { fetchMusicNews, isMusicRelatedStory } from "../../supabase/functions/newsletter-send/news.js";
 import { loadPlannerSignals } from "../../supabase/functions/newsletter-send/plannerSignals.js";
 import { ArtistRegistry, loadDeliveredHistory } from "../../apps/admin/src/lib/newsletterEdition/planner/index.js";
-import { nextEditionDate } from "./newsletterSchedule.js";
+import { editionCalendarDate } from "./newsletterSchedule.js";
 import { readAll, requireRows, enrichReviewArtists, loadListeningStats, loadTasteSignals, loadRecentNewsletterSignals } from "../../supabase/functions/newsletter-send/queries.js";
 
 type Db = { from: (table: string) => any };
@@ -101,7 +101,7 @@ export const loadEditionSource = async (db: Db, now = new Date(), options: { edi
   });
 
   // Planner inputs. History is required (repetition rules depend on it); extra signals are best-effort.
-  const editionDate = options.editionDate ?? nextEditionDate(now);
+  const editionDate = options.editionDate ?? editionCalendarDate(now);
   const history = await loadDeliveredHistory(db, userIds, editionDate, new ArtistRegistry());
   const upcomingEventIds = events.map((event: any) => String(event.id));
   const plannerSignals = await loadPlannerSignals(db, userIds, upcomingEventIds);
