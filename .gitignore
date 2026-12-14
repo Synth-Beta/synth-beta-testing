@@ -54,7 +54,7 @@ Thumbs.db
 .cache/
 .local/
 
-# Environment files — NEVER commit (contain API keys and secrets)
+# Environment files — NEVER commit because they contain API keys and secrets
 .env
 .env.local
 .env.*.local
