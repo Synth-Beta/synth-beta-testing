@@ -101,6 +101,10 @@ graphify-out/.pending_changes
 !.env.example
 !.env.*.example
 
+# Video
+public/synth3
+.venv-video
+
 # Exported logs / data dumps — may contain user IDs or other production data
 supabase_logs*.csv
 *.log.csv
@@ -111,3 +115,4 @@ playwright-report/
 
 # MusicBrainz linker progress (local, per machine)
 backend/musicbrainz-checked.json
+
