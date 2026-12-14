@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import NewsletterColorPreview from "@/components/admin/newsletter/NewsletterColorPreview";
 import { generateDraftsFromSource } from "@/lib/newsletterEdition/gather";
+import type { EditorialQualityReport } from "@/lib/newsletterEdition/planner";
 import { NEWSLETTER_WRITER_MARK } from "@/lib/newsletterEdition/render";
 import { centralCalendarDate, nextEditionDate } from "@/lib/newsletterEdition/time";
 import { contentKeysForSource } from "@/lib/newsletterEdition/vetoes";
@@ -244,6 +245,13 @@ export default function NewsletterProofreader() {
       setProgress(`Building a new edition for ${target}…`);
       const generated = await generateDraftsFromSource(source, new Date(), target);
       setEligibleCount(generated.drafts.length + generated.held);
+      if (generated.withheld.length) {
+        toast({
+          title: `${generated.withheld.length} newsletter${generated.withheld.length === 1 ? "" : "s"} withheld`,
+          description: "They failed mandatory editorial validation after repair, so no draft was created for those readers.",
+          variant: "destructive",
+        });
+      }
       if (!generated.drafts.length) {
         throw new Error(`No drafts were built. The account list returned ${accountCount} people.`);
       }
@@ -685,9 +693,11 @@ export default function NewsletterProofreader() {
                     personalizationEvidence?: string[];
                     missingData?: string[];
                     warnings?: string[];
+                    editorial?: EditorialQualityReport;
                   } } | undefined;
                   if (!report?.report) return null;
                   const quality = report.report;
+                  const editorial = quality.editorial;
                   return (
                     <div className="rounded-md border bg-muted/40 p-3 text-sm">
                       <p className="font-medium">Quality report</p>
@@ -696,6 +706,54 @@ export default function NewsletterProofreader() {
                       {(quality.personalizationEvidence ?? []).length ? <p>Evidence: {quality.personalizationEvidence?.join("; ")}</p> : null}
                       {(quality.missingData ?? []).length ? <p>Missing: {quality.missingData?.join("; ")}</p> : null}
                       {(quality.warnings ?? []).length ? <p>Warnings: {quality.warnings?.join("; ")}</p> : null}
+                      {editorial ? (
+                        <div className="mt-3 space-y-1 border-t pt-3">
+                          <p className="font-medium">
+                            Editorial validation: {editorial.finalValidation.passed ? "passed" : "FAILED (will not send)"}
+                            {" "}· {editorial.finalValidation.attempts} {editorial.finalValidation.attempts === 1 ? "pass" : "passes"}
+                          </p>
+                          <p>Unique artists ({editorial.uniqueArtists.length}): {editorial.uniqueArtists.join(", ") || "None"}</p>
+                          <p>Categories: {editorial.categoriesSelected.join(", ")}</p>
+                          <p className="text-muted-foreground">
+                            Previous four: {editorial.previousCategories.length ? editorial.previousCategories.map((list) => list.join("/")).join(" | ") : "no delivered history"}
+                            {" "}· history: {editorial.historyOrigins.join(", ") || "none"}
+                          </p>
+                          <p>
+                            Violations — duplicate artist {editorial.duplicateArtistViolations.length}, duplicate topic {editorial.duplicateTopicViolations.length}, historical {editorial.historicalRepetitionViolations.length}, unsupported claims {editorial.unsupportedClaims.length}
+                          </p>
+                          <p>
+                            Concert: {editorial.concert.included ? `${editorial.concert.kind} · links ${editorial.concert.linkValidation}` : `none${editorial.concert.reasonNoConcert ? ` (${editorial.concert.reasonNoConcert})` : ""}`}
+                            {editorial.concert.discoveryCtaUsed ? " · discovery CTA used" : ""}
+                          </p>
+                          <details>
+                            <summary className="cursor-pointer">Rationales ({editorial.recommendationRationales.length})</summary>
+                            <ul className="ml-4 list-disc">
+                              {editorial.recommendationRationales.map((item) => (
+                                <li key={item.sectionId}>{item.title}: {item.rationale}</li>
+                              ))}
+                            </ul>
+                          </details>
+                          <details>
+                            <summary className="cursor-pointer">Personalization evidence</summary>
+                            <ul className="ml-4 list-disc">
+                              {editorial.personalizationEvidence.map((item) => (
+                                <li key={item.sectionId}>{item.category}: {item.personalized ? item.evidence.join("; ") || "personalized" : "not personalized"}</li>
+                              ))}
+                            </ul>
+                          </details>
+                          <details>
+                            <summary className="cursor-pointer">Rejected candidates ({editorial.rejectedCandidateCount}) and regenerated sections ({editorial.regeneratedSections.length})</summary>
+                            <ul className="ml-4 list-disc">
+                              {editorial.rejectedCandidates.slice(0, 40).map((item) => (
+                                <li key={item.id}>{item.category} / {item.subject}: {item.reasons.join(", ")}</li>
+                              ))}
+                              {editorial.regeneratedSections.map((item) => (
+                                <li key={`${item.attempt}-${item.replacedSectionId}`}>Replaced {item.replacedCategory} ({item.reason})</li>
+                              ))}
+                            </ul>
+                          </details>
+                        </div>
+                      ) : null}
                     </div>
                   );
                 })()}

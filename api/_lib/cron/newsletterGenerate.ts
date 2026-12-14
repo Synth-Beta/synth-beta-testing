@@ -99,7 +99,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // 2026-12-07 only: Rewind announcement replaces personalized Setlist (resumes 2026-12-14).
     const generated = specialNewsletterEdition(editionDate) === 'synth-rewind-2026'
       ? await generateSynthRewind2026Drafts(db, { editionDate })
-      : await generateDraftsFromSource(await loadEditionSource(db, now), now, editionDate);
+      : await generateDraftsFromSource(await loadEditionSource(db, now, { editionDate }), now, editionDate);
+    const withheld = 'withheld' in generated ? generated.withheld : [];
+    const notes = 'warnings' in generated ? generated.warnings : [];
     if (!generated.drafts.length) {
       return res.status(500).json({
         ok: false,
@@ -107,6 +109,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           ? 'No newsletter subscribers available for the Rewind announcement.'
           : 'No drafts were built for this edition.',
         held: generated.held,
+        withheld: withheld.length,
+        warnings: notes,
       });
     }
 
@@ -130,6 +134,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       timeZone: SEND_TIME_ZONE,
       drafts: generated.drafts.length,
       held: generated.held,
+      // Newsletters that failed mandatory editorial validation. They are not drafted, so they cannot be sent.
+      withheld: withheld.map((item) => ({
+        userId: item.userId,
+        violations: item.report.finalValidation.hardViolations.map((violation) => violation.code),
+      })),
+      warnings: notes,
       replaced,
       kept,
     });

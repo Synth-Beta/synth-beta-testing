@@ -2,11 +2,20 @@ import assert from "node:assert/strict";
 import { mock } from "node:test";
 import handler from "../../../api/_lib/cron/newsletterSend";
 import { brevoPayload, sendBrevoNewsletter } from "../../../api/_lib/brevoNewsletter";
-import { contentHash, deliveryKey, deliverApprovedDrafts, planSend, type StoredDraft } from "../../../api/_lib/newsletterDelivery";
+import { contentHash, deliveryKey, deliverApprovedDrafts, editorialWithheld, planSend, type StoredDraft } from "../../../api/_lib/newsletterDelivery";
 
 const hash = await contentHash("Subject", '<a href="{{unsubscribe_url}}" style="color:#8A8F98;text-decoration:underline;">Unsubscribe</a>');
 const base: StoredDraft = { id: "draft", editionDate: "2026-10-12", userId: "user", email: "user@example.com", subject: "Subject", html: '<a href="{{unsubscribe_url}}" style="color:#8A8F98;text-decoration:underline;">Unsubscribe</a>', contentHash: hash, approvedContentHash: hash, status: "approved", sentAt: null };
 assert.deepEqual(planSend([{ ...base, status: "needs_approval" }, base], new Set()).send, [base]);
+// Editorially withheld drafts never send, even when approved with a matching hash.
+const withheldPlan = planSend([{ ...base, editorialWithheld: true }], new Set());
+assert.equal(withheldPlan.send.length, 0);
+assert.match(withheldPlan.skip[0].reason, /editorial validation/);
+assert.equal(editorialWithheld([{ kind: "quality", report: { editorial: { withheld: true } } }]), true);
+assert.equal(editorialWithheld([{ kind: "quality", report: { editorial: { withheld: false, finalValidation: { passed: false } } } }]), true);
+assert.equal(editorialWithheld([{ kind: "quality", report: { editorial: { withheld: false, finalValidation: { passed: true } } } }]), false);
+assert.equal(editorialWithheld([{ kind: "quality", report: {} }]), false, "legacy drafts without an editorial report still send");
+assert.equal(editorialWithheld(null), false);
 let claims = 0;
 const corrupt = await deliverApprovedDrafts({ drafts: [{ ...base, html: "unreviewed replacement" }], unsubscribedEmails: new Set(), claim: async () => { claims++; return true; }, sendEmail: async () => { throw new Error("Must never send"); }, release: async () => {} });
 assert.equal(claims, 0);

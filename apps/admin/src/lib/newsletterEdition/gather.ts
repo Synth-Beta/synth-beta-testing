@@ -8,6 +8,7 @@ import {
 } from "../../../../../api/_lib/synthRewind";
 import { isMusicRelatedStory } from "../../../../../supabase/functions/newsletter-send/news";
 import { composeEdition } from "./compose";
+import { ArtistRegistry, planEdition, type EditorialQualityReport, type HistoryEdition } from "./planner";
 import { renderEditionHtml } from "./render";
 import { contentHash } from "./gate";
 import { nextEditionDate, editionSendAt } from "./time";
@@ -25,7 +26,30 @@ export interface GeneratedDraft {
   html: string;
   contentHash: string;
   sources: ComposedEdition["sources"];
+  /** Mandatory-diversity report. Present on every planner-built draft. */
+  editorialReport?: EditorialQualityReport;
 }
+
+/** A newsletter that failed mandatory editorial validation and was not drafted. */
+export interface WithheldDraft {
+  userId: string;
+  email: string;
+  report: EditorialQualityReport;
+}
+
+/** Songs from a logged setlist, whichever shape the setlist provider stored. */
+const setlistSongsOf = (setlist: any): string[] => {
+  if (!setlist || typeof setlist !== "object") return [];
+  const raw: any[] = [
+    ...(Array.isArray(setlist.songs) ? setlist.songs : []),
+    ...((Array.isArray(setlist.sets?.set) ? setlist.sets.set : []).flatMap((set: any) => (Array.isArray(set?.song) ? set.song : []))),
+  ];
+  const names = raw.map((song) => String(typeof song === "string" ? song : song?.name ?? song?.title ?? "").trim()).filter(Boolean);
+  return [...new Set(names)].slice(0, 40);
+};
+
+const stringList = (value: unknown): string[] =>
+  Array.isArray(value) ? [...new Set(value.map((item) => String(item ?? "").trim()).filter(Boolean))] : [];
 
 const httpUrl = (value?: string | null) => {
   if (!value) return null;
@@ -118,16 +142,31 @@ export const generateDraftsFromSource = async (
     publicFives: any[];
     listens?: EditionListen[];
     vetoes?: NewsletterContentVeto[];
+    /** Delivered newsletter history by user id. Drives the planner's repetition rules. */
+    history?: Map<string, HistoryEdition[]> | Record<string, HistoryEdition[]>;
+    /** Extra per-user signals (onboarding, streaming terms, friends, bucket list). Optional. */
+    signals?: Map<string, Partial<EditionReader>> | Record<string, Partial<EditionReader>>;
+    /** Non-fatal loader notes, copied into the result. */
+    warnings?: string[];
   },
   now = new Date(),
   targetEditionDate = nextEditionDate(now),
-  options: { userIds?: string[] } = {},
+  options: { userIds?: string[]; engine?: "planner" | "legacy"; mode?: "production" | "preview" | "test" } = {},
 ): Promise<{
   editionDate: string;
   retrievedAt: string;
   drafts: GeneratedDraft[];
+  /** Users skipped because the edition could not be built or failed validation. */
   held: number;
+  /** Planner editions that failed mandatory validation and were withheld. */
+  withheld: WithheldDraft[];
+  warnings: string[];
 }> => {
+  const engine = options.engine ?? "planner";
+  const mode = options.mode ?? "production";
+  const warnings = [...(source.warnings ?? [])];
+  const lookup = <T>(table: Map<string, T> | Record<string, T> | undefined, userId: string): T | undefined =>
+    table instanceof Map ? table.get(userId) : table?.[userId];
   const editionDate = targetEditionDate;
   const retrievedAt = now.toISOString();
   const onlyUsers = options.userIds?.length ? new Set(options.userIds) : null;
@@ -157,7 +196,7 @@ export const generateDraftsFromSource = async (
         sources: [],
       });
     }
-    return { editionDate, retrievedAt, drafts, held: 0 };
+    return { editionDate, retrievedAt, drafts, held: 0, withheld: [], warnings };
   }
 
   const vetoes = source.vetoes ?? [];
@@ -178,8 +217,24 @@ export const generateDraftsFromSource = async (
     const userId = row.userId ?? row.user_id;
     if (!artistName || !userId) continue;
     const list = reviewsByUser.get(userId) ?? [];
+    const artistId = row.artistId ?? row.artist_id ?? row.artists?.id ?? null;
+    const venueId = row.venueId ?? row.venue_id ?? row.venues?.id ?? null;
+    const tags = stringList(row.tags ?? row.genre_tags);
+    const genres = stringList([...(row.genres ?? []), ...(row.artists?.genres ?? []), ...(row.events?.genres ?? [])]);
+    const attendees = Array.isArray(row.attendees) ? row.attendees.length : null;
+    const media = (Array.isArray(row.photos) ? row.photos.length : 0) + (Array.isArray(row.videos) ? row.videos.length : 0);
     list.push({
       artistName,
+      artistId: artistId ? String(artistId) : null,
+      venueId: venueId ? String(venueId) : null,
+      venueCity: row.venueCity ?? row.venues?.city ?? row.events?.venue_city ?? null,
+      venueState: row.venueState ?? row.venues?.state ?? row.events?.venue_state ?? null,
+      genres,
+      tags,
+      setlistSongs: row.setlistSongs ?? setlistSongsOf(row.setlist),
+      attendeeCount: row.attendeeCount ?? attendees ?? undefined,
+      mediaCount: row.mediaCount ?? (media || undefined),
+      wasThere: typeof row.wasThere === "boolean" ? row.wasThere : typeof row.was_there === "boolean" ? row.was_there : null,
       venueName: row.venueName ?? row.venues?.name ?? row.setlist?.venue?.name ?? null,
       eventDate: row.eventDate ?? row.Event_date ?? row.setlist?.eventDate ?? null,
       eventId: (row.eventId ?? row.event_id) ? String(row.eventId ?? row.event_id) : null,
@@ -226,6 +281,7 @@ export const generateDraftsFromSource = async (
   }
 
   const drafts: GeneratedDraft[] = [];
+  const withheld: WithheldDraft[] = [];
   let held = 0;
   const seenEmails = new Set<string>();
   for (const user of source.users ?? []) {
@@ -265,20 +321,49 @@ export const generateDraftsFromSource = async (
       recentSourceLabels: Array.isArray(user.recentSourceLabels) ? user.recentSourceLabels.map(String) : [],
       recentListenKeys: Array.isArray(user.recentListenKeys) ? user.recentListenKeys.map(String) : [],
       listenedArtists: [...new Set((listensByUser.get(userId) ?? []).map((track) => track.artistName).filter(Boolean))],
+      ...(lookup(source.signals, userId) ?? {}),
     };
-    const composed = composeEdition({
-      reader,
-      events,
-      news,
-      listens: [...(listensByUser.get(userId) ?? []), ...(source.listens ?? [])],
-      sendAt: editionSendAt(editionDate),
-      editionDate,
-      issueNumber: 1,
-      retrievedAt,
-      excludedUrls: excludes.urls,
-      excludedListenKeys: excludes.listenKeys,
-      excludedConnectArtists: excludes.connectArtists,
-    });
+    const listens = [...(listensByUser.get(userId) ?? []), ...(source.listens ?? [])];
+    let composed: ComposedEdition | null;
+    let editorialReport: EditorialQualityReport | undefined;
+    if (engine === "legacy") {
+      composed = composeEdition({
+        reader,
+        events,
+        news,
+        listens,
+        sendAt: editionSendAt(editionDate),
+        editionDate,
+        issueNumber: 1,
+        retrievedAt,
+        excludedUrls: excludes.urls,
+        excludedListenKeys: excludes.listenKeys,
+        excludedConnectArtists: excludes.connectArtists,
+      });
+    } else {
+      const result = planEdition({
+        reader,
+        events,
+        news,
+        listens,
+        history: lookup(source.history, userId) ?? [],
+        registry: new ArtistRegistry(),
+        sendAt: editionSendAt(editionDate),
+        editionDate,
+        issueNumber: 1,
+        retrievedAt,
+        excludedUrls: excludes.urls,
+        excludedListenKeys: excludes.listenKeys,
+        excludedConnectArtists: excludes.connectArtists,
+        mode,
+      });
+      composed = result.edition;
+      editorialReport = result.report;
+      if (!composed) {
+        // Failed mandatory validation after repair. Never send it unchanged.
+        withheld.push({ userId, email, report: result.report });
+      }
+    }
     if (!composed) {
       held += 1;
       continue;
@@ -293,9 +378,10 @@ export const generateDraftsFromSource = async (
       html,
       contentHash: await contentHash(composed.subject, html),
       sources: composed.sources,
+      editorialReport,
     });
   }
-  return { editionDate, retrievedAt, drafts, held };
+  return { editionDate, retrievedAt, drafts, held, withheld, warnings };
 };
 
 export { loadEditionSource };

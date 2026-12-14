@@ -1,0 +1,553 @@
+{
+  "engine": "planner",
+  "version": 1,
+  "mode": "test",
+  "editionDate": "2026-12-14",
+  "dataStrength": "rich",
+  "uniqueArtists": [
+    "Big Thief",
+    "Snarky Puppy",
+    "Tedeschi Trucks Band",
+    "Khruangbin",
+    "Leon Bridges",
+    "The Beatles"
+  ],
+  "artistPlacements": {
+    "Big Thief": [
+      "s1-upcoming_concert"
+    ],
+    "Snarky Puppy": [
+      "s2-concert_memory"
+    ],
+    "Tedeschi Trucks Band": [
+      "s3-emerging_artist"
+    ],
+    "Khruangbin": [
+      "s6-artist_connection"
+    ],
+    "Leon Bridges": [
+      "s6-artist_connection"
+    ],
+    "The Beatles": [
+      "s7-anniversary"
+    ]
+  },
+  "duplicateArtistViolations": [],
+  "duplicateTopicViolations": [],
+  "historicalRepetitionViolations": [],
+  "categoriesSelected": [
+    "upcoming_concert",
+    "concert_memory",
+    "emerging_artist",
+    "venue_spotlight",
+    "personality_insight",
+    "artist_connection",
+    "anniversary"
+  ],
+  "previousCategories": [],
+  "deliveredEditionsConsidered": 0,
+  "historyOrigins": [],
+  "recommendationRationales": [
+    {
+      "sectionId": "s1-upcoming_concert",
+      "category": "upcoming_concert",
+      "title": "Big Thief at Lincoln Theatre",
+      "rationale": "Local show with an artist the reader already follows closely."
+    },
+    {
+      "sectionId": "s2-concert_memory",
+      "category": "concert_memory",
+      "title": "Snarky Puppy, Warner Theatre, 2025",
+      "rationale": "A rated show whose anniversary falls this week."
+    },
+    {
+      "sectionId": "s3-emerging_artist",
+      "category": "emerging_artist",
+      "title": "Tedeschi Trucks Band, starting with “Midnight in Harlem”",
+      "rationale": "An artist outside the reader's current rotation that sits next to genres they already follow."
+    },
+    {
+      "sectionId": "s4-venue_spotlight",
+      "category": "venue_spotlight",
+      "title": "The Anthem, again",
+      "rationale": "A room the reader keeps returning to."
+    },
+    {
+      "sectionId": "s5-personality_insight",
+      "category": "personality_insight",
+      "title": "The Discovery Junkie",
+      "rationale": "Reuses the Synth Rewind personality engine on the reader's logged shows."
+    },
+    {
+      "sectionId": "s6-artist_connection",
+      "category": "artist_connection",
+      "title": "Two records, one Texas partnership",
+      "rationale": "A documented collaboration or lineage linking artists the reader may already know."
+    },
+    {
+      "sectionId": "s7-anniversary",
+      "category": "anniversary",
+      "title": "Rubber Soul",
+      "rationale": "A real anniversary landing inside this issue's week."
+    }
+  ],
+  "personalizationEvidence": [
+    {
+      "sectionId": "s1-upcoming_concert",
+      "category": "upcoming_concert",
+      "personalized": true,
+      "evidence": [
+        "Artist affinity: concert history, streaming, follows",
+        "Genre overlap: indie, folk",
+        "Has seen 3 shows at Lincoln Theatre",
+        "Follows Lincoln Theatre",
+        "Within the local radius (0 mi)"
+      ]
+    },
+    {
+      "sectionId": "s2-concert_memory",
+      "category": "concert_memory",
+      "personalized": true,
+      "evidence": [
+        "Logged Snarky Puppy at Warner Theatre on 2025-12-12 with a 4/5 rating",
+        "Anniversary of the show falls this week"
+      ]
+    },
+    {
+      "sectionId": "s3-emerging_artist",
+      "category": "emerging_artist",
+      "personalized": true,
+      "evidence": [
+        "Genre match: soul, jam",
+        "Adjacent genre: blues, rock",
+        "Artist not in the reader's concert history, follows or streaming"
+      ]
+    },
+    {
+      "sectionId": "s4-venue_spotlight",
+      "category": "venue_spotlight",
+      "personalized": true,
+      "evidence": [
+        "6 logged shows at The Anthem",
+        "7 upcoming dates at the venue"
+      ]
+    },
+    {
+      "sectionId": "s5-personality_insight",
+      "category": "personality_insight",
+      "personalized": true,
+      "evidence": [
+        "Synth Rewind archetype from 7 logged shows in 2026"
+      ]
+    },
+    {
+      "sectionId": "s6-artist_connection",
+      "category": "artist_connection",
+      "personalized": true,
+      "evidence": [
+        "Genre match: soul, funk, psychedelic, r&b",
+        "At least one artist is already in the reader's affinities"
+      ]
+    },
+    {
+      "sectionId": "s7-anniversary",
+      "category": "anniversary",
+      "personalized": false,
+      "evidence": [
+        "Date match: 1965-12-03 is within 12 days of this issue"
+      ]
+    }
+  ],
+  "concert": {
+    "included": true,
+    "kind": "local",
+    "eventId": "sim-big-thief-2026-12-22-3",
+    "synthLink": "https://join.getsynth.app/share?event=sim-big-thief-2026-12-22-3&ref=sim-broad",
+    "ticketLink": "https://www.axs.com/events/sim-big-thief-2026-12-22",
+    "linkValidation": "valid",
+    "eligibleInventory": true,
+    "reasonNoConcert": null,
+    "discoveryCtaUsed": false
+  },
+  "unsupportedClaims": [],
+  "rejectedCandidates": [
+    {
+      "id": "upcoming_concert:sim-goose-2026-12-18-1",
+      "category": "upcoming_concert",
+      "subject": "artist:goose",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-khruangbin-2026-12-19-2",
+      "category": "upcoming_concert",
+      "subject": "artist:khruangbin",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition",
+        "Artist khruangbin already featured in another section"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-kamasi-washington-2026-12-27-4",
+      "category": "upcoming_concert",
+      "subject": "artist:kamasi washington",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-lettuce-2027-01-02-5",
+      "category": "upcoming_concert",
+      "subject": "artist:lettuce",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-wilco-2027-01-09-6",
+      "category": "upcoming_concert",
+      "subject": "artist:wilco",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-greensky-bluegrass-2027-01-15-7",
+      "category": "upcoming_concert",
+      "subject": "artist:greensky bluegrass",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-arlo-parks-2027-01-21-8",
+      "category": "upcoming_concert",
+      "subject": "artist:arlo parks",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-jason-isbell-2027-01-29-9",
+      "category": "upcoming_concert",
+      "subject": "artist:jason isbell",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-fleet-foxes-2027-02-04-10",
+      "category": "upcoming_concert",
+      "subject": "artist:fleet foxes",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-tedeschi-trucks-band-2027-02-12-11",
+      "category": "upcoming_concert",
+      "subject": "artist:tedeschi trucks band",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition",
+        "Primary subject artist:tedeschi trucks band already used in this edition",
+        "Artist tedeschi trucks band already featured in another section"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-japanese-breakfast-2027-02-18-12",
+      "category": "upcoming_concert",
+      "subject": "artist:japanese breakfast",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-the-wood-brothers-2027-02-25-13",
+      "category": "upcoming_concert",
+      "subject": "artist:wood brothers",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-waxahatchee-2027-03-03-14",
+      "category": "upcoming_concert",
+      "subject": "artist:waxahatchee",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-leon-bridges-2027-03-11-15",
+      "category": "upcoming_concert",
+      "subject": "artist:leon bridges",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition",
+        "Artist leon bridges already featured in another section"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-charley-crockett-2027-03-19-16",
+      "category": "upcoming_concert",
+      "subject": "artist:charley crockett",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-mt-joy-2026-12-23-17",
+      "category": "upcoming_concert",
+      "subject": "artist:mt joy",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-snarky-puppy-2027-01-23-18",
+      "category": "upcoming_concert",
+      "subject": "artist:snarky puppy",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition",
+        "Primary subject artist:snarky puppy already used in this edition",
+        "Artist snarky puppy already featured in another section",
+        "Topic overlaps with concert_memory"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-mj-lenderman-2027-01-17-19",
+      "category": "upcoming_concert",
+      "subject": "artist:mj lenderman",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-black-pumas-2027-02-27-20",
+      "category": "upcoming_concert",
+      "subject": "artist:black pumas",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-little-simz-2027-01-30-21",
+      "category": "upcoming_concert",
+      "subject": "artist:little simz",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-billy-strings-2027-03-05-22",
+      "category": "upcoming_concert",
+      "subject": "artist:billy strings",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-goose-2027-02-06-25",
+      "category": "upcoming_concert",
+      "subject": "artist:goose",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-joe-russo-s-almost-dead-2027-01-08-26",
+      "category": "upcoming_concert",
+      "subject": "artist:joe russos almost dead",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-turnstile-2027-02-10-27",
+      "category": "upcoming_concert",
+      "subject": "artist:turnstile",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-khruangbin-2027-03-02-28",
+      "category": "upcoming_concert",
+      "subject": "artist:khruangbin",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition",
+        "Artist khruangbin already featured in another section"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-goose-2027-01-16-29",
+      "category": "upcoming_concert",
+      "subject": "artist:goose",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-umphrey-s-mcgee-2027-01-22-30",
+      "category": "upcoming_concert",
+      "subject": "artist:umphreys mcgee",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-tedeschi-trucks-band-2027-01-24-31",
+      "category": "upcoming_concert",
+      "subject": "artist:tedeschi trucks band",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition",
+        "Primary subject artist:tedeschi trucks band already used in this edition",
+        "Artist tedeschi trucks band already featured in another section"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-black-pumas-2027-02-20-32",
+      "category": "upcoming_concert",
+      "subject": "artist:black pumas",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-leon-bridges-2027-03-14-33",
+      "category": "upcoming_concert",
+      "subject": "artist:leon bridges",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition",
+        "Artist leon bridges already featured in another section"
+      ]
+    },
+    {
+      "id": "deep_cut:phish|reba",
+      "category": "deep_cut",
+      "subject": "artist:phish",
+      "reasons": [
+        "Outranked (score 0.43)"
+      ]
+    },
+    {
+      "id": "emerging_artist:phish|reba",
+      "category": "emerging_artist",
+      "subject": "artist:phish",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "deep_cut:allman brothers band|mountain jam",
+      "category": "deep_cut",
+      "subject": "artist:allman brothers band",
+      "reasons": [
+        "Outranked (score 0.42)"
+      ]
+    },
+    {
+      "id": "emerging_artist:allman brothers band|mountain jam",
+      "category": "emerging_artist",
+      "subject": "artist:allman brothers band",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:grateful dead|ripple",
+      "category": "emerging_artist",
+      "subject": "artist:grateful dead",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:my morning jacket|one big holiday",
+      "category": "emerging_artist",
+      "subject": "artist:my morning jacket",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:miles davis|so what",
+      "category": "emerging_artist",
+      "subject": "artist:miles davis",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:herbie hancock|chameleon",
+      "category": "emerging_artist",
+      "subject": "artist:herbie hancock",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "deep_cut:john coltrane|naima",
+      "category": "deep_cut",
+      "subject": "artist:john coltrane",
+      "reasons": [
+        "Outranked (score 0.47)"
+      ]
+    },
+    {
+      "id": "emerging_artist:john coltrane|naima",
+      "category": "emerging_artist",
+      "subject": "artist:john coltrane",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    }
+  ],
+  "rejectedCandidateCount": 40,
+  "regeneratedSections": [],
+  "repairedViolations": [],
+  "finalValidation": {
+    "passed": true,
+    "attempts": 1,
+    "hardViolations": [],
+    "warnings": []
+  },
+  "withheld": false
+}

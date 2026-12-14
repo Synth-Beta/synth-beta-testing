@@ -40,3 +40,21 @@ The new renderer uses the supplied, signed Supabase Storage URL for `email-pictu
 ## Local test results
 
 Focused TypeScript checks and representative unit-level fixture cases passed for local repeat-artist shows, no location, no local ticket links, news filtering, source rotation, and HTML escaping. This archive does **not** include the rest of the live repo, production credentials, actual subscriber data, or end-to-end email delivery tests; therefore deployment and deliverability have not been verified here.
+
+---
+
+# Editorial planner overhaul (Dec 14, 2026)
+
+The weekly issue is now built by the editorial planner. See `docs/newsletter-editorial-planner.md` for the architecture, rules, report and database design.
+
+## Release steps
+
+1. **Migration first.** Apply `supabase/migrations/20261214120000_newsletter_content_history.sql`. Until it is applied, history falls back to legacy sent drafts and a warning is returned. Nothing breaks, but diversity then only sees what old drafts' `sources` can prove.
+2. Deploy the Vercel app and the `newsletter-send` Edge Function together. The send gate in `newsletterDelivery.ts` is in both.
+3. Generate an **unsent** edition in `/admin?tab=newsletter-proof`. Open the Quality report for several readers. Check validation passed, unique artists, categories against the previous four, concert links, and any withheld toast. Generation reports `withheld` and `warnings` in its response.
+4. Review the previews in `apps/admin/public/newsletter-demos/planner-simulation/` and the `summary.md` there.
+5. Send a test email, then approve and send as usual. Only delivered production sends become history. Previews and failed sends do not.
+
+## Rollback
+
+Pass `engine: "legacy"` to `generateDraftsFromSource` to use the old composer. The migration is additive and safe to leave in place.

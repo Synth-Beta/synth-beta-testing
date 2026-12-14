@@ -259,7 +259,7 @@ assert.notEqual(laurenHtml, chicagoHtml);
 assert.match(laurenHtml, /max-width:680px/);
 assert.match(laurenHtml, /#CC2486/);
 assert.match(laurenHtml, /Explore concerts on Synth/);
-assert.match(laurenHtml, /synth-newsletter-writer-9/);
+assert.match(laurenHtml, /synth-newsletter-writer-10/);
 assert.match(laurenHtml, /synth-newsletter-dark-1/);
 assert.match(laurenHtml, /prefers-color-scheme:\s*dark/);
 assert.match(laurenHtml, /name="color-scheme"/);

@@ -7,6 +7,9 @@ import { runEventQuery } from "../../supabase/functions/newsletter-send/eventQue
 import { lookupRecordings } from "../../supabase/functions/newsletter-send/tracks.js";
 import { loadEventsNearPlaces, placeKey, rankedArtistNames, withHubPlaces, type EventQuery } from "../../supabase/functions/newsletter-send/nearby.js";
 import { fetchMusicNews, isMusicRelatedStory } from "../../supabase/functions/newsletter-send/news.js";
+import { loadPlannerSignals } from "../../supabase/functions/newsletter-send/plannerSignals.js";
+import { ArtistRegistry, loadDeliveredHistory } from "../../apps/admin/src/lib/newsletterEdition/planner/index.js";
+import { nextEditionDate } from "./newsletterSchedule.js";
 import { readAll, requireRows, enrichReviewArtists, loadListeningStats, loadTasteSignals, loadRecentNewsletterSignals } from "../../supabase/functions/newsletter-send/queries.js";
 
 type Db = { from: (table: string) => any };
@@ -20,7 +23,7 @@ const asEditionNews = (row: any) => ({
   summary: row.summary ?? row.seo_description ?? null,
 });
 
-export const loadEditionSource = async (db: Db, now = new Date()) => {
+export const loadEditionSource = async (db: Db, now = new Date(), options: { editionDate?: string } = {}) => {
   const users = await readAll(() => db.from("users")
     .select("user_id, email, name, username, location_city, location_state, account_status, is_bot, newsletter_subscription")
     .eq("account_status", "active").eq("newsletter_subscription", "subscribed").or("is_bot.is.false,is_bot.is.null")
@@ -51,7 +54,7 @@ export const loadEditionSource = async (db: Db, now = new Date()) => {
     const ids = userIds.slice(index, index + 40);
     if (!ids.length) continue;
     reviews.push(...await readAll(() => db.from("reviews")
-      .select("id, user_id, event_id, rating, review_text, Event_date, setlist, user_created_artist_id, artists(name), venues(name)")
+      .select("id, user_id, event_id, artist_id, venue_id, rating, review_text, Event_date, setlist, user_created_artist_id, genre_tags, attendees, was_there, photos, videos, artists(id, name, genres), venues(id, name, city, state), events(genres, venue_city, venue_state)")
       .in("user_id", ids).eq("is_draft", false)
       .order("Event_date", { ascending: false }).order("id"), "Load review history"));
   }
@@ -97,6 +100,13 @@ export const loadEditionSource = async (db: Db, now = new Date()) => {
     };
   });
 
+  // Planner inputs. History is required (repetition rules depend on it); extra signals are best-effort.
+  const editionDate = options.editionDate ?? nextEditionDate(now);
+  const history = await loadDeliveredHistory(db, userIds, editionDate, new ArtistRegistry());
+  const upcomingEventIds = events.map((event: any) => String(event.id));
+  const plannerSignals = await loadPlannerSignals(db, userIds, upcomingEventIds);
+  const warnings = [...history.warnings, ...plannerSignals.warnings];
+
   const listens = await lookupRecordings(events.map((event) => String(event.artists?.name ?? event.artist_name ?? "")));
   const publicFives = await readAll(() => db
     .from("reviews")
@@ -120,5 +130,9 @@ export const loadEditionSource = async (db: Db, now = new Date()) => {
     listens,
     publicFives,
     vetoes: vetoRows.data ?? [],
+    // Plain objects, not Maps: this payload is served as JSON to the admin app.
+    history: Object.fromEntries(history.byUser),
+    signals: Object.fromEntries(plannerSignals.signals),
+    warnings,
   };
 };

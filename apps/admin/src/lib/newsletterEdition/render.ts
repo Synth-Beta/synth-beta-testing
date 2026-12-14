@@ -1,4 +1,5 @@
 import type { ComposedEdition, ShowCard, StoryCard } from "./types";
+import type { EditorialSection } from "./planner/types";
 import {
   NEWSLETTER_DARK_MODE_MARK,
   newsletterColorSchemeMeta,
@@ -38,7 +39,18 @@ const storyBlock = (story: StoryCard, prominence = false) => card(story.tone ===
 // Table rows, not <ul>: bullet spacing in <ul> varies across Outlook/Gmail.
 const announcementBlock = (a: NonNullable<ComposedEdition["announcement"]>) => card("#FFF6FA", `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">${a.items.map((item) => `<tr><td valign="top" width="22" style="font-family:${FONT};padding:7px 0 0;font-size:16px;line-height:1.55;color:#CC2486;font-weight:800;">&bull;</td><td valign="top" class="nl-paragraph" style="font-family:${FONT};padding:7px 0 0;font-size:16px;line-height:1.55;color:#505662;">${escapeHtml(item)}</td></tr>`).join("")}</table>${button(a.ctaLabel, a.ctaUrl)}`);
 
-export const NEWSLETTER_WRITER_MARK = "synth-newsletter-writer-9";
+// Planner sections: paragraphs, optional short list, one primary action, secondary links.
+const bulletRows = (items?: string[]) => items?.length
+  ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:6px;">${items.map((item) => `<tr><td valign="top" width="22" style="font-family:${FONT};padding:5px 0 0;font-size:16px;line-height:1.55;color:#CC2486;font-weight:800;">&bull;</td><td valign="top" class="nl-paragraph" style="font-family:${FONT};padding:5px 0 0;font-size:16px;line-height:1.55;color:#505662;">${escapeHtml(item)}</td></tr>`).join("")}</table>`
+  : "";
+const editorialBlock = (item: EditorialSection) => card(
+  item.primary ? "#FFF6FA" : item.tone === "pink" ? "#FFF3F9" : item.tone === "yellow" ? "#FFF9E6" : "#FFFFFF",
+  `${eyebrow(item.eyebrow)}${heading(item.title, item.primary ? 28 : 22)}${item.body.split(/\n\n+/).map(paragraph).join("")}${bulletRows(item.bullets)}${item.note ? `<p class="nl-note" style="font-size:13px;line-height:1.5;color:#7B5566;margin:12px 0 0;">${escapeHtml(item.note)}</p>` : ""}${item.primary ? button(item.cta.label, item.cta.url) : `<div style="padding-top:17px;">${link(item.cta.label, item.cta.url)}</div>`}${secondaryLinks(item.links)}`,
+);
+const discoveryBlock = (cta: NonNullable<ComposedEdition["discoveryCta"]>) =>
+  card("#FFF6FA", `${eyebrow("Find a show")}${heading(cta.title, 24)}${paragraph(cta.body)}${button(cta.ctaLabel, cta.ctaUrl)}`);
+
+export const NEWSLETTER_WRITER_MARK = "synth-newsletter-writer-10";
 
 export const renderEditionHtml = (edition: ComposedEdition) => `<!DOCTYPE html>
 <!-- ${NEWSLETTER_WRITER_MARK} -->
@@ -70,6 +82,8 @@ ${newsletterDarkModeStyleBlock}
 <h1 class="hero-headline" style="font-size:39px;line-height:1.12;letter-spacing:-1px;margin:14px 0 14px;color:#FFFFFF;font-weight:800;">${escapeHtml(edition.headline)}</h1>
 <p style="font-size:17px;line-height:1.55;font-weight:500;margin:0;color:#FFFFFF;">${escapeHtml(edition.intro)}</p></td></tr>
 ${edition.announcement ? `${section(edition.announcement.title, edition.announcement.dek)}${announcementBlock(edition.announcement)}` : ""}
+${edition.discoveryCta ? discoveryBlock(edition.discoveryCta) : ""}
+${(edition.sections ?? []).map(editorialBlock).join("")}
 ${edition.shows.length ? `${section(edition.showsHeading || "On your radar", edition.showsDek)}${edition.shows.map((show, index) => showBlock(show, index === 0)).join("")}` : ""}
 ${edition.locationPrompt ? `<tr><td class="mobile-padding" style="padding:21px 32px 0;">${link(edition.locationPrompt.label, edition.locationPrompt.url)}</td></tr>` : ""}
 ${(edition.listens?.length || edition.listen) ? section("The listening detour", "Two tracks chosen for your taste, not another list of what you already played.") : ""}

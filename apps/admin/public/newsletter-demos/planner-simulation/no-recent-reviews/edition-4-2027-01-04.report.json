@@ -1,0 +1,751 @@
+{
+  "engine": "planner",
+  "version": 1,
+  "mode": "test",
+  "editionDate": "2027-01-04",
+  "dataStrength": "moderate",
+  "uniqueArtists": [
+    "Wilco",
+    "Fontaines D.C.",
+    "Johnny Cash",
+    "Herbie Hancock",
+    "Miles Davis",
+    "Spoon"
+  ],
+  "artistPlacements": {
+    "Wilco": [
+      "s1-upcoming_concert"
+    ],
+    "Fontaines D.C.": [
+      "s2-emerging_artist"
+    ],
+    "Johnny Cash": [
+      "s3-historic_performance"
+    ],
+    "Herbie Hancock": [
+      "s4-artist_connection"
+    ],
+    "Miles Davis": [
+      "s4-artist_connection"
+    ],
+    "Spoon": [
+      "s5-concert_memory"
+    ]
+  },
+  "duplicateArtistViolations": [],
+  "duplicateTopicViolations": [],
+  "historicalRepetitionViolations": [],
+  "categoriesSelected": [
+    "upcoming_concert",
+    "emerging_artist",
+    "historic_performance",
+    "artist_connection",
+    "concert_memory"
+  ],
+  "previousCategories": [
+    [
+      "upcoming_concert",
+      "emerging_artist",
+      "outside_comfort_zone",
+      "historic_performance",
+      "anniversary"
+    ],
+    [
+      "upcoming_concert",
+      "local_scene",
+      "emerging_artist",
+      "deep_cut",
+      "outside_comfort_zone"
+    ],
+    [
+      "interested_reminder",
+      "upcoming_concert",
+      "emerging_artist",
+      "outside_comfort_zone",
+      "venue_spotlight",
+      "concert_memory",
+      "anniversary"
+    ]
+  ],
+  "deliveredEditionsConsidered": 3,
+  "historyOrigins": [
+    "simulation"
+  ],
+  "recommendationRationales": [
+    {
+      "sectionId": "s1-upcoming_concert",
+      "category": "upcoming_concert",
+      "title": "Wilco, January 9",
+      "rationale": "Local show with an artist the reader already follows closely."
+    },
+    {
+      "sectionId": "s2-emerging_artist",
+      "category": "emerging_artist",
+      "title": "Fontaines D.C., starting with “Boys in the Better Land”",
+      "rationale": "An artist outside the reader's current rotation that sits next to genres they already follow."
+    },
+    {
+      "sectionId": "s3-historic_performance",
+      "category": "historic_performance",
+      "title": "January 13, 1968: Folsom State Prison",
+      "rationale": "A landmark live recording whose anniversary falls this week."
+    },
+    {
+      "sectionId": "s4-artist_connection",
+      "category": "artist_connection",
+      "title": "The sideman who rewired jazz",
+      "rationale": "A documented collaboration or lineage linking artists the reader may already know."
+    },
+    {
+      "sectionId": "s5-concert_memory",
+      "category": "concert_memory",
+      "title": "3 years ago: Spoon at 9:30 Club",
+      "rationale": "A well-rated show from the past, not the most recent one."
+    }
+  ],
+  "personalizationEvidence": [
+    {
+      "sectionId": "s1-upcoming_concert",
+      "category": "upcoming_concert",
+      "personalized": true,
+      "evidence": [
+        "Artist affinity: concert history, streaming, follows",
+        "Genre overlap: rock, americana, indie",
+        "Has seen 2 shows at The Anthem",
+        "Within the local radius (0 mi)"
+      ]
+    },
+    {
+      "sectionId": "s2-emerging_artist",
+      "category": "emerging_artist",
+      "personalized": true,
+      "evidence": [
+        "Genre match: rock, alternative",
+        "Adjacent genre: post-punk, punk, alternative",
+        "Artist not in the reader's concert history, follows or streaming"
+      ]
+    },
+    {
+      "sectionId": "s3-historic_performance",
+      "category": "historic_performance",
+      "personalized": true,
+      "evidence": [
+        "Genre match: country, folk, rock",
+        "Falls within a week of the anniversary"
+      ]
+    },
+    {
+      "sectionId": "s4-artist_connection",
+      "category": "artist_connection",
+      "personalized": false,
+      "evidence": []
+    },
+    {
+      "sectionId": "s5-concert_memory",
+      "category": "concert_memory",
+      "personalized": true,
+      "evidence": [
+        "Logged Spoon at 9:30 Club on 2023-11-04 with a 4/5 rating"
+      ]
+    }
+  ],
+  "concert": {
+    "included": true,
+    "kind": "local",
+    "eventId": "sim-wilco-2027-01-09-6",
+    "synthLink": "https://join.getsynth.app/share?event=sim-wilco-2027-01-09-6&ref=sim-quiet",
+    "ticketLink": "https://www.axs.com/events/sim-wilco-2027-01-09",
+    "linkValidation": "valid",
+    "eligibleInventory": true,
+    "reasonNoConcert": null,
+    "discoveryCtaUsed": false
+  },
+  "unsupportedClaims": [],
+  "rejectedCandidates": [
+    {
+      "id": "upcoming_concert:sim-arlo-parks-2027-01-21-8",
+      "category": "upcoming_concert",
+      "subject": "artist:arlo parks",
+      "reasons": [
+        "Artist Arlo Parks appeared 1 edition ago (emerging_artist); four-edition rule"
+      ]
+    },
+    {
+      "id": "interested_reminder:sim-jason-isbell-2027-01-29-9",
+      "category": "interested_reminder",
+      "subject": "artist:jason isbell",
+      "reasons": [
+        "Artist Jason Isbell appeared 3 editions ago (interested_reminder); four-edition rule",
+        "Event was featured in the last four editions",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-fleet-foxes-2027-02-04-10",
+      "category": "upcoming_concert",
+      "subject": "artist:fleet foxes",
+      "reasons": [
+        "Artist Fleet Foxes appeared 3 editions ago (concert_memory); four-edition rule"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-snarky-puppy-2027-01-23-18",
+      "category": "upcoming_concert",
+      "subject": "artist:snarky puppy",
+      "reasons": [
+        "Artist Snarky Puppy appeared 1 edition ago (outside_comfort_zone); four-edition rule"
+      ]
+    },
+    {
+      "id": "outside_comfort_zone:snarky puppy|lingus",
+      "category": "outside_comfort_zone",
+      "subject": "artist:snarky puppy",
+      "reasons": [
+        "Artist Snarky Puppy appeared 1 edition ago (outside_comfort_zone); four-edition rule",
+        "Recording snarky puppy|lingus was sent within 90 days",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "deep_cut:big thief|not",
+      "category": "deep_cut",
+      "subject": "artist:big thief",
+      "reasons": [
+        "Artist Big Thief appeared 2 editions ago (deep_cut); four-edition rule",
+        "Recording big thief|not was sent within 90 days",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "emerging_artist:big thief|not",
+      "category": "emerging_artist",
+      "subject": "artist:big thief",
+      "reasons": [
+        "Artist Big Thief appeared 2 editions ago (deep_cut); four-edition rule",
+        "Recording big thief|not was sent within 90 days"
+      ]
+    },
+    {
+      "id": "emerging_artist:sturgill simpson|turtles all the way down",
+      "category": "emerging_artist",
+      "subject": "artist:sturgill simpson",
+      "reasons": [
+        "Artist Sturgill Simpson appeared 2 editions ago (emerging_artist); four-edition rule",
+        "Recording sturgill simpson|turtles all the way down was sent within 90 days",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "emerging_artist:alabama shakes|don t wanna fight",
+      "category": "emerging_artist",
+      "subject": "artist:alabama shakes",
+      "reasons": [
+        "Artist Alabama Shakes appeared 3 editions ago (emerging_artist); four-edition rule",
+        "Recording alabama shakes|don t wanna fight was sent within 90 days",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "emerging_artist:arlo parks|hope",
+      "category": "emerging_artist",
+      "subject": "artist:arlo parks",
+      "reasons": [
+        "Artist Arlo Parks appeared 1 edition ago (emerging_artist); four-edition rule",
+        "Recording arlo parks|hope was sent within 90 days",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "outside_comfort_zone:lettuce|trapezoid",
+      "category": "outside_comfort_zone",
+      "subject": "artist:lettuce",
+      "reasons": [
+        "Artist Lettuce appeared 2 editions ago (outside_comfort_zone); four-edition rule",
+        "Recording lettuce|trapezoid was sent within 90 days",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "outside_comfort_zone:medeski martin and wood|chubb sub",
+      "category": "outside_comfort_zone",
+      "subject": "artist:medeski martin and wood",
+      "reasons": [
+        "Artist Medeski Martin & Wood appeared 3 editions ago (outside_comfort_zone); four-edition rule",
+        "Recording medeski martin and wood|chubb sub was sent within 90 days",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "historic_performance:nirvana-unplugged",
+      "category": "historic_performance",
+      "subject": "artist:nirvana",
+      "reasons": [
+        "Artist Nirvana appeared 1 edition ago (historic_performance); four-edition rule",
+        "Anecdote historic:nirvana-unplugged already delivered",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "historic_performance:hendrix-woodstock",
+      "category": "historic_performance",
+      "subject": "artist:jimi hendrix",
+      "reasons": [
+        "Artist Jimi Hendrix appeared 1 edition ago (anniversary); four-edition rule"
+      ]
+    },
+    {
+      "id": "anniversary:hendrix-band-of-gypsys",
+      "category": "anniversary",
+      "subject": "artist:jimi hendrix",
+      "reasons": [
+        "Artist Jimi Hendrix appeared 1 edition ago (anniversary); four-edition rule",
+        "Anecdote anniversary:hendrix-band-of-gypsys already delivered",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "behind_the_music:yhf-streaming",
+      "category": "behind_the_music",
+      "subject": "artist:wilco",
+      "reasons": [
+        "Artist Wilco appeared 1 edition ago (upcoming_concert); four-edition rule"
+      ]
+    },
+    {
+      "id": "artist_connection:wilco-bragg-guthrie",
+      "category": "artist_connection",
+      "subject": "connection:wilco-bragg-guthrie",
+      "reasons": [
+        "Artist Wilco appeared 1 edition ago (upcoming_concert); four-edition rule"
+      ]
+    },
+    {
+      "id": "artist_connection:isbell-dbt",
+      "category": "artist_connection",
+      "subject": "connection:isbell-dbt",
+      "reasons": [
+        "Artist Jason Isbell appeared 3 editions ago (interested_reminder); four-edition rule"
+      ]
+    },
+    {
+      "id": "artist_connection:mmw-scofield",
+      "category": "artist_connection",
+      "subject": "connection:mmw-scofield",
+      "reasons": [
+        "Artist Medeski Martin & Wood appeared 3 editions ago (outside_comfort_zone); four-edition rule"
+      ]
+    },
+    {
+      "id": "concert_memory:memory:sim-review-39",
+      "category": "concert_memory",
+      "subject": "artist:fleet foxes",
+      "reasons": [
+        "Artist Fleet Foxes appeared 3 editions ago (concert_memory); four-edition rule",
+        "Anecdote memory:sim-review-39 already delivered",
+        "Event was featured in the last four editions",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "concert_memory:memory:sim-review-40",
+      "category": "concert_memory",
+      "subject": "artist:jason isbell",
+      "reasons": [
+        "Artist Jason Isbell appeared 3 editions ago (interested_reminder); four-edition rule"
+      ]
+    },
+    {
+      "id": "venue_spotlight:the anthem:home",
+      "category": "venue_spotlight",
+      "subject": "venue:the anthem",
+      "reasons": [
+        "Anecdote venue:the anthem already delivered",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "local_scene:washington:2027-01",
+      "category": "local_scene",
+      "subject": "scene:washington",
+      "reasons": [
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-greensky-bluegrass-2027-01-15-7",
+      "category": "upcoming_concert",
+      "subject": "artist:greensky bluegrass",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-tedeschi-trucks-band-2027-02-12-11",
+      "category": "upcoming_concert",
+      "subject": "artist:tedeschi trucks band",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-japanese-breakfast-2027-02-18-12",
+      "category": "upcoming_concert",
+      "subject": "artist:japanese breakfast",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-the-wood-brothers-2027-02-25-13",
+      "category": "upcoming_concert",
+      "subject": "artist:wood brothers",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-waxahatchee-2027-03-03-14",
+      "category": "upcoming_concert",
+      "subject": "artist:waxahatchee",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-leon-bridges-2027-03-11-15",
+      "category": "upcoming_concert",
+      "subject": "artist:leon bridges",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-charley-crockett-2027-03-19-16",
+      "category": "upcoming_concert",
+      "subject": "artist:charley crockett",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-mj-lenderman-2027-01-17-19",
+      "category": "upcoming_concert",
+      "subject": "artist:mj lenderman",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-black-pumas-2027-02-27-20",
+      "category": "upcoming_concert",
+      "subject": "artist:black pumas",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-little-simz-2027-01-30-21",
+      "category": "upcoming_concert",
+      "subject": "artist:little simz",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-billy-strings-2027-03-05-22",
+      "category": "upcoming_concert",
+      "subject": "artist:billy strings",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-goose-2027-02-06-25",
+      "category": "upcoming_concert",
+      "subject": "artist:goose",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-joe-russo-s-almost-dead-2027-01-08-26",
+      "category": "upcoming_concert",
+      "subject": "artist:joe russos almost dead",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-turnstile-2027-02-10-27",
+      "category": "upcoming_concert",
+      "subject": "artist:turnstile",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-khruangbin-2027-03-02-28",
+      "category": "upcoming_concert",
+      "subject": "artist:khruangbin",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-goose-2027-01-16-29",
+      "category": "upcoming_concert",
+      "subject": "artist:goose",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-umphrey-s-mcgee-2027-01-22-30",
+      "category": "upcoming_concert",
+      "subject": "artist:umphreys mcgee",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-tedeschi-trucks-band-2027-01-24-31",
+      "category": "upcoming_concert",
+      "subject": "artist:tedeschi trucks band",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-black-pumas-2027-02-20-32",
+      "category": "upcoming_concert",
+      "subject": "artist:black pumas",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-leon-bridges-2027-03-14-33",
+      "category": "upcoming_concert",
+      "subject": "artist:leon bridges",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "deep_cut:phish|reba",
+      "category": "deep_cut",
+      "subject": "artist:phish",
+      "reasons": [
+        "Outranked (score 0.32)"
+      ]
+    },
+    {
+      "id": "emerging_artist:phish|reba",
+      "category": "emerging_artist",
+      "subject": "artist:phish",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "deep_cut:allman brothers band|mountain jam",
+      "category": "deep_cut",
+      "subject": "artist:allman brothers band",
+      "reasons": [
+        "Outranked (score 0.37)"
+      ]
+    },
+    {
+      "id": "emerging_artist:allman brothers band|mountain jam",
+      "category": "emerging_artist",
+      "subject": "artist:allman brothers band",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:grateful dead|ripple",
+      "category": "emerging_artist",
+      "subject": "artist:grateful dead",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:tedeschi trucks band|midnight in harlem",
+      "category": "emerging_artist",
+      "subject": "artist:tedeschi trucks band",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:billy strings|dust in a baggie",
+      "category": "emerging_artist",
+      "subject": "artist:billy strings",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:my morning jacket|one big holiday",
+      "category": "emerging_artist",
+      "subject": "artist:my morning jacket",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "outside_comfort_zone:miles davis|so what",
+      "category": "outside_comfort_zone",
+      "subject": "artist:miles davis",
+      "reasons": [
+        "Artist miles davis already featured in another section"
+      ]
+    },
+    {
+      "id": "outside_comfort_zone:herbie hancock|chameleon",
+      "category": "outside_comfort_zone",
+      "subject": "artist:herbie hancock",
+      "reasons": [
+        "Artist herbie hancock already featured in another section"
+      ]
+    },
+    {
+      "id": "outside_comfort_zone:john coltrane|naima",
+      "category": "outside_comfort_zone",
+      "subject": "artist:john coltrane",
+      "reasons": [
+        "Outranked (score 0.13)"
+      ]
+    },
+    {
+      "id": "outside_comfort_zone:sharon jones and the dap kings|100 days 100 nights",
+      "category": "outside_comfort_zone",
+      "subject": "artist:sharon jones and the dap kings",
+      "reasons": [
+        "Outranked (score 0.18)"
+      ]
+    },
+    {
+      "id": "outside_comfort_zone:curtis mayfield|move on up",
+      "category": "outside_comfort_zone",
+      "subject": "artist:curtis mayfield",
+      "reasons": [
+        "Outranked (score 0.16)"
+      ]
+    },
+    {
+      "id": "outside_comfort_zone:stevie wonder|as",
+      "category": "outside_comfort_zone",
+      "subject": "artist:stevie wonder",
+      "reasons": [
+        "Outranked (score 0.18)"
+      ]
+    },
+    {
+      "id": "outside_comfort_zone:anderson paak|come down",
+      "category": "outside_comfort_zone",
+      "subject": "artist:anderson paak",
+      "reasons": [
+        "Outranked (score 0.18)"
+      ]
+    },
+    {
+      "id": "outside_comfort_zone:kamasi washington|fists of fury",
+      "category": "outside_comfort_zone",
+      "subject": "artist:kamasi washington",
+      "reasons": [
+        "Outranked (score 0.10)"
+      ]
+    },
+    {
+      "id": "outside_comfort_zone:tower of power|what is hip",
+      "category": "outside_comfort_zone",
+      "subject": "artist:tower of power",
+      "reasons": [
+        "Outranked (score 0.16)"
+      ]
+    },
+    {
+      "id": "emerging_artist:bonobo|kerala",
+      "category": "emerging_artist",
+      "subject": "artist:bonobo",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:caribou|can t do without you",
+      "category": "emerging_artist",
+      "subject": "artist:caribou",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:jungle|busy earnin",
+      "category": "emerging_artist",
+      "subject": "artist:jungle",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    }
+  ],
+  "rejectedCandidateCount": 63,
+  "regeneratedSections": [],
+  "repairedViolations": [],
+  "finalValidation": {
+    "passed": true,
+    "attempts": 1,
+    "hardViolations": [],
+    "warnings": [
+      {
+        "code": "history_opening",
+        "severity": "warning",
+        "message": "s1-upcoming_concert reuses copy variant upcoming_concert:2 from a recent edition",
+        "sectionIds": [
+          "s1-upcoming_concert"
+        ]
+      },
+      {
+        "code": "history_opening",
+        "severity": "warning",
+        "message": "s2-emerging_artist reuses copy variant emerging_artist:2 from a recent edition",
+        "sectionIds": [
+          "s2-emerging_artist"
+        ]
+      }
+    ]
+  },
+  "withheld": false
+}

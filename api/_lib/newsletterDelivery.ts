@@ -16,7 +16,23 @@ export interface StoredDraft {
   brevoMessageId?: string | null;
   deliveryState?: DeliveryState | null;
   sendClaimedAt?: string | null;
+  /** True when the draft's quality report says it failed mandatory editorial validation. */
+  editorialWithheld?: boolean;
 }
+
+/**
+ * Reads the planner's quality report out of a draft's stored sources. A draft that
+ * failed mandatory editorial validation must never be sent, even if someone approved it.
+ */
+export const editorialWithheld = (sources: unknown): boolean => {
+  if (!Array.isArray(sources)) return false;
+  for (const item of sources) {
+    const editorial = (item as any)?.report?.editorial;
+    if (!editorial) continue;
+    if (editorial.withheld === true || editorial.finalValidation?.passed === false) return true;
+  }
+  return false;
+};
 
 /** A claim with no acceptance record is held, not retried, once it is this old. */
 export const STALE_CLAIM_MS = 2 * 60 * 1000;
@@ -41,6 +57,7 @@ export const canSendDraft = (
     return { ok: false, reason: "acceptance was not confirmed" };
   }
   if (unsubscribedEmails.has(email)) return { ok: false, reason: "unsubscribed" };
+  if (draft.editorialWithheld) return { ok: false, reason: "failed mandatory editorial validation" };
   if (draft.status !== "approved") return { ok: false, reason: "not approved" };
   if (!draft.approvedContentHash || draft.approvedContentHash !== draft.contentHash) {
     return { ok: false, reason: "approval does not match the reviewed content" };

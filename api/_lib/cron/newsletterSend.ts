@@ -12,6 +12,7 @@ import { createClient } from '@supabase/supabase-js';
 import { sendBrevoNewsletter } from '../brevoNewsletter.js';
 import {
   deliverApprovedDrafts,
+  editorialWithheld,
   reconcileNewsletterDelivery,
   type StoredDraft,
   deliveryKey,
@@ -103,7 +104,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     await reconcileNewsletterDelivery(db, editionDate);
     const rows = await readAll(() => db
       .from('newsletter_drafts')
-      .select('id, edition_date, user_id, email, subject, html, content_hash, status, approved_content_hash, sent_at, brevo_message_id, delivery_state, send_claimed_at')
+      .select('id, edition_date, user_id, email, subject, html, content_hash, status, approved_content_hash, sent_at, brevo_message_id, delivery_state, send_claimed_at, sources')
       .eq('edition_date', editionDate).order('id'));
 
     const unsubscribedRows = await readAll(() => db.from('newsletter_unsubscribes').select('email').order('email'));
@@ -126,6 +127,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       brevoMessageId: row.brevo_message_id,
       deliveryState: row.delivery_state,
       sendClaimedAt: row.send_claimed_at,
+      editorialWithheld: editorialWithheld(row.sources),
     }));
 
     const result = await deliverApprovedDrafts({

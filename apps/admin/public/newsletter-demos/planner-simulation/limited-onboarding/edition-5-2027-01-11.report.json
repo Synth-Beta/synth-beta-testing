@@ -1,0 +1,825 @@
+{
+  "engine": "planner",
+  "version": 1,
+  "mode": "test",
+  "editionDate": "2027-01-11",
+  "dataStrength": "limited",
+  "uniqueArtists": [
+    "Gary Clark Jr.",
+    "Aretha Franklin",
+    "Mitski",
+    "David Bowie",
+    "Billy Strings"
+  ],
+  "artistPlacements": {
+    "Gary Clark Jr.": [
+      "s1-upcoming_concert"
+    ],
+    "Aretha Franklin": [
+      "s2-historic_performance"
+    ],
+    "Mitski": [
+      "s3-emerging_artist"
+    ],
+    "David Bowie": [
+      "s4-anniversary"
+    ],
+    "Billy Strings": [
+      "s5-outside_comfort_zone"
+    ]
+  },
+  "duplicateArtistViolations": [],
+  "duplicateTopicViolations": [],
+  "historicalRepetitionViolations": [],
+  "categoriesSelected": [
+    "upcoming_concert",
+    "historic_performance",
+    "emerging_artist",
+    "anniversary",
+    "outside_comfort_zone"
+  ],
+  "previousCategories": [
+    [
+      "upcoming_concert",
+      "music_news",
+      "emerging_artist",
+      "deep_cut",
+      "outside_comfort_zone"
+    ],
+    [
+      "upcoming_concert",
+      "emerging_artist",
+      "outside_comfort_zone",
+      "anniversary",
+      "behind_the_music"
+    ],
+    [
+      "upcoming_concert",
+      "outside_comfort_zone",
+      "emerging_artist",
+      "historic_performance",
+      "artist_connection"
+    ],
+    [
+      "upcoming_concert",
+      "emerging_artist",
+      "outside_comfort_zone",
+      "anniversary",
+      "deep_cut"
+    ]
+  ],
+  "deliveredEditionsConsidered": 4,
+  "historyOrigins": [
+    "simulation"
+  ],
+  "recommendationRationales": [
+    {
+      "sectionId": "s1-upcoming_concert",
+      "category": "upcoming_concert",
+      "title": "Gary Clark Jr. at ACL Live at the Moody Theater",
+      "rationale": "Local show with a genre match."
+    },
+    {
+      "sectionId": "s2-historic_performance",
+      "category": "historic_performance",
+      "title": "January 13, 1972: New Temple Missionary Baptist Church",
+      "rationale": "A landmark live recording whose anniversary falls this week."
+    },
+    {
+      "sectionId": "s3-emerging_artist",
+      "category": "emerging_artist",
+      "title": "Mitski: “Your Best American Girl”",
+      "rationale": "An artist outside the reader's current rotation that sits next to genres they already follow."
+    },
+    {
+      "sectionId": "s4-anniversary",
+      "category": "anniversary",
+      "title": "Blackstar",
+      "rationale": "A real anniversary landing inside this issue's week."
+    },
+    {
+      "sectionId": "s5-outside_comfort_zone",
+      "category": "outside_comfort_zone",
+      "title": "A step sideways: Billy Strings",
+      "rationale": "Deliberately outside the reader's usual genres, with a defined bridge to one they do follow."
+    }
+  ],
+  "personalizationEvidence": [
+    {
+      "sectionId": "s1-upcoming_concert",
+      "category": "upcoming_concert",
+      "personalized": true,
+      "evidence": [
+        "Genre overlap: blues, soul",
+        "Within the local radius (0 mi)"
+      ]
+    },
+    {
+      "sectionId": "s2-historic_performance",
+      "category": "historic_performance",
+      "personalized": true,
+      "evidence": [
+        "Genre match: soul, r&b",
+        "Falls within a week of the anniversary"
+      ]
+    },
+    {
+      "sectionId": "s3-emerging_artist",
+      "category": "emerging_artist",
+      "personalized": true,
+      "evidence": [
+        "Genre match: indie",
+        "Adjacent genre: alternative, pop",
+        "Artist not in the reader's concert history, follows or streaming"
+      ]
+    },
+    {
+      "sectionId": "s4-anniversary",
+      "category": "anniversary",
+      "personalized": false,
+      "evidence": [
+        "Date match: 2016-01-08 is within 12 days of this issue"
+      ]
+    },
+    {
+      "sectionId": "s5-outside_comfort_zone",
+      "category": "outside_comfort_zone",
+      "personalized": false,
+      "evidence": []
+    }
+  ],
+  "concert": {
+    "included": true,
+    "kind": "local",
+    "eventId": "sim-gary-clark-jr-2027-01-14-36",
+    "synthLink": "https://join.getsynth.app/share?event=sim-gary-clark-jr-2027-01-14-36&ref=sim-new",
+    "ticketLink": "https://www.axs.com/events/sim-gary-clark-jr-2027-01-14",
+    "linkValidation": "valid",
+    "eligibleInventory": true,
+    "reasonNoConcert": null,
+    "discoveryCtaUsed": false
+  },
+  "unsupportedClaims": [],
+  "rejectedCandidates": [
+    {
+      "id": "upcoming_concert:sim-spoon-2027-01-26-37",
+      "category": "upcoming_concert",
+      "subject": "artist:spoon",
+      "reasons": [
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "outside_comfort_zone:phish|reba",
+      "category": "outside_comfort_zone",
+      "subject": "artist:phish",
+      "reasons": [
+        "Artist Phish appeared 2 editions ago (outside_comfort_zone); four-edition rule",
+        "Recording phish|reba was sent within 90 days",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "deep_cut:allman brothers band|mountain jam",
+      "category": "deep_cut",
+      "subject": "artist:allman brothers band",
+      "reasons": [
+        "Artist Allman Brothers Band appeared 1 edition ago (deep_cut); four-edition rule",
+        "Recording allman brothers band|mountain jam was sent within 90 days",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "emerging_artist:allman brothers band|mountain jam",
+      "category": "emerging_artist",
+      "subject": "artist:allman brothers band",
+      "reasons": [
+        "Artist Allman Brothers Band appeared 1 edition ago (deep_cut); four-edition rule",
+        "Recording allman brothers band|mountain jam was sent within 90 days"
+      ]
+    },
+    {
+      "id": "outside_comfort_zone:my morning jacket|one big holiday",
+      "category": "outside_comfort_zone",
+      "subject": "artist:my morning jacket",
+      "reasons": [
+        "Artist My Morning Jacket appeared 4 editions ago (outside_comfort_zone); four-edition rule",
+        "Recording my morning jacket|one big holiday was sent within 90 days",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "deep_cut:john coltrane|naima",
+      "category": "deep_cut",
+      "subject": "artist:john coltrane",
+      "reasons": [
+        "Artist John Coltrane appeared 4 editions ago (anniversary); four-edition rule"
+      ]
+    },
+    {
+      "id": "emerging_artist:john coltrane|naima",
+      "category": "emerging_artist",
+      "subject": "artist:john coltrane",
+      "reasons": [
+        "Artist John Coltrane appeared 4 editions ago (anniversary); four-edition rule"
+      ]
+    },
+    {
+      "id": "emerging_artist:anderson paak|come down",
+      "category": "emerging_artist",
+      "subject": "artist:anderson paak",
+      "reasons": [
+        "Artist Anderson .Paak appeared 3 editions ago (emerging_artist); four-edition rule",
+        "Recording anderson paak|come down was sent within 90 days",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "emerging_artist:lcd soundsystem|all my friends",
+      "category": "emerging_artist",
+      "subject": "artist:lcd soundsystem",
+      "reasons": [
+        "Artist LCD Soundsystem appeared 1 edition ago (emerging_artist); four-edition rule",
+        "Recording lcd soundsystem|all my friends was sent within 90 days",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "deep_cut:big thief|not",
+      "category": "deep_cut",
+      "subject": "artist:big thief",
+      "reasons": [
+        "Artist Big Thief appeared 4 editions ago (deep_cut); four-edition rule",
+        "Recording big thief|not was sent within 90 days",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "emerging_artist:big thief|not",
+      "category": "emerging_artist",
+      "subject": "artist:big thief",
+      "reasons": [
+        "Artist Big Thief appeared 4 editions ago (deep_cut); four-edition rule",
+        "Recording big thief|not was sent within 90 days"
+      ]
+    },
+    {
+      "id": "emerging_artist:japanese breakfast|be sweet",
+      "category": "emerging_artist",
+      "subject": "artist:japanese breakfast",
+      "reasons": [
+        "Artist Japanese Breakfast appeared 2 editions ago (emerging_artist); four-edition rule",
+        "Recording japanese breakfast|be sweet was sent within 90 days",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "outside_comfort_zone:sturgill simpson|turtles all the way down",
+      "category": "outside_comfort_zone",
+      "subject": "artist:sturgill simpson",
+      "reasons": [
+        "Artist Sturgill Simpson appeared 3 editions ago (outside_comfort_zone); four-edition rule",
+        "Recording sturgill simpson|turtles all the way down was sent within 90 days",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "outside_comfort_zone:margo price|hurtin",
+      "category": "outside_comfort_zone",
+      "subject": "artist:margo price",
+      "reasons": [
+        "Artist Margo Price appeared 1 edition ago (outside_comfort_zone); four-edition rule",
+        "Recording margo price|hurtin was sent within 90 days",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "emerging_artist:khruangbin|time",
+      "category": "emerging_artist",
+      "subject": "artist:khruangbin",
+      "reasons": [
+        "Artist Khruangbin appeared 2 editions ago (behind_the_music); four-edition rule"
+      ]
+    },
+    {
+      "id": "emerging_artist:arlo parks|hope",
+      "category": "emerging_artist",
+      "subject": "artist:arlo parks",
+      "reasons": [
+        "Artist Arlo Parks appeared 4 editions ago (emerging_artist); four-edition rule",
+        "Recording arlo parks|hope was sent within 90 days",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "emerging_artist:floating points|lesalpx",
+      "category": "emerging_artist",
+      "subject": "artist:floating points",
+      "reasons": [
+        "Artist Floating Points appeared 3 editions ago (artist_connection); four-edition rule"
+      ]
+    },
+    {
+      "id": "historic_performance:allman-brothers-fillmore-71",
+      "category": "historic_performance",
+      "subject": "artist:allman brothers band",
+      "reasons": [
+        "Artist Allman Brothers Band appeared 1 edition ago (deep_cut); four-edition rule"
+      ]
+    },
+    {
+      "id": "historic_performance:hendrix-woodstock",
+      "category": "historic_performance",
+      "subject": "artist:jimi hendrix",
+      "reasons": [
+        "Artist Jimi Hendrix appeared 2 editions ago (anniversary); four-edition rule"
+      ]
+    },
+    {
+      "id": "historic_performance:phish-big-cypress",
+      "category": "historic_performance",
+      "subject": "artist:phish",
+      "reasons": [
+        "Artist Phish appeared 2 editions ago (outside_comfort_zone); four-edition rule"
+      ]
+    },
+    {
+      "id": "historic_performance:radiohead-glastonbury-97",
+      "category": "historic_performance",
+      "subject": "artist:radiohead",
+      "reasons": [
+        "Artist Radiohead appeared 3 editions ago (historic_performance); four-edition rule",
+        "Anecdote historic:radiohead-glastonbury-97 already delivered",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "anniversary:hendrix-band-of-gypsys",
+      "category": "anniversary",
+      "subject": "artist:jimi hendrix",
+      "reasons": [
+        "Artist Jimi Hendrix appeared 2 editions ago (anniversary); four-edition rule",
+        "Anecdote anniversary:hendrix-band-of-gypsys already delivered",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "behind_the_music:in-rainbows-pay-what-you-want",
+      "category": "behind_the_music",
+      "subject": "artist:radiohead",
+      "reasons": [
+        "Artist Radiohead appeared 3 editions ago (historic_performance); four-edition rule"
+      ]
+    },
+    {
+      "id": "behind_the_music:khruangbin-name",
+      "category": "behind_the_music",
+      "subject": "artist:khruangbin",
+      "reasons": [
+        "Artist Khruangbin appeared 2 editions ago (behind_the_music); four-edition rule",
+        "Anecdote story:khruangbin-name already delivered",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "artist_connection:ttb-allman",
+      "category": "artist_connection",
+      "subject": "connection:ttb-allman",
+      "reasons": [
+        "Artist Allman Brothers Band appeared 1 edition ago (deep_cut); four-edition rule"
+      ]
+    },
+    {
+      "id": "artist_connection:khruangbin-leon-bridges",
+      "category": "artist_connection",
+      "subject": "connection:khruangbin-leon-bridges",
+      "reasons": [
+        "Artist Khruangbin appeared 2 editions ago (behind_the_music); four-edition rule",
+        "Artist Leon Bridges appeared 1 edition ago (upcoming_concert); four-edition rule"
+      ]
+    },
+    {
+      "id": "artist_connection:promises-collab",
+      "category": "artist_connection",
+      "subject": "connection:promises-collab",
+      "reasons": [
+        "Artist Floating Points appeared 3 editions ago (artist_connection); four-edition rule",
+        "Artist Pharoah Sanders appeared 3 editions ago (artist_connection); four-edition rule",
+        "Artist London Symphony Orchestra appeared 3 editions ago (artist_connection); four-edition rule",
+        "Anecdote connection:promises-collab already delivered",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "music_news:https://news.example.com/music/sim-14",
+      "category": "music_news",
+      "subject": "topic:https://news.example.com/music/sim-14",
+      "reasons": [
+        "News story was already delivered",
+        "Topic is too similar to a section in the last four editions"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-black-pumas-2027-02-05-38",
+      "category": "upcoming_concert",
+      "subject": "artist:black pumas",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-st-paul-the-broken-bones-2027-02-13-39",
+      "category": "upcoming_concert",
+      "subject": "artist:st paul and the broken bones",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "upcoming_concert:sim-hiss-golden-messenger-2027-03-06-40",
+      "category": "upcoming_concert",
+      "subject": "artist:hiss golden messenger",
+      "reasons": [
+        "Category upcoming_concert already used in this edition",
+        "Editorial purpose plan_a_night already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:grateful dead|ripple",
+      "category": "emerging_artist",
+      "subject": "artist:grateful dead",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:tedeschi trucks band|midnight in harlem",
+      "category": "emerging_artist",
+      "subject": "artist:tedeschi trucks band",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:jason isbell|cover me up",
+      "category": "emerging_artist",
+      "subject": "artist:jason isbell",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:miles davis|so what",
+      "category": "emerging_artist",
+      "subject": "artist:miles davis",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:herbie hancock|chameleon",
+      "category": "emerging_artist",
+      "subject": "artist:herbie hancock",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:sharon jones and the dap kings|100 days 100 nights",
+      "category": "emerging_artist",
+      "subject": "artist:sharon jones and the dap kings",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:curtis mayfield|move on up",
+      "category": "emerging_artist",
+      "subject": "artist:curtis mayfield",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "deep_cut:stevie wonder|as",
+      "category": "deep_cut",
+      "subject": "artist:stevie wonder",
+      "reasons": [
+        "Outranked (score 0.39)"
+      ]
+    },
+    {
+      "id": "emerging_artist:stevie wonder|as",
+      "category": "emerging_artist",
+      "subject": "artist:stevie wonder",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:kamasi washington|fists of fury",
+      "category": "emerging_artist",
+      "subject": "artist:kamasi washington",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:snarky puppy|lingus",
+      "category": "emerging_artist",
+      "subject": "artist:snarky puppy",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:tower of power|what is hip",
+      "category": "emerging_artist",
+      "subject": "artist:tower of power",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:bonobo|kerala",
+      "category": "emerging_artist",
+      "subject": "artist:bonobo",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:caribou|can t do without you",
+      "category": "emerging_artist",
+      "subject": "artist:caribou",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:jungle|busy earnin",
+      "category": "emerging_artist",
+      "subject": "artist:jungle",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:daft punk|digital love",
+      "category": "emerging_artist",
+      "subject": "artist:daft punk",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:phoebe bridgers|garden song",
+      "category": "emerging_artist",
+      "subject": "artist:phoebe bridgers",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:fleet foxes|white winter hymnal",
+      "category": "emerging_artist",
+      "subject": "artist:fleet foxes",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:bon iver|holocene",
+      "category": "emerging_artist",
+      "subject": "artist:bon iver",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:tame impala|the less i know the better",
+      "category": "emerging_artist",
+      "subject": "artist:tame impala",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:war on drugs|under the pressure",
+      "category": "emerging_artist",
+      "subject": "artist:war on drugs",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:waxahatchee|fire",
+      "category": "emerging_artist",
+      "subject": "artist:waxahatchee",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:kendrick lamar|alright",
+      "category": "emerging_artist",
+      "subject": "artist:kendrick lamar",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:a tribe called quest|check the rhime",
+      "category": "emerging_artist",
+      "subject": "artist:a tribe called quest",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:little simz|introvert",
+      "category": "emerging_artist",
+      "subject": "artist:little simz",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:erykah badu|on on",
+      "category": "emerging_artist",
+      "subject": "artist:erykah badu",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:janelle monae|tightrope",
+      "category": "emerging_artist",
+      "subject": "artist:janelle monae",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:sza|love galore",
+      "category": "emerging_artist",
+      "subject": "artist:sza",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:tyler childers|feathered indians",
+      "category": "emerging_artist",
+      "subject": "artist:tyler childers",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:brandi carlile|the joke",
+      "category": "emerging_artist",
+      "subject": "artist:brandi carlile",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:idles|colossus",
+      "category": "emerging_artist",
+      "subject": "artist:idles",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:turnstile|holiday",
+      "category": "emerging_artist",
+      "subject": "artist:turnstile",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:fontaines dc|boys in the better land",
+      "category": "emerging_artist",
+      "subject": "artist:fontaines dc",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:black keys|little black submarines",
+      "category": "emerging_artist",
+      "subject": "artist:black keys",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:fela kuti|water no get enemy",
+      "category": "emerging_artist",
+      "subject": "artist:fela kuti",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:buena vista social club|chan chan",
+      "category": "emerging_artist",
+      "subject": "artist:buena vista social club",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    },
+    {
+      "id": "emerging_artist:alabama shakes|don t wanna fight",
+      "category": "emerging_artist",
+      "subject": "artist:alabama shakes",
+      "reasons": [
+        "Category emerging_artist already used in this edition",
+        "Editorial purpose meet_a_new_artist already used in this edition"
+      ]
+    }
+  ],
+  "rejectedCandidateCount": 68,
+  "regeneratedSections": [],
+  "repairedViolations": [],
+  "finalValidation": {
+    "passed": true,
+    "attempts": 1,
+    "hardViolations": [],
+    "warnings": [
+      {
+        "code": "history_opening",
+        "severity": "warning",
+        "message": "s1-upcoming_concert reuses copy variant upcoming_concert:0 from a recent edition",
+        "sectionIds": [
+          "s1-upcoming_concert"
+        ]
+      },
+      {
+        "code": "history_opening",
+        "severity": "warning",
+        "message": "s3-emerging_artist reuses copy variant emerging_artist:0 from a recent edition",
+        "sectionIds": [
+          "s3-emerging_artist"
+        ]
+      },
+      {
+        "code": "history_opening",
+        "severity": "warning",
+        "message": "s4-anniversary reuses copy variant anniversary:1 from a recent edition",
+        "sectionIds": [
+          "s4-anniversary"
+        ]
+      },
+      {
+        "code": "history_opening",
+        "severity": "warning",
+        "message": "s5-outside_comfort_zone reuses copy variant outside_comfort_zone:0 from a recent edition",
+        "sectionIds": [
+          "s5-outside_comfort_zone"
+        ]
+      }
+    ]
+  },
+  "withheld": false
+}

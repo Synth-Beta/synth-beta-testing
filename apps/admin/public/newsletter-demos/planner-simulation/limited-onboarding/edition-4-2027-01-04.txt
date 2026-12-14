@@ -1,0 +1,30 @@
+Subject: Sam, the run of show: a January 7 show at Stubb's Waterloo, a story from the n
+Preheader: A new name for your queue and a deep cut worth replaying, and more.
+
+Sam, the run of show.
+Here's the run of show: a January 7 show at Stubb's Waterloo, a story from the news, a new name for your queue, and a deep cut worth replaying.
+
+[upcoming_concert] This week and next
+Leon Bridges, January 7
+Stubb's Waterloo in Austin, in 3 days. An artist you follow closely, playing a date that's easy to get to. Soul is a big part of your taste, and this is a clean example. Official tickets are linked below.
+  -> See who's going on Synth: https://join.getsynth.app/share?event=sim-leon-bridges-2027-01-07-35&ref=sim-new
+
+[music_news] In the news · Synth Simulation Wire
+Austin venues prepare for a busy winter concert season
+Austin music venues are adding shows this winter, with a mix of blues, soul and indie bands booked at several clubs. Close to home.
+  -> Read the story: https://news.example.com/music/sim-14
+
+[emerging_artist] A name for the queue
+LCD Soundsystem, starting with “All My Friends”
+From Sound of Silver (2007). A piano line that repeats for seven minutes while the song gets bigger around it.
+  -> Press play: https://open.spotify.com/search/LCD%20Soundsystem%20All%20My%20Friends
+
+[deep_cut] Deep cut
+Allman Brothers Band's “Mountain Jam”
+From Eat a Peach (1972). A jam that fills most of two album sides and still sets the standard for patient, conversational guitar playing. An album track that tends to get overlooked next to the singles.
+  -> Play “Mountain Jam”: https://open.spotify.com/search/Allman%20Brothers%20Band%20Mountain%20Jam
+
+[outside_comfort_zone] Something different
+A step sideways: Margo Price
+From Midwest Farmer's Daughter (2016). Traditional honky-tonk written with a modern eye, and a voice that suits it.
+  -> Play “Hurtin' (On the Bottle)”: https://open.spotify.com/search/Margo%20Price%20Hurtin'%20(On%20the%20Bottle)

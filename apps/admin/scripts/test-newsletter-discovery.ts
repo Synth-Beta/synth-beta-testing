@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
 import { generateDraftsFromSource } from "../src/lib/newsletterEdition/gather";
+
+// These tests pin the legacy composer's wording. The planner has its own acceptance suite.
+const generateLegacyDrafts = (source: Parameters<typeof generateDraftsFromSource>[0], now?: Date, date?: string, options: Parameters<typeof generateDraftsFromSource>[3] = {}) =>
+  generateDraftsFromSource(source, now, date, { ...options, engine: "legacy" });
 import { composeEdition } from "../src/lib/newsletterEdition/compose";
 import { renderEditionHtml } from "../src/lib/newsletterEdition/render";
 import { editionSendAt } from "../src/lib/newsletterEdition/time";
@@ -32,28 +36,28 @@ const sharedEvents = Array.from({ length: 8 }, (_, index) => ({
   genres: ["rock"],
 }));
 const empty = { users: emptyUsers, news: [], reviews: [], stats: [], events: sharedEvents, publicFives: [] };
-const drafts = await generateDraftsFromSource(empty, now, "2026-10-12");
+const drafts = await generateLegacyDrafts(empty, now, "2026-10-12");
 assert.equal(drafts.drafts.length, 135);
 assert.equal(drafts.held, 0);
 for (const draft of drafts.drafts) {
   assert.match(draft.html, /The listening detour|On your next listen|Open this show on Synth/);
   assert.match(draft.html, /join\.getsynth\.app\/share\?event=/);
   assert.doesNotMatch(draft.html, /evergreen|After the encore|Your Synth|newest night/i);
-  assert.match(draft.html, /synth-newsletter-writer-9/);
+  assert.match(draft.html, /synth-newsletter-writer-10/);
   assert.match(draft.html, /upcoming_shows\.png/);
   assert.match(draft.html, /\{\{unsubscribe_url\}\}/);
   assert.ok(draft.sources.some((source) => source.kind === "event"), "every sent draft includes a show");
   assert.ok(draft.sources.filter((source) => source.kind === "listen").length === 2);
   assert.doesNotMatch(draft.html, /This week in live music|Your latest was|Tickets are listed as available|85 saved shows/);
 }
-const noShowHeld = await generateDraftsFromSource({ users: emptyUsers, news: [], reviews: [], stats: [], events: [], publicFives: [] }, now, "2026-10-12");
+const noShowHeld = await generateLegacyDrafts({ users: emptyUsers, news: [], reviews: [], stats: [], events: [], publicFives: [] }, now, "2026-10-12");
 assert.equal(noShowHeld.drafts.length, 135, "zero-show inventory still drafts every subscribed reader");
 assert.equal(noShowHeld.held, 0);
 for (const draft of noShowHeld.drafts) {
   assert.ok(draft.sources.some((source) => source.kind === "listen"), "no-show editions still include listens");
   assert.equal(draft.sources.some((source) => source.kind === "event"), false);
 }
-const eligibility = await generateDraftsFromSource({ ...empty, users: [
+const eligibility = await generateLegacyDrafts({ ...empty, users: [
   emptyUsers[0], { ...emptyUsers[1], is_bot: true }, { ...emptyUsers[2], account_status: "inactive" },
   { user_id: "dup", email: "USER0@example.com", location_city: "Washington", location_state: "DC" }, { user_id: "bad", email: "no email", location_city: "Washington", location_state: "DC" },
 ] }, now);

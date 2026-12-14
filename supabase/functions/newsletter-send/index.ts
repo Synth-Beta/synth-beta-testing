@@ -9,7 +9,7 @@ import { readAll, requireRows, enrichReviewArtists, loadListeningStats, loadTast
 // Edge deploy only bundles this function folder — do not import from repo-root api/_lib.
 import { sendBrevoNewsletter } from "./brevoNewsletter.ts";
 import { ensureNewsletterDarkModeHead } from "./darkMode.ts";
-import { deliverApprovedDrafts, reconcileNewsletterDelivery, deliveryKey, type StoredDraft } from "./newsletterDelivery.ts";
+import { deliverApprovedDrafts, editorialWithheld, reconcileNewsletterDelivery, deliveryKey, type StoredDraft } from "./newsletterDelivery.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -758,7 +758,7 @@ serve(async (req) => {
       await reconcileNewsletterDelivery(adminClient, editionDate);
       const drafts = await readAll(() => adminClient
         .from("newsletter_drafts")
-        .select("id, user_id, email, subject, html, content_hash, approved_content_hash, status, sent_at, brevo_message_id, delivery_state, send_claimed_at")
+        .select("id, user_id, email, subject, html, content_hash, approved_content_hash, status, sent_at, brevo_message_id, delivery_state, send_claimed_at, sources")
         .eq("edition_date", editionDate)
         .eq("status", "approved")
         .is("sent_at", null).order("id"), "Load approved drafts");
@@ -781,6 +781,7 @@ serve(async (req) => {
         brevoMessageId: draft.brevo_message_id ? String(draft.brevo_message_id) : null,
         deliveryState: draft.delivery_state ?? null,
         sendClaimedAt: draft.send_claimed_at ? String(draft.send_claimed_at) : null,
+        editorialWithheld: editorialWithheld(draft.sources),
       }));
 
       const unsubscribedRows = await readAll(() => adminClient.from("newsletter_unsubscribes")

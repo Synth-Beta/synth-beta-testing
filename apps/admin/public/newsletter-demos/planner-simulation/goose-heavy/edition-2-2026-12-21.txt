@@ -1,0 +1,43 @@
+Subject: Maya, a January 9 show at The Anthem, a story from the news, a closer look at 
+Preheader: What's on in Washington and a night from your own history.
+
+Maya, the short version.
+The short version: a January 9 show at The Anthem, a story from the news, and a closer look at Capital One Arena.
+
+[upcoming_concert] January 9 · Doors 7 p.m. · Washington
+Wilco at The Anthem
+Rock is a big part of your taste, and this is a clean example. You know the room, which makes planning easy. Official tickets are linked below.
+  -> See this show on Synth: https://join.getsynth.app/share?event=sim-wilco-2027-01-09-6&ref=sim-goose
+
+[music_news] In the news · Synth Simulation Wire
+Billy Strings adds dates to his spring tour
+Billy Strings added several spring tour dates, including a run of arena concerts, according to the band's announcement. Matches an artist you follow.
+  -> Read the story: https://news.example.com/music/sim-5
+
+[venue_spotlight] Home turf
+Capital One Arena, again
+You've logged 8 nights at Capital One Arena, one of the rooms you return to most. 2 shows are on the calendar there now.
+  -> See what's on at your venues: https://join.getsynth.app/
+
+[local_scene] Washington this month
+What's on the calendar around Washington
+8 shows in the next 30 days across 3 rooms. The Anthem has the most (3), then Lincoln Theatre (1). The calendar leans indie, rock, and jazz.
+  -> Browse shows on Synth: https://join.getsynth.app/
+
+[concert_memory] From your history
+2 years ago: Tedeschi Trucks Band at Capital One Arena
+March 22, 2025, and you gave it 4 out of 5. Part of the setlist you logged:
+  - Midnight in Harlem
+  - Anyhow
+  - Bound for Glory
+  -> Open your concert history: https://join.getsynth.app/
+
+[deep_cut] Deep cut
+Stevie Wonder's “As”
+From Songs in the Key of Life (1976). An album cut that builds slowly into a full-band groove with a lead vocal that carries the whole thing. An album track that tends to get overlooked next to the singles.
+  -> Play “As”: https://open.spotify.com/search/Stevie%20Wonder%20As
+
+[emerging_artist] New to you
+Sturgill Simpson: “Turtles All the Way Down”
+From Metamodern Sounds in Country Music (2014). Outlaw country with a psychedelic streak, and a lyric that goes somewhere unexpected. Psychedelic is on your radar, and this sits right next to it.
+  -> Play “Turtles All the Way Down”: https://open.spotify.com/search/Sturgill%20Simpson%20Turtles%20All%20the%20Way%20Down

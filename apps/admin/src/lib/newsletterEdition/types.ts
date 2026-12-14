@@ -6,6 +6,9 @@ export type Availability =
 export interface EditionEvent {
   id: string;
   artistName: string;
+  /** artists.id when the event is linked to one. Used for canonical artist identity. */
+  artistId?: string | null;
+  venueId?: string | null;
   venueName: string;
   city: string;
   state?: string | null;
@@ -30,6 +33,20 @@ export interface EditionNews {
 
 export interface EditionReview {
   artistName: string;
+  artistId?: string | null;
+  venueId?: string | null;
+  venueCity?: string | null;
+  venueState?: string | null;
+  /** Genres of the artist or event, when known. */
+  genres?: string[];
+  /** The reader's own tags on the review. */
+  tags?: string[];
+  /** Songs from the reader's logged setlist. */
+  setlistSongs?: string[];
+  attendeeCount?: number;
+  mediaCount?: number;
+  /** False when the reader logged a plan, not attendance. */
+  wasThere?: boolean | null;
   venueName?: string | null;
   eventDate?: string | null;
   eventId?: string | null;
@@ -78,9 +95,23 @@ export interface EditionReader {
   recentListenKeys?: string[];
   /** Artists appearing in this reader's own recorded streaming tracks. */
   listenedArtists?: string[];
+  /** Artists the reader picked during onboarding. */
+  onboardingArtists?: string[];
+  onboardingGenres?: string[];
+  /** Streaming short-term vs long-term artists, to detect recent changes in taste. */
+  shortTermArtists?: string[];
+  longTermArtists?: string[];
+  bucketListArtists?: string[];
+  /** Accepted friends. A count only, never names. */
+  friendCount?: number;
+  /** How many of the reader's friends marked each event interested or going. */
+  friendsInterestedByEvent?: Record<string, number>;
+  accountCreatedAt?: string | null;
 }
 
 export interface EditionQualityReport {
+  /** Mandatory-diversity planner report. Present on every planner-built edition. */
+  editorial?: import("./planner/report").EditorialQualityReport;
   sections: string[];
   sourceCounts: {
     reviews: number;
@@ -97,11 +128,13 @@ export interface EditionQualityReport {
 }
 
 export interface EditionSource {
-  kind: "event" | "news" | "listen" | "account" | "editorial" | "quality";
+  kind: "event" | "news" | "listen" | "account" | "editorial" | "quality" | "history";
   url: string;
   retrievedAt: string;
   label: string;
   report?: EditionQualityReport;
+  /** Structured per-section history. A database trigger copies this into newsletter_content_history. */
+  history?: import("./planner/report").PersistedHistory;
 }
 
 export interface ShowCard {
@@ -146,6 +179,10 @@ export interface ComposedEdition {
   listens?: StoryCard[]; // Two separate, actionable music recommendations
   history?: StoryCard;
   connect?: StoryCard;
+  /** Planner-built sections, in order. When present the renderer uses these. */
+  sections?: import("./planner/types").EditorialSection[];
+  /** Honest fallback when no verified upcoming concert exists. */
+  discoveryCta?: { title: string; body: string; ctaLabel: string; ctaUrl: string };
   sources: EditionSource[];
   editorialFlags?: string[];
   qualityReport: EditionQualityReport;
