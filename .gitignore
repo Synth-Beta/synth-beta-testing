@@ -101,7 +101,7 @@ graphify-out/.pending_changes
 !.env.example
 !.env.*.example
 
-# Video
+# Video Editing
 public/synth3
 .venv-video
 
