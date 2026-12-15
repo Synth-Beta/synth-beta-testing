@@ -232,15 +232,31 @@ export default function NewsletterProofreader() {
     try {
       const source = await loadNewsletterSource();
       const accountCount = Array.isArray(source.users) ? source.users.length : 0;
-      // Any date works as long as it is today or later and has no drafts yet.
-      const target = editionDate;
+      // Create new edition: use the date picker when that day is empty; otherwise find the
+      // next empty day from today. Regenerate keeps the currently selected edition date.
+      let target = editionDate;
       if (!selectedEdition) {
-        if (!isCurrentOrFutureEditionDate(target)) {
-          throw new Error(`${target} is in the past. Pick today or a future date in Edition date, then create the edition.`);
+        const today = centralCalendarDate(new Date());
+        if (isCurrentOrFutureEditionDate(target)) {
+          const existing = await listNewsletterDrafts(target);
+          if (existing.length) {
+            target = "";
+          }
+        } else {
+          target = "";
         }
-        const existing = await listNewsletterDrafts(target);
-        if (existing.length) {
-          throw new Error(`${target} already has ${existing.length} draft${existing.length === 1 ? "" : "s"}. Pick another date, or use Regenerate selected edition.`);
+        if (!target) {
+          for (let index = 0; index < EDITION_WINDOW_DAYS; index += 1) {
+            const date = shiftIso(today, index);
+            const rows = await listNewsletterDrafts(date);
+            if (rows.length === 0) {
+              target = date;
+              break;
+            }
+          }
+        }
+        if (!target) {
+          throw new Error(`No empty edition date in the next ${EDITION_WINDOW_DAYS} days. Delete an unsent edition or pick a farther date.`);
         }
       }
       setProgress(`Building a new edition for ${target}…`);
