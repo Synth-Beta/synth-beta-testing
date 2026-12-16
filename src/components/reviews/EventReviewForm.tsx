@@ -91,15 +91,15 @@ function normalizeReviewFormImages(data: Record<string, unknown>) {
 
 // Helper to get step labels based on flow
 const getStepLabels = (flow: 'quick' | 'standard' | 'detailed' | null): string[] => {
-  if (!flow) return ['Select time'];
+  if (!flow) return ['Review length'];
   
   switch (flow) {
     case 'quick':
-      return ['Select time', 'Event details', 'Quick review', 'Submit'];
+      return ['Review length', 'The show', 'Your rating', 'Share'];
     case 'standard':
-      return ['Select time', 'Event details', 'Artist performance', 'Venue', 'Review content', 'Submit'];
+      return ['Review length', 'The show', 'Artist performance', 'Venue', 'Your story', 'Share'];
     case 'detailed':
-      return ['Select time', 'Event details', 'Artist performance', 'Production', 'Venue', 'Location', 'Value', 'Review content', 'Submit'];
+      return ['Review length', 'The show', 'Artist performance', 'Production', 'Venue', 'Location', 'Value', 'Your story', 'Share'];
     default:
       return [];
   }
@@ -134,6 +134,8 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
     currentFlow,
     setStep,
     maxStepReached,
+    startEditing,
+    isEditMode,
   } = useReviewForm();
 
   const [existingReview, setExistingReview] = useState<UserReview | null>(null);
@@ -229,7 +231,8 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
     userId,
     eventId: draftKey,
     formData: formData as DraftReviewData,
-    enabled: !isReviewSubmitted, // Disable auto-save after review is submitted
+    // Off after submit and while editing, so an edit never lands in (or is replaced by) a new-review draft.
+    enabled: !isReviewSubmitted && !existingReview && !(event as any)?.existing_review_id,
     debounceMs: 2000, // 2 second debounce
     onSave: (success) => {
       setIsSaving(false);
@@ -468,7 +471,10 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
             };
           }
           
-          const eventDateFromReview = eventDetails?.event_date
+          // The review's own Event_date is the show date; most reviews have no event_id to take it from.
+          const eventDateFromReview = (review as any).Event_date
+            ? String((review as any).Event_date).split('T')[0]
+            : eventDetails?.event_date
             ? String(eventDetails.event_date).split('T')[0]
             : (event?.event_date ? String(event.event_date).split('T')[0] : (review.created_at || '').split('T')[0]);
 
@@ -487,15 +493,16 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
                 : ((review as any).attendees as any[]))
             : [];
 
-          setFormData({
+          // Prefill only the scores this review really has; missing ones stay empty (0) and save as null.
+          startEditing({
             selectedArtist: null,
             selectedVenue: null,
             eventDate: eventDateFromReview,
-            artistPerformanceRating: review.artist_performance_rating || review.rating,
-            productionRating: review.production_rating || review.artist_performance_rating || review.rating,
-            venueRating: review.venue_rating || review.rating,
-            locationRating: review.location_rating || review.venue_rating || review.rating,
-            valueRating: review.value_rating || review.rating,
+            artistPerformanceRating: review.artist_performance_rating || 0,
+            productionRating: review.production_rating || 0,
+            venueRating: review.venue_rating || 0,
+            locationRating: review.location_rating || 0,
+            valueRating: review.value_rating || 0,
             artistPerformanceFeedback: review.artist_performance_feedback || '',
             productionFeedback: review.production_feedback || '',
             venueFeedback: review.venue_feedback || '',
@@ -542,9 +549,10 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
               selectedArtist,
               selectedVenue,
               // Also set the setlist if it exists
-              selectedSetlist: event.setlist || (event as any)?.existing_review?.selectedSetlist || null,
+              selectedSetlist: event.setlist || (event as any)?.existing_review?.selectedSetlist || review.setlist || null,
               // Ensure event date is set
-              eventDate: eventDateFromEvent || formData.eventDate
+              // formData here is the pre-edit closure; fall back to the date just loaded, not it.
+              eventDate: (review as any).Event_date ? eventDateFromReview : eventDateFromEvent || eventDateFromReview
             };
             logger.debug('🎵 Pre-populating form data for edit:', { 
               selectedArtist, 
@@ -705,6 +713,8 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
     ];
 
     ratingChecks.forEach(([value, label]) => {
+      // Editing an older review: empty categories are allowed and save as null.
+      if ((!value || value === 0) && isEditMode) return;
       if (!value || value === 0) {
         validationErrors.push(`Please rate the ${label}`);
       } else if (value < 0.5 || value > 5.0) {
@@ -1087,7 +1097,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
         Event_date: eventDateForReview,
       };
       
-      const review = await ReviewService.setEventReview(userId, undefined, reviewDataWithEventDate, safeVenueId, safeArtistId);
+      const review = await ReviewService.setEventReview(userId, undefined, reviewDataWithEventDate, safeVenueId, safeArtistId, undefined, undefined, existingReview?.id);
 
       // Upload client-generated review thumbnail to storage (no DB fields).
       // Path: `${reviewId}/thumbnail.jpg` in bucket `review-photos`.
@@ -1501,6 +1511,51 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
     );
   };
 
+  const renderTicketPriceSection = () => (
+    <div className="mt-8 space-y-3">
+      <Label htmlFor="ticketPricePaid" className="text-base font-semibold flex items-center gap-2" style={{ color: 'var(--neutral-900)' }}>
+        <DollarSign className="w-4 h-4" style={{ color: 'var(--brand-pink-500)' }} aria-hidden="true" />
+        What did you pay?
+      </Label>
+      <Input
+        id="ticketPricePaid"
+        type="number"
+        min="0"
+        step="0.01"
+        inputMode="decimal"
+        placeholder="e.g. 78.50"
+        value={formData.ticketPricePaid}
+        onChange={(event) => updateFormData({ ticketPricePaid: event.target.value })}
+        aria-invalid={!!errors.ticketPricePaid}
+      />
+      {errors.ticketPricePaid ? (
+        <p className="text-sm text-red-600">{errors.ticketPricePaid}</p>
+      ) : (
+        <p className="text-xs" style={{ color: 'var(--neutral-600)' }}>
+          Optional. Helps other fans judge if the show is worth it.
+        </p>
+      )}
+      <div className="space-y-2">
+        <p className="text-sm font-semibold" style={{ color: 'var(--neutral-900)' }}>Would you recommend it at this price?</p>
+        <div className="flex gap-2" role="group" aria-label="Would you recommend it at this price?">
+          {([true, false] as const).map((value) => (
+            <Button
+              key={String(value)}
+              type="button"
+              variant={formData.recommendAtPrice === value ? 'default' : 'outline'}
+              aria-pressed={formData.recommendAtPrice === value}
+              onClick={() =>
+                updateFormData({ recommendAtPrice: formData.recommendAtPrice === value ? null : value })
+              }
+            >
+              {value ? 'Yes' : 'No'}
+            </Button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
   const renderStepContent = () => {
     const flow = currentFlow || 'detailed'; // Default to detailed for backward compatibility
     const stepLabels = getStepLabels(flow);
@@ -1551,7 +1606,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
               isLoading={isLoading}
               averageRating={formData.rating}
               categoryBreakdown={[]}
-              submitLabel={existingReview ? 'Save Changes' : 'Submit Review'}
+              submitLabel={existingReview ? 'Save changes' : 'Submit Review'}
             />
           );
         }
@@ -1623,7 +1678,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
                 { label: 'Artist Performance', rating: formData.artistPerformanceRating },
                 { label: 'Venue', rating: formData.venueRating },
               ]}
-              submitLabel={existingReview ? 'Save Changes' : 'Submit Review'}
+              submitLabel={existingReview ? 'Save changes' : 'Submit Review'}
             />
           );
         }
@@ -1690,44 +1745,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
             formData={formData}
             errors={errors}
             onUpdateFormData={updateFormData}
-          >
-            <div className="space-y-3">
-              <Label htmlFor="ticketPricePaid" className="text-sm font-semibold text-gray-900 flex items-center gap-2">
-                <DollarSign className="w-4 h-4 text-pink-500" />
-                What did you pay?
-              </Label>
-              <Input
-                id="ticketPricePaid"
-                type="number"
-                min="0"
-                step="0.01"
-                placeholder="e.g. 78.50"
-                value={formData.ticketPricePaid}
-                onChange={(event) => updateFormData({ ticketPricePaid: event.target.value })}
-              />
-              <p className="text-xs text-gray-500">
-                Shown on your review so other fans can judge if the show is worth it.
-              </p>
-              <div className="space-y-2">
-                <p className="text-sm font-semibold text-gray-900">Would you recommend it at this price?</p>
-                <div className="flex gap-2" role="group" aria-label="Would you recommend it at this price?">
-                  {([true, false] as const).map((value) => (
-                    <Button
-                      key={String(value)}
-                      type="button"
-                      variant={formData.recommendAtPrice === value ? 'default' : 'outline'}
-                      aria-pressed={formData.recommendAtPrice === value}
-                      onClick={() =>
-                        updateFormData({ recommendAtPrice: formData.recommendAtPrice === value ? null : value })
-                      }
-                    >
-                      {value ? 'Yes' : 'No'}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </CategoryStep>
+          />
         );
         }
         // Step 8: Review content (with setlist)
@@ -1746,6 +1764,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
                 <Label className="text-base font-semibold text-gray-900">Setlist (Optional)</Label>
                 {renderSetlistSection()}
               </div>
+              {renderTicketPriceSection()}
             </>
           );
         }
@@ -1760,7 +1779,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
             isLoading={isLoading}
             averageRating={averageRatingForSummary}
             categoryBreakdown={categoryBreakdown}
-            submitLabel={existingReview ? 'Save Changes' : 'Submit Review'}
+            submitLabel={existingReview ? 'Save changes' : 'Submit Review'}
           />
         );
     }
@@ -1804,48 +1823,8 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
           />
         )}
 
-        {!existingReview && (
-          <div
-            className="p-3 rounded-lg w-full max-w-full overflow-x-hidden"
-            style={{
-              backgroundColor: 'var(--brand-pink-050)',
-              border: '1px solid var(--brand-pink-500)',
-              borderRadius: 'var(--radius-corner, 10px)'
-            }}
-          >
-            <div
-              className="flex items-center gap-2"
-              style={{
-                fontFamily: 'var(--font-family)',
-                fontSize: 'var(--typography-meta-size, 16px)',
-                fontWeight: 'var(--typography-meta-weight, 500)',
-                lineHeight: 'var(--typography-meta-line-height, 1.5)',
-                color: 'var(--brand-pink-500)'
-              }}
-            >
-              <div
-                className="flex-shrink-0"
-                style={{
-                  width: 'var(--spacing-inline, 6px)',
-                  height: 'var(--spacing-inline, 6px)',
-                  backgroundColor: 'var(--brand-pink-500)',
-                  borderRadius: '999px'
-                }}
-              />
-              <span 
-                className="break-words"
-                style={{
-                  fontFamily: 'var(--font-family)',
-                  fontSize: 'var(--typography-meta-size, 16px)',
-                  fontWeight: 'var(--typography-meta-weight, 500)',
-                  lineHeight: 'var(--typography-meta-line-height, 1.5)',
-                  color: 'var(--brand-pink-500)'
-                }}
-              >
-                Your progress is automatically saved locally
-              </span>
-            </div>
-          </div>
+        {existingReview && (
+          <h2 className="text-xl font-semibold pr-12" style={{ color: 'var(--neutral-900)' }}>Edit review</h2>
         )}
 
         <div className="space-y-3 sm:space-y-4 w-full max-w-full overflow-x-hidden">
@@ -1853,10 +1832,11 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
             <>
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
                 <div className="min-w-0">
-                  <p className="text-xs text-pink-500 font-semibold">
+                  <p className="text-xs" style={{ color: 'var(--neutral-600)' }}>
                     Step {currentStep} of {totalSteps || REVIEW_FORM_TOTAL_STEPS}
+                    {!existingReview ? ' · saved as you go' : ''}
                   </p>
-                  <h3 className="text-base sm:text-lg font-semibold text-gray-900 mt-1 break-words">
+                  <h3 className="text-base sm:text-lg font-semibold mt-1 break-words" style={{ color: 'var(--neutral-900)' }}>
                     {getStepLabels(currentFlow || 'detailed')[currentStep - 1] || 'Review'}
                   </h3>
                 </div>
@@ -1876,41 +1856,6 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
                     }}
                   />
                 </div>
-              </div>
-              <div className="flex flex-wrap gap-2 w-full max-w-full overflow-x-hidden">
-                {getStepLabels(currentFlow || 'detailed').map((label, index) => {
-                  const stepNumber = index + 1;
-                  const isActive = stepNumber === currentStep;
-                  // A step is considered "completed" if we've ever reached it,
-                  // even if we're currently viewing an earlier step.
-                  const isComplete = stepNumber <= (maxStepReached || currentStep) && !isActive;
-                  const isClickable = isComplete;
-                  return (
-                    <button
-                      key={`${label}-${index}`}
-                      type="button"
-                      onClick={() => {
-                        if (isClickable) {
-                          setStep(stepNumber);
-                        }
-                      }}
-                      disabled={!isClickable}
-                      className={cn(
-                        'px-2 sm:px-3 py-1 text-xs font-medium transition-colors flex-shrink-0',
-                        isActive
-                          ? 'bg-pink-500 text-white shadow-sm cursor-default'
-                          : isComplete
-                            ? 'bg-pink-100 text-pink-700 hover:bg-pink-200 cursor-pointer'
-                            : 'bg-gray-100 text-gray-500 cursor-default'
-                      )}
-                      style={{
-                        borderRadius: 'var(--radius-corner, 10px)'
-                      }}
-                    >
-                      {stepNumber}. {label}
-                    </button>
-                  );
-                })}
               </div>
             </>
           )}

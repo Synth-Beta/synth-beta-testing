@@ -169,7 +169,9 @@ export class EventReviewSubmitService {
     venueId?: string,
     artistId?: string,
     userCreatedArtistId?: string,
-    userCreatedVenueId?: string
+    userCreatedVenueId?: string,
+    /** Edit mode: update this review by id instead of looking one up by artist+venue. */
+    existingReviewId?: string
   ): Promise<UserReview> {
     try {
       // Event_date is required (NOT NULL) - from reviewData or fallback to today
@@ -258,7 +260,10 @@ export class EventReviewSubmitService {
       let existingReview: any = null;
       let checkError: any = null;
 
-      {
+      // The artist+venue lookup misses reviews tied to an event_id, which would insert a duplicate.
+      if (isValidUuid(existingReviewId)) {
+        existingReview = { id: existingReviewId, is_draft: false };
+      } else {
         // Check by artist (catalog or user-created) + venue_id when event_id is not provided
         const publishedResult = await (supabase as any)
           .from('reviews')
@@ -446,7 +451,25 @@ export class EventReviewSubmitService {
           was_there: true, // If someone writes a review, they obviously attended
           updated_at: new Date().toISOString()
           };
-          
+
+          // Editing: a field the user emptied must clear, not keep the old value. Ratings are left out on purpose.
+          if (isValidUuid(existingReviewId)) {
+            for (const key of [
+              'artist_performance_feedback',
+              'production_feedback',
+              'venue_feedback',
+              'location_feedback',
+              'value_feedback',
+              'ticket_price_paid',
+              'recommend_at_price',
+            ]) {
+              if (fullUpdate[key] === undefined) fullUpdate[key] = null;
+            }
+            for (const key of ['photos', 'videos', 'attendees']) {
+              if (fullUpdate[key] === undefined) fullUpdate[key] = [];
+            }
+          }
+
           console.log('🔍 ReviewService: Update payload category ratings:', {
           artist_performance_rating: fullUpdate.artist_performance_rating,
           production_rating: fullUpdate.production_rating,

@@ -10,7 +10,6 @@ import type { VenueSearchResult } from '@/services/unifiedVenueSearchService';
 import type { ReviewFormData } from '@/hooks/useReviewForm';
 import { supabase } from '@/integrations/supabase/client';
 import { searchPastEventsForReview } from '@synth/shared';
-import { isEventPast, getEventStatus } from '@/utils/eventStatusUtils';
 import { todayLocalYmd } from '@/utils/localYmd';
 
 interface EventDetailsStepProps {
@@ -26,7 +25,6 @@ export function EventDetailsStep({ formData, errors, onUpdateFormData, onClose }
   const [eventResults, setEventResults] = React.useState<Array<any>>([]);
   const [eventLoading, setEventLoading] = React.useState(false);
   const [showEventResults, setShowEventResults] = React.useState(false);
-  const [openerSearchKey, setOpenerSearchKey] = React.useState(0);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -131,32 +129,6 @@ export function EventDetailsStep({ formData, errors, onUpdateFormData, onClose }
     setVenueLocked(true);
   };
 
-  const getOpenerIdentifier = (artist: Artist) => artist.id || artist.name || '';
-
-  const handleOpenerSelect = (artist: Artist) => {
-    const identifier = getOpenerIdentifier(artist);
-    if (!identifier) {
-      return;
-    }
-    const currentOpeners = formData.selectedOpeners || [];
-    if (currentOpeners.some((opener) => getOpenerIdentifier(opener) === identifier)) {
-      setOpenerSearchKey((prev) => prev + 1);
-      return;
-    }
-    onUpdateFormData({
-      selectedOpeners: [...currentOpeners, artist],
-    });
-    setOpenerSearchKey((prev) => prev + 1);
-  };
-
-  const handleOpenerRemove = (artist: Artist) => {
-    const identifier = getOpenerIdentifier(artist);
-    const currentOpeners = formData.selectedOpeners || [];
-    onUpdateFormData({
-      selectedOpeners: currentOpeners.filter((opener) => getOpenerIdentifier(opener) !== identifier),
-    });
-  };
-
   const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     onUpdateFormData({ eventDate: e.target.value });
   };
@@ -189,10 +161,6 @@ export function EventDetailsStep({ formData, errors, onUpdateFormData, onClose }
     }
   }, [formData.selectedVenue]);
 
-  const currentOpeners = formData.selectedOpeners || [];
-  const currentOpenerNames = currentOpeners.map((opener) => opener.name).filter(Boolean);
-  const openerSummary = currentOpenerNames.join(', ');
-
   return (
     <div className="space-y-6">
       {/* Quick Event Search with inline close */}
@@ -214,7 +182,7 @@ export function EventDetailsStep({ formData, errors, onUpdateFormData, onClose }
             onFocus={() => { if (eventResults.length > 0) setShowEventResults(true); }}
           />
           {showEventResults && (eventResults.length > 0 || eventLoading || eventQuery.trim().length >= 2) && (
-            <div className="absolute z-20 mt-1 w-full max-h-64 overflow-auto rounded-md border bg-white shadow">
+            <div className="absolute z-20 mt-1 w-full max-h-64 overflow-auto rounded-md border shadow" style={{ background: 'var(--neutral-0)', borderColor: 'var(--neutral-200)' }}>
               {eventLoading && (
                 <div className="px-3 py-2 text-sm text-muted-foreground">Searching…</div>
               )}
@@ -224,38 +192,26 @@ export function EventDetailsStep({ formData, errors, onUpdateFormData, onClose }
                 </div>
               )}
               {!eventLoading && eventResults.map(ev => {
-                const eventStatus = getEventStatus(ev.event_date);
-                const isPast = isEventPast(ev.event_date);
-                
                 return (
                   <button
                     key={ev.id}
                     type="button"
-                    className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 border-l-4 border-l-green-500 bg-green-50/30"
+                    className="w-full text-left px-3 py-2 text-sm hover:bg-[var(--neutral-100)]"
                     onClick={() => applyEventSelection(ev)}
                   >
-                    <div className="font-medium text-gray-900">{ev.title || `${(ev as any).artist_name_normalized || ev.artist_name || 'Artist'} @ ${(ev as any).venue_name_normalized || ev.venue_name || 'Venue'}`}</div>
-                    <div className="text-xs text-gray-500 flex items-center justify-between">
-                      <span>{(ev as any).artist_name_normalized || ev.artist_name || 'Artist'} • {(ev as any).venue_name_normalized || ev.venue_name || 'Venue'} • {new Date(ev.event_date).toLocaleDateString()}</span>
-                      <span className="px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                        Past Event
-                      </span>
+                    <div className="font-medium" style={{ color: 'var(--neutral-900)' }}>{ev.title || `${(ev as any).artist_name_normalized || ev.artist_name || 'Artist'} @ ${(ev as any).venue_name_normalized || ev.venue_name || 'Venue'}`}</div>
+                    <div className="text-xs" style={{ color: 'var(--neutral-600)' }}>
+                      {(ev as any).venue_name_normalized || ev.venue_name || 'Venue'} · {new Date(ev.event_date).toLocaleDateString()}
                     </div>
                   </button>
                 );
               })}
-              {!eventLoading && eventResults.length === 0 && (
-                <div className="px-3 py-2 text-sm text-muted-foreground">No past events found</div>
-              )}
             </div>
           )}
         </div>
       </div>
 
-      <div className="text-center mb-6">
-        <h2 className="text-xl font-semibold text-gray-900 mb-2">Event Details</h2>
-        <p className="text-sm var(--neutral-600)">Tell us about the concert you attended</p>
-      </div>
+      <p className="text-sm" style={{ color: 'var(--neutral-600)' }}>Or add it yourself</p>
       {/* Horizontal row: Artist, Venue, Date */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
         <div className="space-y-2">
@@ -269,13 +225,13 @@ export function EventDetailsStep({ formData, errors, onUpdateFormData, onClose }
             />
           ) : (
             <div className="space-y-2">
-              <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg border border-green-200">
+              <div className="flex items-center justify-between p-3 rounded-lg" style={{ background: 'var(--neutral-0)', border: '1px solid var(--neutral-200)' }}>
                 <div>
-                  <p className="text-sm font-medium text-green-800">{formData.selectedArtist.name}</p>
+                  <p className="text-sm font-medium" style={{ color: 'var(--neutral-900)' }}>{formData.selectedArtist.name}</p>
                 </div>
                 <button
                   type="button"
-                  className="text-xs text-red-600"
+                  className="text-base leading-none px-1" style={{ color: 'var(--neutral-600)' }}
                   onClick={() => { onUpdateFormData({ selectedArtist: null }); setArtistLocked(false); }}
                   aria-label="Clear selected artist"
                 >
@@ -287,38 +243,6 @@ export function EventDetailsStep({ formData, errors, onUpdateFormData, onClose }
           {errors.selectedArtist && (
             <p className="text-sm text-red-600">{errors.selectedArtist}</p>
           )}
-          <div className="space-y-2 mt-3">
-            <Label className="text-sm font-medium">Opener/s (optional)</Label>
-            <ArtistSearchBox
-              key={`opener-search-${openerSearchKey}`}
-              onArtistSelect={handleOpenerSelect}
-              placeholder="Search for openers..."
-              className="w-full"
-            />
-            <p className="text-xs text-gray-500">
-              Openers are for context only — they won't impact ratings or show up as reviews on their artist pages.
-            </p>
-            {currentOpeners.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {currentOpeners.map((opener, index) => (
-                  <span
-                    key={`${opener.id || opener.name || 'opener'}-${index}`}
-                    className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-xs font-medium text-gray-700"
-                  >
-                    <span className="max-w-[180px] truncate">{opener.name}</span>
-                    <button
-                      type="button"
-                      className="text-xs text-gray-500 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-pink-500"
-                      aria-label={`Remove opener ${opener.name}`}
-                      onClick={() => handleOpenerRemove(opener)}
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
 
         <div className="space-y-2">
@@ -340,16 +264,16 @@ export function EventDetailsStep({ formData, errors, onUpdateFormData, onClose }
               hideClearButton={!!formData.selectedVenue}
             />
           ) : (
-            <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg border border-green-200">
+            <div className="flex items-center justify-between p-3 rounded-lg" style={{ background: 'var(--neutral-0)', border: '1px solid var(--neutral-200)' }}>
               <div>
-                <p className="text-sm font-medium text-green-800">{formData.selectedVenue.name}</p>
+                <p className="text-sm font-medium" style={{ color: 'var(--neutral-900)' }}>{formData.selectedVenue.name}</p>
                 {formData.selectedVenue.address && (
-                  <p className="text-xs text-green-700">{[formData.selectedVenue.address.addressLocality, formData.selectedVenue.address.addressRegion].filter(Boolean).join(', ')}</p>
+                  <p className="text-xs" style={{ color: 'var(--neutral-600)' }}>{[formData.selectedVenue.address.addressLocality, formData.selectedVenue.address.addressRegion].filter(Boolean).join(', ')}</p>
                 )}
               </div>
               <button
                 type="button"
-                className="text-xs text-red-600"
+                className="text-base leading-none px-1" style={{ color: 'var(--neutral-600)' }}
                 onClick={() => { onUpdateFormData({ selectedVenue: null }); setVenueLocked(false); }}
                 aria-label="Clear selected venue"
               >
@@ -383,14 +307,16 @@ export function EventDetailsStep({ formData, errors, onUpdateFormData, onClose }
 
       {/* Summary */}
       {formData.selectedArtist && formData.selectedVenue && formData.eventDate && (
-        <div className="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
-          <h3 className="font-medium text-blue-900 mb-2" style={{
+        <div className="mt-6 p-4 rounded-lg" style={{ background: 'var(--neutral-0)', border: '1px solid var(--neutral-200)' }}>
+          <h3 className="font-medium mb-2" style={{
+            color: 'var(--neutral-600)',
             fontFamily: 'var(--font-family)',
             fontSize: 'var(--typography-body-size, 20px)',
             fontWeight: 'var(--typography-body-weight, 500)',
             lineHeight: 'var(--typography-body-line-height, 1.5)'
-          }}>Event Summary</h3>
-          <div className="text-blue-800" style={{
+          }}>Your show</h3>
+          <div style={{
+            color: 'var(--neutral-900)',
             fontFamily: 'var(--font-family)',
             fontSize: 'var(--typography-meta-size, 16px)',
             fontWeight: 'var(--typography-meta-weight, 500)',
@@ -402,7 +328,7 @@ export function EventDetailsStep({ formData, errors, onUpdateFormData, onClose }
               lineHeight: 'var(--typography-meta-line-height, 1.5)'
             }}>
               <button
-                className="font-bold hover:text-blue-600 hover:underline cursor-pointer"
+                className="font-bold hover:underline cursor-pointer"
                 style={{
                   fontFamily: 'var(--font-family)',
                   fontSize: 'var(--typography-meta-size, 16px)',
@@ -432,7 +358,7 @@ export function EventDetailsStep({ formData, errors, onUpdateFormData, onClose }
             }}>
               at{' '}
               <span
-                className="font-bold hover:text-blue-600 hover:underline cursor-pointer"
+                className="font-bold hover:underline cursor-pointer"
                 style={{
                   fontFamily: 'var(--font-family)',
                   fontSize: 'var(--typography-meta-size, 16px)',
@@ -479,11 +405,6 @@ export function EventDetailsStep({ formData, errors, onUpdateFormData, onClose }
               day: 'numeric',
               year: 'numeric'
             })}</p>
-            {openerSummary && (
-              <p className="mt-2 text-sm text-blue-800">
-                Openers: {openerSummary}
-              </p>
-            )}
           </div>
         </div>
       )}

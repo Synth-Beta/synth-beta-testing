@@ -372,7 +372,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // expect message alerts. The notification row still lands in-app either way.
   const CHAT_TYPES = ['message', 'chat_message', 'group_chat_invite'];
   const DAILY_NON_CHAT_CAP = 3;
-  if (!CHAT_TYPES.includes(record.type ?? '')) {
+  // Retention pushes are already once-per-user by their own crons; the cap must never drop them.
+  const CAP_EXEMPT_TYPES = ['week1_nudge', 'event_reminder_day_after'];
+  if (!CHAT_TYPES.includes(record.type ?? '') && !CAP_EXEMPT_TYPES.includes(record.type ?? '')) {
     const { count: dailyCount } = await supabase
       .from('notifications')
       .select('id', { count: 'exact', head: true })

@@ -17,7 +17,13 @@ export class ArtistService {
      * the step always has something to offer. Never auto-followed — UI only follows taps.
      */
     static async getOnboardingSuggestions(limit = 12): Promise<Artist[]> {
-        const { data, error } = await supabase.rpc('onboarding_suggested_artists', { p_limit: limit });
+        // A cold RPC can run until the server's statement timeout (~8s) with a spinner and no skip;
+        // after 6s give up and use the plain list instead.
+        const timedOut = { data: null, error: { message: 'timed out after 6s' } };
+        const { data, error } = await Promise.race([
+            supabase.rpc('onboarding_suggested_artists', { p_limit: limit }),
+            new Promise<typeof timedOut>((resolve) => setTimeout(() => resolve(timedOut), 6000)),
+        ]);
         if (!error && Array.isArray(data) && data.length > 0) {
             return data.map((a: { id: string; name: string; image_url: string | null; preselected: boolean }) => ({
                 id: a.id,

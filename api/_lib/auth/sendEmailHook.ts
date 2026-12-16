@@ -120,15 +120,28 @@ async function buildEmail(user: HookUser, emailData: EmailData): Promise<{
   if (!to || !to.includes('@')) throw new Error('Hook payload missing user.email.');
 
   if (action === 'signup' || action === 'invite') {
-    const db = createServiceClient();
-    const lauren = await loadLaurenWelcomeProfile(db);
     const confirmationUrl = buildConfirmationUrl(emailData);
-    const html = renderWelcomeEmailHtml({
-      templateHtml: loadWelcomeTemplateHtml(),
-      confirmationUrl,
-      recipientEmail: to,
-      lauren,
-    });
+    let html: string;
+    try {
+      const db = createServiceClient();
+      const lauren = await loadLaurenWelcomeProfile(db);
+      html = renderWelcomeEmailHtml({
+        templateHtml: loadWelcomeTemplateHtml(),
+        confirmationUrl,
+        recipientEmail: to,
+        lauren,
+      });
+    } catch (e) {
+      // A missing @lauren row or template must not block every signup: send a plain confirm email.
+      console.error('[auth/send-email] welcome template failed, using plain email:', e);
+      html = simpleAuthEmail({
+        title: 'Confirm your Synth account',
+        body: 'Tap the button below to confirm your email and start finding shows.',
+        ctaLabel: 'Confirm my account',
+        confirmationUrl,
+        email: to,
+      }).html;
+    }
     return {
       to,
       subject: WELCOME_EMAIL_SUBJECT,

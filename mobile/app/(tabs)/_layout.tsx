@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Tabs } from 'expo-router';
+import { Tabs, useIsFocused } from 'expo-router';
 import { Home, Users, Search, MessageCircle, User } from 'lucide-react-native';
 import { usePalette } from '../../src/theme/themePreference';
 import { SynthTabBar } from '../../src/components/navigation/SynthTabBar';
@@ -11,8 +11,11 @@ import { isTourActive, startTour } from '../../lib/tourProgress';
 
 export default function TabLayout() {
   const palette = usePalette();
+  // Tabs on top (no invite / rewind / profile screen pushed over them): starting the tour navigates to a tab.
+  const focused = useIsFocused();
   // First time a new account reaches the app (right after onboarding): run the tutorial once.
   useEffect(() => {
+    if (!focused) return;
     let cancelled = false;
     void (async () => {
       const { data: { session } } = await supabase.auth.getSession();
@@ -23,7 +26,7 @@ export default function TabLayout() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [focused]);
 
   return (
     <>

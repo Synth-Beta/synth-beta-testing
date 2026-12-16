@@ -3419,7 +3419,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
                 color: 'var(--neutral-900)',
                 backgroundColor:
                   copyFeedbackActive
-                    ? '#9CA3AF'
+                    ? 'color-mix(in srgb, var(--neutral-900) 30%, var(--neutral-0))'
                     : selectedMessageActionKey === 'heart'
                       ? 'rgba(204,36,134,0.16)'
                       : 'transparent',
@@ -3462,7 +3462,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
                 color: 'var(--neutral-900)',
                 backgroundColor:
                   copyFeedbackActive
-                    ? '#9CA3AF'
+                    ? 'color-mix(in srgb, var(--neutral-900) 30%, var(--neutral-0))'
                     : selectedMessageActionKey === 'copy'
                       ? 'rgba(204,36,134,0.16)'
                       : 'transparent',
@@ -3487,7 +3487,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
                 color: 'var(--status-error-500)',
                 backgroundColor:
                   copyFeedbackActive
-                    ? '#9CA3AF'
+                    ? 'color-mix(in srgb, var(--neutral-900) 30%, var(--neutral-0))'
                     : selectedMessageActionKey === 'report'
                       ? 'rgba(220,38,38,0.14)'
                       : 'transparent',

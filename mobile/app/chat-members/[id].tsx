@@ -426,7 +426,7 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#000000',
+    color: SynthTokens.colors.neutral900,
     marginBottom: 2,
   },
   you: { color: SynthTokens.colors.neutral600, fontWeight: '500' },

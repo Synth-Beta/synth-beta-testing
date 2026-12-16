@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { showToast } from '../../src/components/Toast';
 import {
     View,
@@ -15,20 +15,13 @@ import {
     Alert,
     FlatList,
 } from 'react-native';
-import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { ShareToChatModal } from '../../src/components/share/ShareToChatModal';
 import { ReviewVideoPlayer } from '../../src/components/review/ReviewVideoPlayer';
 import { Image } from 'expo-image';
 import {
     ChevronLeft,
     Star,
-    MapPin,
-    Calendar,
-    Music,
-    Mic2,
-    Lightbulb,
-    Navigation,
-    DollarSign,
     Share2,
     ThumbsUp,
     MessageCircle,
@@ -50,6 +43,8 @@ import {
     buildReplyMentionPrefill,
     materializeReplyMention,
     extractMentionedUserIds,
+    reviewCategoryRows,
+    reviewOverallScore,
 } from '@synth/shared';
 import { SynthText } from '../../src/components/SynthText';
 import { SynthTokens } from '../../src/tokens/SynthTokens';
@@ -67,7 +62,7 @@ import { ReviewEngagementService } from '../../src/services/reviewEngagementServ
 const PINK = SynthTokens.colors.brandPink500;
 const MUTED_ICON = SynthTokens.colors.neutral400;
 const SCREEN_W = Dimensions.get('window').width;
-const PHOTO_SIZE = (SCREEN_W - 32 - 8) / 3;
+const PHOTO_SIZE = (SCREEN_W - 40 - 16) / 3;
 
 /** Matches web [ReviewDetailView](src/components/reviews/ReviewDetailView.tsx) — avoids optional columns missing on some DBs. */
 const REVIEW_SELECT_WEB_PARITY = `
@@ -93,6 +88,7 @@ const REVIEW_SELECT_WEB_PARITY = `
             location_feedback,
             value_feedback,
             setlist,
+            Event_date,
             likes_count,
             comments_count,
             event_id,
@@ -190,98 +186,6 @@ type CommentRow = {
     author_username?: string | null;
     author_avatar?: string | null;
 };
-
-// ─── Category row ─────────────────────────────────────────────────────────────
-
-function CategoryRatingRow({
-    icon,
-    label,
-    rating,
-    feedback,
-}: {
-    icon: React.ReactNode;
-    label: string;
-    rating: number | null;
-    feedback: string | null;
-}) {
-    if (!rating && !feedback) return null;
-    return (
-        <View style={catStyles.card}>
-            <View style={catStyles.topRow}>
-                <View style={catStyles.labelRow}>
-                    {icon}
-                    <SynthText variant="meta" style={catStyles.label}>{label}</SynthText>
-                </View>
-                {rating != null ? (
-                    <View style={catStyles.ratingRight}>
-                        <Text style={catStyles.ratingNum}>{rating.toFixed(1)}</Text>
-                        <View style={catStyles.starsRow}>
-                            {[1, 2, 3, 4, 5].map(n => (
-                                <Star
-                                    key={n}
-                                    size={14}
-                                    color="#FCDC5F"
-                                    fill={rating >= n ? '#FCDC5F' : 'transparent'}
-                                />
-                            ))}
-                        </View>
-                    </View>
-                ) : null}
-            </View>
-            {feedback?.trim() ? (
-                <SynthText variant="meta" color="secondary" style={catStyles.feedback}>
-                    "{feedback.trim()}"
-                </SynthText>
-            ) : null}
-        </View>
-    );
-}
-
-const catStyles = StyleSheet.create({
-    card: {
-        backgroundColor: SynthTokens.colors.neutral0,
-        borderRadius: SynthTokens.radius.corner,
-        borderWidth: 2,
-        borderColor: SynthTokens.colors.neutral200,
-        padding: 12,
-        gap: 8,
-    },
-    topRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-    },
-    labelRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-        flex: 1,
-    },
-    label: {
-        fontWeight: '700',
-        color: SynthTokens.colors.neutral900,
-        fontSize: 15,
-    },
-    ratingRight: {
-        alignItems: 'flex-end',
-        gap: 4,
-        minWidth: 80,
-    },
-    ratingNum: {
-        fontSize: 17,
-        fontWeight: '700',
-        color: SynthTokens.colors.neutral900,
-    },
-    starsRow: {
-        flexDirection: 'row',
-        gap: 1,
-    },
-    feedback: {
-        fontStyle: 'italic',
-        lineHeight: 20,
-        color: SynthTokens.colors.neutral600,
-    },
-});
 
 // ─── Comments Sheet ────────────────────────────────────────────────────────────
 
@@ -901,10 +805,10 @@ export default function ReviewDetailScreen() {
         }
     }, [commentId]);
 
-    useEffect(() => {
+    // Refetch on every focus so coming Back from an edit never shows the old review.
+    useFocusEffect(useCallback(() => {
         let cancelled = false;
         void (async () => {
-            setLoading(true);
             setLastError(null);
             try {
                 if (!id) {
@@ -1049,11 +953,13 @@ export default function ReviewDetailScreen() {
                         if (v?.name) resolvedVenueName = v.name;
                     } catch { /* non-fatal */ }
                 }
+                // Most reviews have no event_id; the show date lives on the review itself.
+                const reviewShowDate = row.Event_date != null ? String(row.Event_date) : null;
                 // Inject resolved names back into evOne so existing render code uses them
                 if (evOne) {
-                    evOne = { ...evOne, artist_name: resolvedArtistName, venue_name: resolvedVenueName, artist_id: directArtistId, venue_id: directVenueId };
-                } else if (resolvedArtistName || resolvedVenueName) {
-                    evOne = { id: '', title: null, event_date: null, artist_name: resolvedArtistName, venue_name: resolvedVenueName, artist_id: directArtistId, venue_id: directVenueId };
+                    evOne = { ...evOne, event_date: evOne.event_date ?? reviewShowDate, artist_name: resolvedArtistName, venue_name: resolvedVenueName, artist_id: directArtistId, venue_id: directVenueId };
+                } else if (resolvedArtistName || resolvedVenueName || reviewShowDate) {
+                    evOne = { id: '', title: null, event_date: reviewShowDate, artist_name: resolvedArtistName, venue_name: resolvedVenueName, artist_id: directArtistId, venue_id: directVenueId };
                 }
 
                 const normalized: ReviewRow = {
@@ -1115,7 +1021,7 @@ export default function ReviewDetailScreen() {
             }
         })();
         return () => { cancelled = true; };
-    }, [id]);
+    }, [id]));
 
     const onHelpful = async () => {
         if (!sessionUserId || !review || liking) return;
@@ -1151,9 +1057,13 @@ export default function ReviewDetailScreen() {
         const isOwner = review.user_id === sessionUserId;
         if (isOwner) {
             Alert.alert(
-                'Review Options',
+                'Review options',
                 undefined,
                 [
+                    {
+                        text: 'Edit review',
+                        onPress: () => router.push(`/review-compose?reviewId=${review.id}` as any),
+                    },
                     {
                         text: 'Delete review',
                         style: 'destructive',
@@ -1183,7 +1093,7 @@ export default function ReviewDetailScreen() {
             );
         } else {
             Alert.alert(
-                'Review Options',
+                'Review options',
                 undefined,
                 [
                     {
@@ -1271,33 +1181,39 @@ export default function ReviewDetailScreen() {
         );
     }
 
-    // ─── Derived data ─────────────────────────────────────────────────────────
-
     const ev = review.events;
     const headline =
-        ev?.title?.trim() ||
-        (ev?.artist_name && ev?.venue_name
+        ev?.artist_name && ev?.venue_name
             ? `${ev.artist_name} at ${ev.venue_name}`
-            : ev?.artist_name || ev?.venue_name || 'Concert Review');
+            : ev?.artist_name || ev?.venue_name || ev?.title?.trim() || 'Concert review';
+    const titleText = ev?.artist_name || ev?.venue_name || ev?.title?.trim() || 'Concert review';
+    const venueLine = ev?.artist_name && ev?.venue_name ? ev.venue_name : null;
+    const eventDate = ev?.event_date ? new Date(ev.event_date) : null;
+    const dateLine =
+        eventDate && Number.isFinite(eventDate.getTime())
+            ? eventDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
+            : null;
 
     const heroImageUrl =
         (review.photos && review.photos.length > 0 ? review.photos[0] : null) ||
         ev?.images?.[0]?.url ||
         null;
 
-    const hasCategoryBreakdown =
-        review.artist_performance_rating != null ||
-        review.production_rating != null ||
-        review.venue_rating != null ||
-        review.location_rating != null ||
-        review.value_rating != null ||
-        review.artist_performance_feedback?.trim() ||
-        review.production_feedback?.trim() ||
-        review.venue_feedback?.trim() ||
-        review.location_feedback?.trim() ||
-        review.value_feedback?.trim();
+    const categoryRows = reviewCategoryRows(review as unknown as Record<string, unknown>);
+    const overallScore = reviewOverallScore(review as unknown as Record<string, unknown>);
+    const reviewText = review.review_text && review.review_text !== 'ATTENDANCE_ONLY' ? review.review_text : null;
+    const price = review.ticket_price_paid != null && review.ticket_price_paid > 0 ? review.ticket_price_paid : null;
+    const priceLine = [
+        price != null ? `Paid $${price.toFixed(2)}` : null,
+        review.recommend_at_price == null
+            ? null
+            : `${price != null ? 'w' : 'W'}orth it at that price: ${review.recommend_at_price ? 'yes' : 'no'}`,
+    ]
+        .filter(Boolean)
+        .join(' · ');
 
     const photos = review.photos ?? [];
+    const morePhotos = heroImageUrl && photos[0] === heroImageUrl ? photos.slice(1) : photos;
 
     // Attendees may be stored as TEXT[] of JSON strings — normalize first
     const attendeesNormalized: any[] = (review.attendees || []).map((a: any) => {
@@ -1310,18 +1226,36 @@ export default function ReviewDetailScreen() {
         (a: any) => a?.type === 'user' && (a?.name || a?.user_id)
     );
 
-    const firstName = review.author?.name?.split(' ')[0] || 'Review';
+    const songs: any[] = (() => {
+        if (review.custom_setlist?.length) {
+            const first = review.custom_setlist[0];
+            return Array.isArray(first?.songs) ? first.songs : [];
+        }
+        if (review.setlist?.sets?.set) {
+            const sets = review.setlist.sets.set;
+            return Array.isArray(sets)
+                ? sets.flatMap((s: any) => Array.isArray(s.song) ? s.song : [])
+                : [];
+        }
+        return [];
+    })();
+
+    const isOwner = sessionUserId != null && review.user_id === sessionUserId;
 
     return (
         <>
             <Stack.Screen options={{ headerShown: false }} />
             <View style={[styles.root, { paddingTop: insets.top }]}>
-                {/* Sticky header: back + avatar + author name + options */}
+                {/* Header: who wrote it */}
                 <View style={styles.topBar}>
-                    <Pressable onPress={() => router.back()} style={styles.back}>
-                        <ChevronLeft size={35} color={SynthTokens.colors.neutral900} />
+                    <Pressable onPress={() => router.back()} style={styles.back} accessibilityLabel="Back">
+                        <ChevronLeft size={28} color={SynthTokens.colors.neutral900} />
                     </Pressable>
-                    <Pressable style={styles.authorHeaderRow} onPress={() => {}}>
+                    <Pressable
+                        style={styles.authorHeaderRow}
+                        onPress={() => router.push(`/user/${review.user_id}` as any)}
+                        accessibilityRole="link"
+                    >
                         {review.author?.avatar_url ? (
                             <Image source={{ uri: review.author.avatar_url }} style={styles.headerAvatar} contentFit="cover" />
                         ) : (
@@ -1331,257 +1265,168 @@ export default function ReviewDetailScreen() {
                                 </Text>
                             </View>
                         )}
-                        <SynthText variant="body" style={styles.headerAuthorName} numberOfLines={1}>
+                        <Text style={styles.headerAuthorName} numberOfLines={1}>
                             {review.author?.name || 'User'}
-                        </SynthText>
+                        </Text>
                     </Pressable>
+                    {isOwner ? (
+                        <Pressable
+                            onPress={() => router.push(`/review-compose?reviewId=${review.id}` as any)}
+                            style={styles.editBtn}
+                            accessibilityRole="button"
+                            accessibilityLabel="Edit review"
+                        >
+                            <Text style={styles.editTxt}>Edit</Text>
+                        </Pressable>
+                    ) : null}
                     <Pressable onPress={onOptions} style={styles.topActionBtn} accessibilityLabel="More options">
-                        <MoreVertical size={24} color={SynthTokens.colors.neutral900} />
+                        <MoreVertical size={22} color={SynthTokens.colors.neutral900} />
                     </Pressable>
                 </View>
 
-                {/* Artist + Venue pills row (below sticky header) */}
-                {(ev?.artist_name || ev?.venue_name) ? (
-                    <View style={styles.pillsRow}>
-                        {ev?.artist_name ? (
-                            <Pressable
-                                style={styles.artistPill}
-                                onPress={ev.artist_id ? () => router.push(`/artist/${ev.artist_id}` as any) : undefined}
-                            >
-                                <Music size={16} color={SynthTokens.colors.neutral0} />
-                                <Text style={styles.artistPillText} numberOfLines={1}>{ev.artist_name}</Text>
-                            </Pressable>
-                        ) : null}
-                        {ev?.venue_name ? (
-                            <Pressable
-                                style={styles.venuePill}
-                                onPress={ev.venue_id ? () => router.push(`/venue/${ev.venue_id}` as any) : undefined}
-                            >
-                                <MapPin size={16} color={MUTED_ICON} />
-                                <Text style={styles.venuePillText} numberOfLines={1}>{ev.venue_name}</Text>
-                            </Pressable>
-                        ) : null}
-                    </View>
-                ) : null}
-
                 <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]} showsVerticalScrollIndicator={false}>
-                    {/* Hero image */}
-                    {heroImageUrl ? (
-                        <Image
-                            source={{ uri: heroImageUrl }}
-                            style={styles.hero}
-                            contentFit="cover"
-                        />
-                    ) : null}
                     <View style={styles.body}>
-                        {/* Event headline */}
-                        {headline !== 'Concert Review' ? (
-                            <SynthText variant="h2" style={styles.eventHeadline} numberOfLines={2}>
-                                {headline}
-                            </SynthText>
-                        ) : null}
-                        {/* {FirstName}'s Review heading */}
-                        <SynthText variant="h1" style={styles.title}>
-                            {firstName}'s Review
-                        </SynthText>
-                        {/* Event date */}
-                        {ev?.event_date ? (
-                            <View style={styles.metaRow}>
-                                <Calendar size={16} color={MUTED_ICON} />
-                                <SynthText variant="meta" color="secondary" style={styles.metaTxt}>
-                                    {new Date(ev.event_date).toLocaleDateString('en-US', {
-                                        weekday: 'short', month: 'short', day: 'numeric', year: 'numeric',
-                                    })}
-                                </SynthText>
+                        {/* The show: artist, then venue and date. Both names open their pages. */}
+                        <View style={styles.showBlock}>
+                            <Text
+                                style={styles.title}
+                                onPress={ev?.artist_id && ev?.artist_name ? () => router.push(`/artist/${ev.artist_id}` as any) : undefined}
+                                accessibilityRole={ev?.artist_id && ev?.artist_name ? 'link' : 'header'}
+                            >
+                                {titleText}
+                            </Text>
+                            {venueLine || dateLine ? (
+                                <Text style={styles.showMeta}>
+                                    {venueLine ? (
+                                        <Text
+                                            onPress={ev?.venue_id ? () => router.push(`/venue/${ev.venue_id}` as any) : undefined}
+                                            accessibilityRole="link"
+                                        >
+                                            {venueLine}
+                                        </Text>
+                                    ) : null}
+                                    {venueLine && dateLine ? ' · ' : ''}
+                                    {dateLine ?? ''}
+                                </Text>
+                            ) : null}
+                        </View>
+
+                        {/* The moment: their score and their words */}
+                        {overallScore != null || reviewText ? (
+                            <View style={styles.momentBlock}>
+                                {overallScore != null ? (
+                                    <View style={styles.scoreRow} accessibilityLabel={`Rated ${overallScore.toFixed(1)} out of 5`}>
+                                        <Text style={styles.scoreNum}>{overallScore.toFixed(1)}</Text>
+                                        <View style={styles.starsRow}>
+                                            {[1, 2, 3, 4, 5].map(n => {
+                                                const on = overallScore >= n - 0.25;
+                                                return (
+                                                    <Star
+                                                        key={n}
+                                                        size={18}
+                                                        strokeWidth={on ? 0 : 1.5}
+                                                        color={MUTED_ICON}
+                                                        fill={on ? SynthTokens.colors.stars : 'transparent'}
+                                                    />
+                                                );
+                                            })}
+                                        </View>
+                                    </View>
+                                ) : null}
+                                {reviewText ? <Text style={styles.reviewBody}>{reviewText}</Text> : null}
                             </View>
                         ) : null}
 
-                        {/* Overall rating */}
-                        {review.rating != null ? (
-                            <View style={styles.overallRatingRow}>
-                                {[1, 2, 3, 4, 5].map(n => {
-                                    const filled = review.rating! >= n;
-                                    const half = !filled && review.rating! >= n - 0.5;
-                                    return (
-                                        <Star
-                                            key={n}
-                                            size={26}
-                                            color="#F5A623"
-                                            fill={filled || half ? '#F5A623' : 'transparent'}
-                                        />
-                                    );
-                                })}
-                                <SynthText variant="h2" style={styles.overallRatingNum}>
-                                    {review.rating.toFixed(1)}
-                                </SynthText>
+                        {/* Tagged friends */}
+                        {taggedAttendees.length > 0 ? (
+                            <View style={styles.attendeesRow}>
+                                <Text style={styles.withTxt}>With</Text>
+                                {taggedAttendees.map((a: any, i: number) => (
+                                    <View key={i} style={styles.attendeeChip}>
+                                        {a.avatar_url ? (
+                                            <Image source={{ uri: a.avatar_url }} style={styles.attendeeAvatar} contentFit="cover" />
+                                        ) : (
+                                            <View style={[styles.attendeeAvatar, styles.avatarFallback]}>
+                                                <Text style={styles.attendeeAvatarLetter}>
+                                                    {(a.name || '?').charAt(0).toUpperCase()}
+                                                </Text>
+                                            </View>
+                                        )}
+                                        <Text style={styles.attendeeName} numberOfLines={1}>{a.name || 'User'}</Text>
+                                    </View>
+                                ))}
+                                {review.met_on_synth ? <Text style={styles.withTxt}>· met on Synth</Text> : null}
                             </View>
                         ) : null}
 
-                        {/* Review text */}
-                        {review.review_text && review.review_text !== 'ATTENDANCE_ONLY' ? (
-                            <View style={styles.reviewTextBox}>
-                                <SynthText variant="body" style={styles.reviewBody}>
-                                    {review.review_text}
-                                </SynthText>
+                        {/* Photos and videos */}
+                        {heroImageUrl ? (
+                            <Image source={{ uri: heroImageUrl }} style={styles.hero} contentFit="cover" accessibilityLabel="Photo from the show" />
+                        ) : null}
+                        {morePhotos.length > 0 ? (
+                            <View style={styles.photoGrid}>
+                                {morePhotos.map((uri, i) => (
+                                    <Image key={i} source={{ uri }} style={styles.photo} contentFit="cover" />
+                                ))}
                             </View>
                         ) : null}
-
-                        {/* Category breakdown */}
-                        {hasCategoryBreakdown ? (
-                            <View style={{ gap: 12 }}>
-                                <SynthText variant="h2" style={styles.sectionHeading}>
-                                    View rating details
-                                </SynthText>
-                                <CategoryRatingRow
-                                    icon={<Mic2 size={16} color={MUTED_ICON} />}
-                                    label="Artist performance"
-                                    rating={review.artist_performance_rating}
-                                    feedback={review.artist_performance_feedback}
-                                />
-                                <CategoryRatingRow
-                                    icon={<Lightbulb size={16} color={MUTED_ICON} />}
-                                    label="Production"
-                                    rating={review.production_rating}
-                                    feedback={review.production_feedback}
-                                />
-                                <CategoryRatingRow
-                                    icon={<MapPin size={16} color={MUTED_ICON} />}
-                                    label="Venue experience"
-                                    rating={review.venue_rating}
-                                    feedback={review.venue_feedback}
-                                />
-                                <CategoryRatingRow
-                                    icon={<Navigation size={16} color={MUTED_ICON} />}
-                                    label="Location & Logistics"
-                                    rating={review.location_rating}
-                                    feedback={review.location_feedback}
-                                />
-                                <CategoryRatingRow
-                                    icon={<DollarSign size={16} color={MUTED_ICON} />}
-                                    label="Value"
-                                    rating={review.value_rating}
-                                    feedback={review.value_feedback}
-                                />
-                            </View>
-                        ) : null}
-
-                        {/* Photos grid */}
-                        {photos.length > 0 ? (
-                            <View style={styles.card}>
-                                <SynthText variant="meta" style={styles.sectionLabel}>
-                                    PHOTOS ({photos.length})
-                                </SynthText>
-                                <View style={styles.photoGrid}>
-                                    {photos.map((uri, i) => (
-                                        <Image
-                                            key={i}
-                                            source={{ uri }}
-                                            style={styles.photo}
-                                            contentFit="cover"
-                                        />
-                                    ))}
-                                </View>
-                            </View>
-                        ) : null}
-
-                        {/* Videos open in the system player (no in-app video module in this build) */}
                         {review.videos?.length ? (
-                            <View style={styles.card}>
-                                <SynthText variant="meta" style={styles.sectionLabel}>
-                                    VIDEOS ({review.videos.length})
-                                </SynthText>
+                            <View style={styles.videos}>
                                 {review.videos.map((uri) => (
                                     <ReviewVideoPlayer key={uri} uri={uri} />
                                 ))}
                             </View>
                         ) : null}
 
-                        {review.ticket_price_paid != null && review.ticket_price_paid > 0 ? (
-                            <View style={styles.metaRow}>
-                                <DollarSign size={16} color={MUTED_ICON} />
-                                <SynthText variant="meta" color="secondary" style={styles.metaTxt}>
-                                    Paid ${review.ticket_price_paid.toFixed(2)} for the ticket
-                                </SynthText>
-                            </View>
-                        ) : null}
-
-                        {review.recommend_at_price != null ? (
-                            <SynthText variant="body" style={styles.metaTxt}>
-                                Worth it at that price? {review.recommend_at_price ? 'Yes' : 'No'}
-                            </SynthText>
-                        ) : null}
-
-                        {/* Attendees */}
-                        {taggedAttendees.length > 0 ? (
-                            <View style={styles.card}>
-                                <SynthText variant="meta" style={styles.sectionLabel}>
-                                    ATTENDED WITH
-                                </SynthText>
-                                <View style={styles.attendeesRow}>
-                                    {taggedAttendees.map((a: any, i: number) => (
-                                        <View key={i} style={styles.attendeeChip}>
-                                            {a.avatar_url ? (
-                                                <Image source={{ uri: a.avatar_url }} style={styles.attendeeAvatar} contentFit="cover" />
-                                            ) : (
-                                                <View style={[styles.attendeeAvatar, styles.attendeeAvatarFallback]}>
-                                                    <Text style={styles.attendeeAvatarLetter}>
-                                                        {(a.name || '?').charAt(0).toUpperCase()}
-                                                    </Text>
-                                                </View>
-                                            )}
-                                            <SynthText variant="meta" style={styles.attendeeName}>
-                                                {a.name || 'User'}
-                                            </SynthText>
-                                            {review.met_on_synth && (
-                                                <SynthText variant="meta" color="brand" style={styles.metBadge}> · met on Synth</SynthText>
-                                            )}
+                        {/* Category breakdown: only what they actually scored or wrote */}
+                        {categoryRows.length > 0 ? (
+                            <View style={styles.section}>
+                                <Text style={styles.sectionHeading}>How it rated</Text>
+                                <View style={styles.surface}>
+                                    {categoryRows.map(row => (
+                                        <View key={row.key} style={styles.catRow}>
+                                            <View style={styles.catTop}>
+                                                <Text style={styles.catLabel}>{row.label}</Text>
+                                                {row.score != null ? (
+                                                    <Text style={styles.catScore}>{row.score.toFixed(1)}</Text>
+                                                ) : null}
+                                            </View>
+                                            {row.note ? <Text style={styles.catNote}>{row.note}</Text> : null}
                                         </View>
                                     ))}
                                 </View>
                             </View>
                         ) : null}
 
+                        {priceLine ? <Text style={styles.priceLine}>{priceLine}</Text> : null}
+
                         {/* Setlist */}
-                        {(() => {
-                            const songs: any[] = (() => {
-                                if (review.custom_setlist?.length) {
-                                    const first = review.custom_setlist[0];
-                                    return Array.isArray(first?.songs) ? first.songs : [];
-                                }
-                                if (review.setlist?.sets?.set) {
-                                    const sets = review.setlist.sets.set;
-                                    return Array.isArray(sets)
-                                        ? sets.flatMap((s: any) => Array.isArray(s.song) ? s.song : [])
-                                        : [];
-                                }
-                                return [];
-                            })();
-                            if (!songs.length) return null;
-                            return (
-                                <View style={styles.card}>
-                                    <SynthText variant="meta" style={styles.sectionLabel}>
-                                        SETLIST ({songs.length} songs)
-                                    </SynthText>
+                        {songs.length > 0 ? (
+                            <View style={styles.section}>
+                                <Text style={styles.sectionHeading}>
+                                    Setlist <Text style={styles.sectionCount}>· {songs.length} {songs.length === 1 ? 'song' : 'songs'}</Text>
+                                </Text>
+                                <View style={[styles.surface, styles.setlistSurface]}>
                                     {songs.map((song: any, i: number) => (
                                         <View key={i} style={styles.setlistRow}>
                                             <Text style={styles.setlistNum}>{i + 1}</Text>
-                                            <SynthText variant="meta" style={styles.setlistSong} numberOfLines={1}>
+                                            <Text style={styles.setlistSong} numberOfLines={1}>
                                                 {song.name || song.song_name || 'Unknown'}
                                                 {song.cover_artist ? ` (${song.cover_artist})` : ''}
-                                            </SynthText>
+                                            </Text>
                                         </View>
                                     ))}
                                 </View>
-                            );
-                        })()}
+                            </View>
+                        ) : null}
 
-                        {/* Engagement */}
+                        {/* Actions */}
                         <View style={styles.engagementRow}>
-                            {/* Helpful */}
                             <Pressable
                                 onPress={() => void onHelpful()}
                                 style={[styles.engagementBtn, isLiked && styles.engagementBtnOn]}
                                 disabled={!sessionUserId || liking}
+                                accessibilityState={{ selected: isLiked }}
                             >
                                 {liking ? (
                                     <ActivityIndicator size="small" color={PINK} />
@@ -1589,49 +1434,31 @@ export default function ReviewDetailScreen() {
                                     <>
                                         <ThumbsUp
                                             size={16}
-                                            color={isLiked ? PINK : SynthTokens.colors.neutral600}
+                                            color={isLiked ? PINK : SynthTokens.colors.neutral900}
                                             fill={isLiked ? PINK : 'transparent'}
                                         />
                                         <Text style={[styles.engagementBtnTxt, isLiked && styles.engagementBtnTxtOn]}>
-                                            {likesCount > 0 ? `${likesCount} ` : ''}Helpful
+                                            {likesCount > 0 ? `${likesCount} helpful` : 'Helpful'}
                                         </Text>
                                     </>
                                 )}
                             </Pressable>
 
-                            {/* Comments */}
-                            <Pressable
-                                onPress={() => setCommentsOpen(true)}
-                                style={styles.engagementBtn}
-                            >
-                                <MessageCircle
-                                    size={16}
-                                    color={SynthTokens.colors.neutral600}
-                                />
+                            <Pressable onPress={() => setCommentsOpen(true)} style={styles.engagementBtn}>
+                                <MessageCircle size={16} color={SynthTokens.colors.neutral900} />
                                 <Text style={styles.engagementBtnTxt}>
-                                    {commentsCount > 0 ? `${commentsCount} ` : ''}Comments
+                                    {commentsCount > 0 ? `${commentsCount} ${commentsCount === 1 ? 'comment' : 'comments'}` : 'Comment'}
                                 </Text>
                             </Pressable>
 
-                            {/* Share */}
-                            <Pressable
-                                onPress={onShare}
-                                style={styles.shareBtn}
-                                accessibilityLabel="Share review"
-                            >
+                            <Pressable onPress={onShare} style={styles.shareBtn} accessibilityLabel="Share review">
                                 <Share2 size={18} color={SynthTokens.colors.neutral900} />
                             </Pressable>
                         </View>
 
-                        {/* View event link */}
                         {ev?.id ? (
-                            <Pressable
-                                style={styles.eventLink}
-                                onPress={() => router.push(`/event/${ev.id}` as any)}
-                            >
-                                <SynthText variant="meta" style={styles.eventLinkTxt}>
-                                    View event page →
-                                </SynthText>
+                            <Pressable style={styles.eventLink} onPress={() => router.push(`/event/${ev.id}` as any)} accessibilityRole="link">
+                                <Text style={styles.eventLinkTxt}>View event</Text>
                             </Pressable>
                         ) : null}
                     </View>
@@ -1674,183 +1501,109 @@ const styles = StyleSheet.create({
     topBar: {
         flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: 8,
-        paddingBottom: 4,
-        backgroundColor: SynthTokens.colors.neutral0,
+        gap: 8,
+        paddingLeft: 4,
+        paddingRight: 8,
+        paddingVertical: 8,
+        backgroundColor: SynthTokens.colors.neutral50,
         borderBottomWidth: StyleSheet.hairlineWidth,
         borderBottomColor: SynthTokens.colors.neutral200,
     },
     back: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
-    topBarActions: { flexDirection: 'row', alignItems: 'center' },
     topActionBtn: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
-    authorHeaderRow: {
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 10,
-        minWidth: 0,
-        marginHorizontal: 4,
-    },
-    headerAvatar: {
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        borderWidth: 2,
-        borderColor: SynthTokens.colors.neutral200,
-        flexShrink: 0,
-    },
-    headerAuthorName: {
-        flex: 1,
-        fontSize: 17,
-        fontWeight: '700',
-        color: SynthTokens.colors.neutral900,
-    },
-    pillsRow: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: 10,
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        backgroundColor: SynthTokens.colors.neutral0,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: SynthTokens.colors.neutral200,
-    },
-    artistPill: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        backgroundColor: SynthTokens.colors.neutral900,
-        borderRadius: 14,
-        paddingVertical: 10,
-        paddingHorizontal: 16,
-        maxWidth: '60%',
-    },
-    artistPillText: {
-        color: SynthTokens.colors.neutral0,
-        fontWeight: '600',
-        fontSize: 15,
-        flexShrink: 1,
-    },
-    venuePill: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        backgroundColor: SynthTokens.colors.neutral100,
-        borderRadius: 14,
-        borderWidth: 2,
-        borderColor: SynthTokens.colors.neutral200,
-        paddingVertical: 10,
-        paddingHorizontal: 16,
-        maxWidth: '60%',
-    },
-    venuePillText: {
-        color: SynthTokens.colors.neutral900,
-        fontWeight: '600',
-        fontSize: 15,
-        flexShrink: 1,
-    },
-    scroll: {},
-    hero: { width: '100%', height: 240, backgroundColor: SynthTokens.colors.neutral200 },
-    heroPlaceholder: { height: 0 },
-    body: { padding: 16, gap: 12 },
-    eventHeadline: { fontSize: 20, fontWeight: '700', color: SynthTokens.colors.neutral900, lineHeight: 26 },
-    title: { fontSize: 22, fontWeight: '700', lineHeight: 28 },
-    authorRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 10,
-    },
-    avatar: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: SynthTokens.colors.neutral200 },
+    editBtn: { height: 44, paddingHorizontal: 12, justifyContent: 'center' },
+    editTxt: { fontSize: 16, fontWeight: '600', color: SynthTokens.colors.neutral900 },
+    authorHeaderRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 0 },
+    headerAvatar: { width: 40, height: 40, borderRadius: 20, flexShrink: 0 },
+    headerAuthorName: { flex: 1, fontSize: 16, fontWeight: '600', color: SynthTokens.colors.neutral900 },
     avatarFallback: { backgroundColor: SynthTokens.colors.neutral200, alignItems: 'center', justifyContent: 'center' },
-    avatarLetter: { color: SynthTokens.colors.neutral600, fontWeight: '700', fontSize: 13 },
-    authorName: { fontWeight: '700', color: SynthTokens.colors.neutral900 },
-    overallRatingRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-    },
-    overallRatingNum: {
-        marginLeft: 8,
-        fontSize: 22,
-        fontWeight: '700',
-        color: '#F5A623',
-    },
-    metaRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-    },
-    metaTxt: { flex: 1, fontSize: 15 },
-    metaLink: { color: SynthTokens.colors.neutral900, fontWeight: '600', textDecorationLine: 'underline' },
-    reviewTextBox: {
-        backgroundColor: SynthTokens.colors.neutral0,
-        borderRadius: SynthTokens.radius.corner,
-        borderWidth: 2,
-        borderColor: SynthTokens.colors.neutral200,
-        padding: 16,
-    },
-    reviewBody: { lineHeight: 26 },
-    sectionHeading: {
-        fontSize: 20,
-        fontWeight: '700',
+    avatarLetter: { color: SynthTokens.colors.neutral600, fontWeight: '600', fontSize: 15 },
+    scroll: {},
+    body: { paddingHorizontal: 20, paddingTop: 20, gap: 24 },
+    showBlock: { gap: 4 },
+    title: { fontSize: 24, lineHeight: 30, fontWeight: '600', color: SynthTokens.colors.neutral900 },
+    showMeta: { fontSize: 15, lineHeight: 20, color: SynthTokens.colors.neutral600 },
+    momentBlock: { gap: 12 },
+    scoreRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    scoreNum: {
+        fontSize: 40,
+        lineHeight: 44,
+        fontWeight: '600',
+        letterSpacing: -0.8,
+        fontVariant: ['tabular-nums'],
         color: SynthTokens.colors.neutral900,
     },
-    card: {
+    starsRow: { flexDirection: 'row', gap: 2 },
+    reviewBody: { fontSize: 17, lineHeight: 26, color: SynthTokens.colors.neutral900 },
+    withTxt: { fontSize: 15, color: SynthTokens.colors.neutral600 },
+    attendeesRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+    attendeeChip: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        backgroundColor: SynthTokens.colors.neutral100,
+        paddingLeft: 4,
+        paddingRight: 10,
+        paddingVertical: 4,
+        borderRadius: 999,
+        maxWidth: '100%',
+    },
+    attendeeAvatar: { width: 24, height: 24, borderRadius: 12 },
+    attendeeAvatarLetter: { color: SynthTokens.colors.neutral600, fontWeight: '600', fontSize: 11 },
+    attendeeName: { fontSize: 15, fontWeight: '500', color: SynthTokens.colors.neutral900, flexShrink: 1 },
+    hero: { width: '100%', aspectRatio: 353 / 250, borderRadius: 12, backgroundColor: SynthTokens.colors.neutral100 },
+    photoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    photo: { width: PHOTO_SIZE, height: PHOTO_SIZE, borderRadius: 8, backgroundColor: SynthTokens.colors.neutral100 },
+    videos: { gap: 8 },
+    section: { gap: 12 },
+    sectionHeading: { fontSize: 17, lineHeight: 22, fontWeight: '600', color: SynthTokens.colors.neutral900 },
+    sectionCount: { fontWeight: '400', color: SynthTokens.colors.neutral600 },
+    surface: {
         backgroundColor: SynthTokens.colors.neutral0,
-        borderRadius: SynthTokens.radius.corner,
+        borderRadius: 12,
         borderWidth: 1,
         borderColor: SynthTokens.colors.neutral200,
         padding: 16,
-        gap: 0,
+        gap: 16,
     },
-    sectionLabel: {
-        fontSize: 11,
-        fontWeight: '700',
-        letterSpacing: 0.6,
+    catRow: { gap: 4 },
+    catTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
+    catLabel: { fontSize: 15, lineHeight: 20, fontWeight: '600', color: SynthTokens.colors.neutral900 },
+    catScore: {
+        fontSize: 15,
+        lineHeight: 20,
+        fontWeight: '600',
+        fontVariant: ['tabular-nums'],
+        color: SynthTokens.colors.neutral900,
+    },
+    catNote: { fontSize: 15, lineHeight: 22, color: SynthTokens.colors.neutral600 },
+    priceLine: { fontSize: 15, lineHeight: 20, color: SynthTokens.colors.neutral600, fontVariant: ['tabular-nums'] },
+    setlistSurface: { gap: 8 },
+    setlistRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    setlistNum: {
+        width: 24,
+        fontSize: 15,
         color: SynthTokens.colors.neutral600,
-        marginBottom: 8,
+        textAlign: 'right',
+        fontVariant: ['tabular-nums'],
     },
-    photoGrid: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: 4,
-        marginTop: 4,
-    },
-    photo: {
-        width: PHOTO_SIZE,
-        height: PHOTO_SIZE,
-        borderRadius: 8,
-        backgroundColor: SynthTokens.colors.neutral100,
-    },
-    engagementRow: {
-        flexDirection: 'row',
-        gap: 8,
-        marginTop: 4,
-        alignItems: 'center',
-    },
+    setlistSong: { flex: 1, fontSize: 15, color: SynthTokens.colors.neutral900 },
+    engagementRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
     engagementBtn: {
         flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 6,
+        gap: 8,
+        height: 44,
         paddingHorizontal: 12,
-        paddingVertical: 10,
         borderRadius: SynthTokens.radius.corner,
         borderWidth: 1,
         borderColor: SynthTokens.colors.neutral200,
         backgroundColor: SynthTokens.colors.neutral0,
     },
-    engagementBtnOn: {
-        borderColor: PINK,
-        backgroundColor: SynthTokens.colors.brandPink050,
-    },
-    engagementBtnTxt: {
-        fontSize: 14,
-        fontWeight: '600',
-        color: SynthTokens.colors.neutral600,
-    },
+    engagementBtnOn: { borderColor: PINK },
+    engagementBtnTxt: { fontSize: 15, fontWeight: '500', color: SynthTokens.colors.neutral900, fontVariant: ['tabular-nums'] },
     engagementBtnTxtOn: { color: PINK },
     shareBtn: {
         width: 44,
@@ -1863,73 +1616,6 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         flexShrink: 0,
     },
-    eventLink: {
-        alignSelf: 'flex-start',
-        paddingVertical: 10,
-        paddingHorizontal: 16,
-        borderRadius: SynthTokens.radius.corner,
-        borderWidth: 1,
-        borderColor: SynthTokens.colors.neutral200,
-        backgroundColor: SynthTokens.colors.neutral0,
-    },
-    eventLinkTxt: { color: SynthTokens.colors.neutral900, fontWeight: '700' },
-    attendeesRow: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: 8,
-        marginTop: 4,
-    },
-    attendeeChip: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-        backgroundColor: SynthTokens.colors.neutral100,
-        paddingHorizontal: 10,
-        paddingVertical: 6,
-        borderRadius: 999,
-        borderWidth: 1.5,
-        borderColor: SynthTokens.colors.neutral200,
-    },
-    attendeeAvatar: {
-        width: 20,
-        height: 20,
-        borderRadius: 10,
-    },
-    attendeeAvatarFallback: {
-        backgroundColor: SynthTokens.colors.neutral200,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    attendeeAvatarLetter: {
-        color: SynthTokens.colors.neutral600,
-        fontWeight: '700',
-        fontSize: 10,
-    },
-    attendeeName: {
-        fontWeight: '600',
-        color: SynthTokens.colors.neutral900,
-    },
-    metBadge: {
-        fontSize: 11,
-    },
-    setlistRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 10,
-        paddingVertical: 6,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: SynthTokens.colors.neutral200,
-    },
-    setlistNum: {
-        width: 22,
-        fontSize: 12,
-        fontWeight: '700',
-        color: SynthTokens.colors.neutral400,
-        textAlign: 'right',
-    },
-    setlistSong: {
-        flex: 1,
-        fontWeight: '500',
-        color: SynthTokens.colors.neutral900,
-    },
+    eventLink: { alignSelf: 'flex-start', paddingVertical: 12 },
+    eventLinkTxt: { fontSize: 15, fontWeight: '600', color: SynthTokens.colors.neutral900, textDecorationLine: 'underline' },
 });

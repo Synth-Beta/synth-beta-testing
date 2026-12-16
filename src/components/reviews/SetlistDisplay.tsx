@@ -316,7 +316,7 @@ export function SetlistDisplay({ setlist, customSetlist, className, compact = fa
       {isExpanded && (
         <div className="pt-0">
           {setlist.info && (
-            <div className="mb-4 p-3 bg-blue-50 rounded-lg text-sm text-blue-800">
+            <div className="mb-4 p-3 bg-gray-50 rounded-lg text-sm text-gray-700">
               {setlist.info}
             </div>
           )}

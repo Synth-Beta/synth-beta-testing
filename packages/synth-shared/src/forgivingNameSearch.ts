@@ -619,29 +619,34 @@ export async function searchPastEventsForReview(
   const wordArtists = [...new Set(res.slice(2).filter((_, i) => i % 2 === 0).flatMap(idsOf))];
   const wordVenues = [...new Set(res.slice(2).filter((_, i) => i % 2 === 1).flatMap(idsOf))];
 
-  const clauses = [
-    `title.ilike.%${escapeIlikePattern(q)}%`,
-    phraseArtists.length ? `artist_id.in.(${phraseArtists.join(',')})` : null,
-    phraseVenues.length ? `venue_id.in.(${phraseVenues.join(',')})` : null,
-    wordArtists.length && wordVenues.length
-      ? `and(artist_id.in.(${wordArtists.join(',')}),venue_id.in.(${wordVenues.join(',')}))`
-      : null,
-  ].filter(Boolean) as string[];
-
   const tomorrow = toLocalYmd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
   const upper = date && shiftYmd(date, 2) < tomorrow ? shiftYmd(date, 2) : tomorrow;
-  let req = client
-    .from('events')
-    .select('id, title, event_date, artist_id, venue_id, artists:artist_id(name), venues:venue_id(name)')
-    .or(clauses.join(','))
-    .lt('event_date', upper);
-  if (date) req = req.gte('event_date', shiftYmd(date, -1));
-  const { data, error } = await req.order('event_date', { ascending: false }).limit(limit * 4);
-  if (error || !data) return [];
+  // One query per match path, merged here. A single .or() of all paths plus
+  // ORDER BY event_date made Postgres walk the date index and hit the statement
+  // timeout (57014, ~8s for "phish"); apart, each path uses its own index (~0.1-0.3s).
+  const paths: Array<(r: any) => any> = [(r) => r.ilike('title', `%${escapeIlikePattern(q)}%`)];
+  if (phraseArtists.length) paths.push((r) => r.in('artist_id', phraseArtists));
+  if (phraseVenues.length) paths.push((r) => r.in('venue_id', phraseVenues));
+  if (wordArtists.length && wordVenues.length) paths.push((r) => r.in('artist_id', wordArtists).in('venue_id', wordVenues));
+  const results = await Promise.all(
+    paths.map((apply) => {
+      let req = apply(
+        client
+          .from('events')
+          .select('id, title, event_date, artist_id, venue_id, artists:artist_id(name), venues:venue_id(name)')
+      ).lt('event_date', upper);
+      if (date) req = req.gte('event_date', shiftYmd(date, -1));
+      return req.order('event_date', { ascending: false }).limit(limit * 4);
+    })
+  );
+  const data = results
+    .flatMap((r: { data: unknown }) => (r.data ?? []) as Array<Record<string, unknown>>)
+    .sort((a, b) => String(b.event_date).localeCompare(String(a.event_date)));
+  if (!data.length) return [];
 
   const seen = new Set<string>();
   const rows: ReviewEventSearchRow[] = [];
-  for (const raw of data as Array<Record<string, unknown>>) {
+  for (const raw of data) {
     const id = String(raw.id);
     if (seen.has(id) || !isPastLocalDay(raw.event_date, now)) continue;
     if (date && localYmdOf(raw.event_date) !== date) continue;

@@ -32,6 +32,7 @@ import {
   mergeVisibleReplyCounts,
   DEFAULT_VISIBLE_REPLIES,
   nextVisibleReplyCount,
+  reviewOverallScore,
 } from '@synth/shared';
 import { ReviewWithEngagement, ReviewService, CommentWithUser } from '@/services/reviewService';
 import { ReviewShareModal } from '@/components/reviews/ReviewShareModal';
@@ -479,20 +480,26 @@ export function SwiftUIReviewCard({
   // COMPACT MODE - Feed Card (matches CompactEventCard exactly)
   // ========================================
   if (mode === 'compact') {
-    const reviewTitle = review.artist_name 
+    const reviewTitle = review.artist_name
       ? `${review.artist_name}${review.venue_name ? ` at ${review.venue_name}` : ''}`
-      : review.venue_name || 'Concert Review';
+      : review.venue_name || 'Concert review';
+    const score = reviewOverallScore({ ...(review as any), ...(fetchedReviewData ?? {}) });
+    const quote = review.review_text && review.review_text !== 'ATTENDANCE_ONLY' ? review.review_text : null;
+    const authorName = userProfile?.name || 'User';
 
     return (
       <>
-        <div
-          className={cn(
-            'swift-ui-card flex flex-col overflow-hidden',
-            'relative group cursor-pointer',
-            'w-full h-full max-h-[85vh]'
-          )}
+        <article
+          className="flex flex-col overflow-hidden cursor-pointer w-full focus-visible:outline-2 focus-visible:outline-offset-2"
+          style={{
+            background: 'var(--neutral-0)',
+            border: '1px solid var(--neutral-200)',
+            borderRadius: 12,
+            outlineColor: 'var(--brand-pink-500)',
+          }}
           onClick={() => onOpenDetail?.(review)}
           onKeyDown={(e) => {
+            if (e.target !== e.currentTarget) return;
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
               onOpenDetail?.(review);
@@ -500,345 +507,123 @@ export function SwiftUIReviewCard({
           }}
           tabIndex={0}
           role="button"
-          aria-label={`View review: ${reviewTitle}`}
+          aria-label={`Read ${authorName}'s review of ${reviewTitle}`}
         >
-          {/* Review Image - overfill the card, centered; card clips overflow (matches CompactEventCard) */}
-          <div className="relative w-full flex-1 min-h-[60vh] max-h-[70vh] overflow-hidden bg-black">
-            {displayImageUrl ? (
-              <>
-                <div className="absolute inset-0 flex items-center justify-center">
-                  {/* Inner wrapper 120% size, centered, so image overfills card and card clips */}
-                  <div className="absolute w-[120%] h-[120%] left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-                    <img
-                      src={displayImageUrl}
-                      alt={reviewTitle}
-                      className="w-full h-full object-cover object-center"
-                      style={
-                        isUserPhoto && thumbCrop
-                          ? {
-                              transform: `translate(${50 - thumbCrop.xPct}%, ${50 - thumbCrop.yPct}%) scale(${thumbCrop.zoom})`,
-                              transformOrigin: 'center center',
-                              willChange: 'transform',
-                            }
-                          : undefined
+          {displayImageUrl && (
+            <div className="relative w-full overflow-hidden" style={{ aspectRatio: '16 / 10', background: 'var(--neutral-100)' }}>
+              <img
+                src={displayImageUrl}
+                alt=""
+                loading="lazy"
+                className="w-full h-full object-cover object-center"
+                style={
+                  isUserPhoto && thumbCrop
+                    ? {
+                        transform: `translate(${50 - thumbCrop.xPct}%, ${50 - thumbCrop.yPct}%) scale(${thumbCrop.zoom})`,
+                        transformOrigin: 'center center',
                       }
-                      onError={(e) => {
-                        const target = e.currentTarget;
-                        target.onerror = null;
-                      }}
-                    />
-                  </div>
-                </div>
-                <div
-                  className="absolute inset-0"
-                  style={{
-                    background:
-                      'linear-gradient(to top, rgba(14, 14, 14, 0.8) 0%, rgba(14, 14, 14, 0.4) 50%, transparent 100%)',
-                  }}
-                />
-                {/* Rating Badge - top left */}
-                {overallRating && (
-                  <div
-                    className="absolute left-4 px-3 py-1.5 rounded-lg"
-                    style={{
-                      top: 'var(--spacing-grouped, 24px)',
-                      backgroundColor: '#F5A623',
-                      color: 'var(--on-accent)',
-                      boxShadow: '0 4px 4px 0 var(--shadow-color)',
-                      fontFamily: 'var(--font-family)',
-                      fontSize: 'var(--typography-meta-size, 16px)',
-                      fontWeight: 'var(--typography-meta-weight, 500)',
-                      lineHeight: 'var(--typography-meta-line-height, 1.5)',
-                      letterSpacing: '0.5px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      zIndex: 50,
-                    }}
-                  >
-                    <Star size={16} fill="currentColor" />
-                    {overallRating.toFixed(1)}
-                  </div>
-                )}
-                {/* User photo badge */}
-                {isUserPhoto && (
-                  <div className="absolute top-4 right-4 swift-ui-badge z-50" aria-hidden="true">
-                    <span className="swift-ui-badge-text">User Photo</span>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="w-full h-full flex items-center justify-center swift-ui-gradient-bg">
-                <div className="text-center px-4">
-                  <p
-                    className="line-clamp-2"
-                    style={{
-                      fontFamily: 'var(--font-family)',
-                      fontSize: 'var(--typography-h2-size, 24px)',
-                      fontWeight: 'var(--typography-h2-weight, 700)',
-                      lineHeight: 'var(--typography-h2-line-height, 1.3)',
-                      color: 'var(--on-accent)',
-                    }}
-                  >
-                    {reviewTitle}
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Content Overlay */}
-          <div
-            className="absolute left-0 right-0 bottom-0 w-full swift-ui-card-content !p-0 !m-0"
-            style={{ zIndex: 40 }}
-          >
-            <div
-              className="absolute inset-0"
-              style={{
-                background:
-                  'linear-gradient(to top, color-mix(in srgb, var(--neutral-0) 96%, transparent) 0%, color-mix(in srgb, var(--neutral-0) 90%, transparent) 60%, color-mix(in srgb, var(--neutral-0) 70%, transparent) 100%)',
-                backdropFilter: 'blur(24px)',
-                WebkitBackdropFilter: 'blur(24px)',
-              }}
-            />
-
-            <div
-              className="relative flex flex-col"
-              style={{ padding: 'var(--spacing-grouped, 24px)', gap: 'var(--spacing-small, 12px)' }}
-            >
-              {/* Title */}
-              <h2
-                className="line-clamp-2"
-                style={{
-                  fontFamily: 'var(--font-family)',
-                  fontSize: 'var(--typography-h2-size, 24px)',
-                  fontWeight: 'var(--typography-h2-weight, 700)',
-                  lineHeight: 'var(--typography-h2-line-height, 1.3)',
-                  color: 'var(--neutral-900)',
+                    : undefined
+                }
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
                 }}
-              >
+              />
+            </div>
+          )}
+
+          <div className="flex flex-col" style={{ padding: 16, gap: 12 }}>
+            <div className="flex flex-col" style={{ gap: 4 }}>
+              <h2 className="line-clamp-2" style={{ margin: 0, fontSize: 20, lineHeight: '26px', fontWeight: 600, color: 'var(--neutral-900)' }}>
                 {reviewTitle}
               </h2>
-
-              {/* Meta info */}
-              <div className="flex flex-col" style={{ gap: 'var(--spacing-inline, 6px)' }}>
-                {/* Reviewer info */}
-                <div className="flex items-center" style={{ gap: 'var(--spacing-inline, 6px)' }}>
-                  <Avatar className="w-5 h-5" style={{ border: '1.5px solid var(--brand-pink-500)' }}>
-                    <AvatarImage src={userProfile?.avatar_url || undefined} />
-                    <AvatarFallback style={{ background: 'var(--brand-pink-500)', color: '#FFFDFA', fontSize: 10, fontWeight: 600 }}>
-                      {userProfile?.name?.charAt(0).toUpperCase() || 'U'}
-                    </AvatarFallback>
-                  </Avatar>
-                  <span
-                    style={{
-                      fontFamily: 'var(--font-family)',
-                      fontSize: 'var(--typography-meta-size, 16px)',
-                      fontWeight: 'var(--typography-meta-weight, 500)',
-                      lineHeight: 'var(--typography-meta-line-height, 1.5)',
-                      color: 'var(--neutral-700)',
-                    }}
-                  >
-                    Reviewed by {userProfile?.name || 'User'}
-                  </span>
-                </div>
-                {/* Event date */}
-                {eventDate && (
-                  <div className="flex items-center" style={{ gap: 'var(--spacing-inline, 6px)' }}>
-                    <Calendar size={20} style={{ color: 'var(--brand-pink-500)' }} />
-                    <span
-                      style={{
-                        fontFamily: 'var(--font-family)',
-                        fontSize: 'var(--typography-meta-size, 16px)',
-                        fontWeight: 'var(--typography-meta-weight, 500)',
-                        lineHeight: 'var(--typography-meta-line-height, 1.5)',
-                        color: 'var(--neutral-700)',
-                      }}
-                    >
-                      {formatEventDate(eventDate)}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {/* Tagged attendees (users only) */}
-              {taggedUserAttendees.length > 0 && (
-                <div
-                  style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: 6,
-                  }}
-                >
-                  {taggedUserAttendees.map((attendee) => (
-                    <div
-                      key={attendee.user_id}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 8,
-                        padding: '6px 12px',
-                        borderRadius: 999,
-                        border: '1px solid var(--neutral-200)',
-                        background: 'var(--neutral-100)',
-                        maxWidth: '100%',
-                      }}
-                    >
-                      <Avatar className="w-5 h-5" style={{ border: '1.5px solid var(--brand-pink-500)' }}>
-                        <AvatarImage src={attendee.avatar_url || undefined} alt={attendee.name} />
-                        <AvatarFallback
-                          style={{
-                            background: 'var(--brand-pink-500)',
-                            color: '#FFFDFA',
-                            fontSize: 10,
-                            fontWeight: 600,
-                          }}
-                        >
-                          {attendee.name?.charAt(0).toUpperCase() || '?'}
-                        </AvatarFallback>
-                      </Avatar>
-                      <span
-                        style={{
-                          fontFamily: 'var(--font-family)',
-                          fontSize: 14,
-                          fontWeight: 600,
-                          lineHeight: 1.2,
-                          color: 'var(--neutral-800)',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                        }}
-                      >
-                        {attendee.name}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+              {eventDate && (
+                <p style={{ margin: 0, fontSize: 15, lineHeight: '20px', color: 'var(--neutral-600)' }}>{formatEventDate(eventDate)}</p>
               )}
+            </div>
 
-              {/* Review text preview */}
-              {review.review_text && review.review_text !== 'ATTENDANCE_ONLY' && (
-                <p
-                  className="line-clamp-2"
-                  style={{
-                    fontFamily: 'var(--font-family)',
-                    fontSize: 'var(--typography-meta-size, 16px)',
-                    fontWeight: 'var(--typography-meta-weight, 500)',
-                    lineHeight: 'var(--typography-meta-line-height, 1.5)',
-                    color: 'var(--neutral-600)',
-                    margin: 0,
-                  }}
+            {/* The fan and their score */}
+            <div className="flex items-center" style={{ gap: 8 }}>
+              <Avatar className="w-7 h-7 shrink-0">
+                <AvatarImage src={userProfile?.avatar_url || undefined} alt="" />
+                <AvatarFallback style={{ background: 'var(--neutral-200)', color: 'var(--neutral-600)', fontSize: 12, fontWeight: 600 }}>
+                  {authorName.charAt(0).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <span className="truncate" style={{ fontSize: 15, fontWeight: 500, color: 'var(--neutral-900)' }}>{authorName}</span>
+              {score != null && (
+                <span
+                  className="ml-auto inline-flex items-center shrink-0"
+                  style={{ gap: 4, fontSize: 15, fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: 'var(--neutral-900)' }}
+                  aria-label={`Rated ${score.toFixed(1)} out of 5`}
                 >
-                  "{review.review_text}"
-                </p>
+                  <Star size={16} strokeWidth={0} style={{ fill: 'var(--rating-star)' }} aria-hidden="true" />
+                  {score.toFixed(1)}
+                </span>
               )}
+            </div>
 
-              {/* Engagement count */}
-              {(likesCount > 0 || commentsCount > 0) && (
-                <div
-                  style={{
-                    fontFamily: 'var(--font-family)',
-                    fontSize: 'var(--typography-meta-size, 16px)',
-                    fontWeight: 'var(--typography-meta-weight, 500)',
-                    lineHeight: 'var(--typography-meta-line-height, 1.5)',
-                    color: 'var(--neutral-600)',
-                  }}
-                >
-                  {likesCount > 0 && `${likesCount} ${likesCount === 1 ? 'person' : 'people'} found helpful`}
-                  {likesCount > 0 && commentsCount > 0 && ' · '}
-                  {commentsCount > 0 && `${commentsCount} ${commentsCount === 1 ? 'comment' : 'comments'}`}
-                </div>
-              )}
+            {quote && (
+              <p className="line-clamp-3" style={{ margin: 0, fontSize: 15, lineHeight: '22px', color: 'var(--neutral-900)' }}>
+                {quote}
+              </p>
+            )}
 
-              {/* Actions */}
-              <div className="flex items-center" style={{ gap: 'var(--spacing-inline, 6px)', paddingTop: 'var(--spacing-small, 12px)' }}>
-                {/* Helpful toggle button */}
-                <Button
-                  variant="secondary-neutral"
-                  className="flex items-center gap-2 flex-1"
-                  style={{
-                    height: 'var(--size-input-height, 44px)',
-                  }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleLike();
-                  }}
-                  disabled={!currentUserId || isLiking}
-                  aria-label={isLiked ? 'Remove helpful' : 'Mark as helpful'}
-                >
-                  <ThumbsUp 
-                    className={cn('w-4 h-4', isLiked && 'fill-current')} 
-                    style={{ color: 'var(--on-accent)' }} 
-                  />
-                  <span style={{ 
-                    color: 'var(--neutral-600)',
-                    fontFamily: 'var(--font-family)',
-                    fontSize: 'var(--typography-meta-size, 16px)',
-                    fontWeight: 'var(--typography-meta-weight, 500)',
-                    lineHeight: 'var(--typography-meta-line-height, 1.5)',
-                  }}>{likesCount}</span>
-                  <span style={{ 
-                    color: 'var(--neutral-900)',
-                    fontFamily: 'var(--font-family)',
-                    fontSize: 'var(--typography-meta-size, 16px)',
-                    fontWeight: 'var(--typography-meta-weight, 500)',
-                    lineHeight: 'var(--typography-meta-line-height, 1.5)',
-                  }}>Helpful</span>
-                </Button>
+            {taggedUserAttendees.length > 0 && (
+              <p className="truncate" style={{ margin: 0, fontSize: 15, lineHeight: '20px', color: 'var(--neutral-600)' }}>
+                With {taggedUserAttendees.map((a) => a.name).join(', ')}
+              </p>
+            )}
 
-                {/* Comments button */}
-                <Button
-                  variant="secondary-neutral"
-                  className="flex items-center gap-2 shrink-0"
-                  style={{
-                    height: 'var(--size-input-height, 44px)',
-                  }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onOpenDetail?.(review);
-                  }}
-                  aria-label="View comments"
-                >
-                  <MessageCircle className="w-4 h-4" style={{ color: 'var(--on-accent)' }} />
-                  <span style={{ 
-                    color: 'var(--neutral-600)',
-                    fontFamily: 'var(--font-family)',
-                    fontSize: 'var(--typography-meta-size, 16px)',
-                    fontWeight: 'var(--typography-meta-weight, 500)',
-                    lineHeight: 'var(--typography-meta-line-height, 1.5)',
-                  }}>{commentsCount}</span>
-                </Button>
+            <div className="flex items-center" style={{ gap: 8, paddingTop: 4 }}>
+              <Button
+                variant="secondary-neutral"
+                className="flex items-center gap-2 flex-1"
+                style={{
+                  height: 44,
+                  fontVariantNumeric: 'tabular-nums',
+                  ...(isLiked ? { color: 'var(--brand-pink-500)', borderColor: 'var(--brand-pink-500)' } : { color: 'var(--neutral-900)' }),
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleLike();
+                }}
+                disabled={!currentUserId || isLiking}
+                aria-pressed={isLiked}
+                aria-label={isLiked ? 'Remove helpful' : 'Mark as helpful'}
+              >
+                <ThumbsUp className={cn('w-4 h-4', isLiked && 'fill-current')} aria-hidden="true" />
+                <span style={{ fontSize: 15, fontWeight: 500 }}>{likesCount > 0 ? `${likesCount} helpful` : 'Helpful'}</span>
+              </Button>
 
-                {/* Share button */}
-                <Button
-                  className="btn-synth-primary shrink-0"
-                  style={{
-                    width: 'var(--size-input-height, 44px)',
-                    height: 'var(--size-input-height, 44px)',
-                    padding: 0,
-                    backgroundColor: 'var(--brand-pink-500)',
-                    color: 'var(--on-accent)',
-                    borderRadius: 'var(--radius-corner, 10px)',
-                    boxShadow: '0 4px 4px 0 var(--shadow-color)',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = 'var(--brand-pink-600)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = 'var(--brand-pink-500)';
-                  }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleShare();
-                  }}
-                  aria-label="Share review"
-                >
-                  <Share2 className="w-6 h-6" style={{ color: 'var(--on-accent)' }} />
-                </Button>
-              </div>
+              <Button
+                variant="secondary-neutral"
+                className="flex items-center gap-2 shrink-0"
+                style={{ height: 44, color: 'var(--neutral-900)', fontVariantNumeric: 'tabular-nums' }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenDetail?.(review);
+                }}
+                aria-label={`Comments (${commentsCount})`}
+              >
+                <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                <span style={{ fontSize: 15, fontWeight: 500 }}>{commentsCount > 0 ? commentsCount : 'Comment'}</span>
+              </Button>
+
+              <Button
+                variant="secondary-neutral"
+                className="shrink-0"
+                style={{ width: 44, height: 44, padding: 0, color: 'var(--neutral-900)' }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleShare();
+                }}
+                aria-label="Share review"
+              >
+                <Share2 className="w-5 h-5" aria-hidden="true" />
+              </Button>
             </div>
           </div>
-        </div>
+        </article>
 
         {/* Review Share Modal for compact mode */}
         {shareModalOpen && currentUserId && (

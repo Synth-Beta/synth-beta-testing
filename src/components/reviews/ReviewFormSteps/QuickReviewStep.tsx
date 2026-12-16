@@ -72,19 +72,12 @@ export function QuickReviewStep({ formData, errors, onUpdateFormData, onThumbnai
 
   return (
     <div className="space-y-6 w-full max-w-full overflow-x-hidden">
-      <header className="text-center space-y-2">
-        <p className="text-xs text-pink-500 font-semibold">Quick review</p>
-        <h2 className="text-xl sm:text-2xl font-semibold text-gray-900 break-words">Share your experience</h2>
-        <p className="text-xs sm:text-sm var(--neutral-600) max-w-full mx-auto break-words">
-          Rate the overall experience and share a brief recap.
-        </p>
-      </header>
+      <h2 className="text-xl sm:text-2xl font-semibold break-words" style={{ color: 'var(--neutral-900)' }}>How was the show?</h2>
 
       {/* Overall Rating */}
-      <section className="bg-gradient-to-br from-pink-50 via-rose-50 to-fuchsia-50 border border-pink-200/60 rounded-2xl p-4 sm:p-6 shadow-sm text-center space-y-4 w-full max-w-full overflow-x-hidden">
-        <div className="flex flex-col items-center gap-2">
-          <p className="text-xs text-pink-600 font-semibold">Overall rating</p>
-          <div className="flex items-center justify-center gap-2 sm:gap-4 flex-wrap">
+      <section className="space-y-2 w-full max-w-full overflow-x-hidden">
+        <div className="flex flex-col items-start gap-2">
+          <div className="flex items-center justify-start gap-2 sm:gap-4 flex-wrap">
             <div
               className="flex items-center flex-shrink-0"
               onMouseLeave={() => setHoverValue(null)}
@@ -122,7 +115,7 @@ export function QuickReviewStep({ formData, errors, onUpdateFormData, onThumbnai
                 );
               })}
             </div>
-            <span className="text-base sm:text-lg font-semibold text-gray-700 break-words">
+            <span className="text-base sm:text-lg font-semibold break-words" style={{ color: 'var(--neutral-900)', fontVariantNumeric: 'tabular-nums' }}>
               {displayRating > 0 ? `${displayRating.toFixed(1)} / 5.0` : 'Not rated yet'}
             </span>
           </div>
@@ -136,7 +129,7 @@ export function QuickReviewStep({ formData, errors, onUpdateFormData, onThumbnai
       <div className="space-y-6 w-full max-w-full overflow-x-hidden">
         <div className="space-y-3">
           <Label htmlFor="quick-review-text" className="text-sm sm:text-base font-semibold text-gray-900">
-            Brief Review *
+            Brief review *
           </Label>
           <Textarea
             id="quick-review-text"

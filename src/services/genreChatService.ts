@@ -37,7 +37,7 @@ export const GENRE_CONFIGS: GenreConfig[] = [
 export function pastelFromHex(hex: string, whiteMix = 0.86): string {
     const raw = hex.trim().replace('#', '');
     const full = raw.length === 3 ? raw.split('').map((c) => c + c).join('') : raw;
-    if (!/^[0-9a-fA-F]{6}$/.test(full)) return '#FFF6F8';
+    if (!/^[0-9a-fA-F]{6}$/.test(full)) return 'var(--brand-pink-050)';
     // Mix into the surface token, so the tint sits on near-black in dark mode instead of glowing pastel.
     return `color-mix(in srgb, #${full} ${Math.round((1 - whiteMix) * 100)}%, var(--neutral-0))`;
 }

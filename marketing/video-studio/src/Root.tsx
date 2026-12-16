@@ -12,6 +12,8 @@ import { TicketsVideo } from "./synth5/TicketsVideo";
 import ticketsData from "./synth5/data.json";
 import { TwofacedVideo } from "./synth6/TwofacedVideo";
 import twofacedData from "./synth6/data.json";
+import { HouseVideo } from "./synth7/HouseVideo";
+import houseData from "./synth7/data.json";
 import { HelloWorld } from "./HelloWorld";
 import { Logo } from "./HelloWorld/Logo";
 import { Title } from "./HelloWorld/Title";
@@ -80,6 +82,15 @@ export const RemotionRoot: React.FC = () => {
         width={1080}
         height={1920}
         defaultProps={{ data: twofacedData, title: "the duo every kettama fan needs to hear" }}
+      />
+      <Composition
+        id="House"
+        component={HouseVideo}
+        durationInFrames={Math.round(houseData.duration * 30)}
+        fps={30}
+        width={1080}
+        height={1920}
+        defaultProps={{ data: houseData, title: "which house music are you?" }}
       />
       <Folder name="Elements">
         <Composition

@@ -92,6 +92,49 @@ export function summarizeReviewHighlights(
   return { artists: finish(artists), venues: finish(venues) };
 }
 
+/** One category line on a review card or page: a score, a note, or both. */
+export interface ReviewCategoryRow {
+  key: 'artist_performance' | 'production' | 'venue' | 'location' | 'value';
+  label: string;
+  score: number | null;
+  note: string | null;
+}
+
+const REVIEW_CATEGORIES: ReadonlyArray<Pick<ReviewCategoryRow, 'key' | 'label'>> = [
+  { key: 'artist_performance', label: 'Performance' },
+  { key: 'production', label: 'Production' },
+  { key: 'venue', label: 'Venue' },
+  { key: 'location', label: 'Getting there' },
+  { key: 'value', label: 'Value' },
+];
+
+function positiveScore(v: unknown): number | null {
+  const n = typeof v === 'string' ? Number(v) : v;
+  return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/**
+ * Category lines worth showing. Older reviews often have a note but no score, or only an
+ * overall rating: a missing or 0 score is null (never shown as "0.0"), and a category with
+ * neither a score nor a note is left out.
+ */
+export function reviewCategoryRows(review: Record<string, unknown>): ReviewCategoryRow[] {
+  return REVIEW_CATEGORIES.flatMap(({ key, label }) => {
+    const score = positiveScore(review[`${key}_rating`]);
+    const raw = review[`${key}_feedback`];
+    const note = typeof raw === 'string' && raw.trim() ? raw.trim() : null;
+    return score == null && note == null ? [] : [{ key, label, score, note }];
+  });
+}
+
+/** The review's headline score: the stored overall rating, else the average of its category scores. */
+export function reviewOverallScore(review: Record<string, unknown>): number | null {
+  const overall = positiveScore(review.rating);
+  if (overall != null) return overall;
+  const scores = reviewCategoryRows(review).flatMap((r) => (r.score == null ? [] : [r.score]));
+  return scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
+}
+
 /** Public, published reviews for these artists/venues, summarized. Never throws. */
 export async function fetchReviewHighlights(
   supabase: SynthSupabaseClient,

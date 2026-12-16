@@ -164,12 +164,18 @@ export default function ProfileSetupScreen() {
 
     // Opened a friend's invite link before signing up: the code was saved by _layout.
     useEffect(() => {
-        void InviteService.getPending().then((code) => {
-            if (!code) return;
-            setInviteCode(code);
-            // Came from a friend's invite: pre-pick the answer (they can change it).
-            setAcquisitionSource(prev => prev || 'Friends or Family');
-        }).catch(() => {});
+        void InviteService.getPending()
+            .then(async (pending) => {
+                if (pending) {
+                    setInviteCode(pending);
+                    // Came from a friend's invite: pre-pick the answer (they can change it).
+                    setAcquisitionSource(prev => prev || 'Friends or Family');
+                    return;
+                }
+                // Network match is a guess (shared Wi-Fi), so only fill the code; don't pick an answer for them.
+                const matched = await InviteService.claimFromLinkOpen().catch(() => null);
+                if (matched) setInviteCode(matched);
+            }).catch(() => {});
     }, []);
 
     const usernameCheckTimer = useRef<ReturnType<typeof setTimeout> | null>(null);

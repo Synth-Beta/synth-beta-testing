@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import type { CustomSetlistSong } from '../services/eventReviewSubmitService';
 
 /** Matches web artist picker shape (catalog + manual). */
@@ -6,6 +6,8 @@ export interface ReviewArtist {
     id: string;
     name: string;
     is_from_database?: boolean;
+    /** id is a user_created_artists row (edit mode), so save must not re-create it. */
+    user_created?: boolean;
     identifier?: string;
 }
 
@@ -14,6 +16,8 @@ export interface ReviewVenue {
     id: string;
     name: string;
     is_from_database?: boolean;
+    /** id is a user_created_venues row (edit mode), so save must not re-create it. */
+    user_created?: boolean;
     identifier?: string;
     address?: {
         addressLocality?: string;
@@ -143,7 +147,83 @@ const initialFormData: ReviewFormData = {
 
 export const REVIEW_FORM_INITIAL_DATA: ReviewFormData = initialFormData;
 
-export function useReviewForm() {
+export const CATEGORY_RATING_KEYS = [
+    'artistPerformanceRating',
+    'productionRating',
+    'venueRating',
+    'locationRating',
+    'valueRating',
+] as const;
+export type CategoryRatingKey = (typeof CATEGORY_RATING_KEYS)[number];
+
+const CATEGORY_RATING_COLUMNS: Record<CategoryRatingKey, string> = {
+    artistPerformanceRating: 'artist_performance_rating',
+    productionRating: 'production_rating',
+    venueRating: 'venue_rating',
+    locationRating: 'location_rating',
+    valueRating: 'value_rating',
+};
+
+const positive = (v: unknown): number => (Number(v) > 0 ? Number(v) : 0);
+
+/**
+ * Edit mode: a `reviews` row as detailed-flow form data (mirrors web EventReviewForm's edit load).
+ * Unlike web, a category the old review never rated stays 0: scores are never invented.
+ */
+export function reviewRowToFormData(
+    row: Record<string, any>,
+    artist: ReviewArtist | null,
+    venue: ReviewVenue | null
+): { formData: Partial<ReviewFormData>; unratedCategories: CategoryRatingKey[] } {
+    const attendees = Array.isArray(row.attendees)
+        ? row.attendees
+              .map((a: unknown) => {
+                  if (typeof a !== 'string') return a;
+                  try {
+                      return JSON.parse(a);
+                  } catch {
+                      return null;
+                  }
+              })
+              .filter(Boolean)
+        : [];
+    const ratings = Object.fromEntries(
+        CATEGORY_RATING_KEYS.map((k) => [k, positive(row[CATEGORY_RATING_COLUMNS[k]])])
+    ) as Record<CategoryRatingKey, number>;
+    return {
+        formData: {
+            reviewDuration: '5min',
+            reviewType: 'event',
+            selectedArtist: artist,
+            selectedVenue: venue,
+            eventDate: String(row.Event_date ?? row.created_at ?? '').slice(0, 10),
+            ...ratings,
+            rating: positive(row.rating),
+            artistPerformanceFeedback: row.artist_performance_feedback ?? '',
+            productionFeedback: row.production_feedback ?? '',
+            venueFeedback: row.venue_feedback ?? '',
+            locationFeedback: row.location_feedback ?? '',
+            valueFeedback: row.value_feedback ?? '',
+            ticketPricePaid: row.ticket_price_paid != null ? String(row.ticket_price_paid) : '',
+            recommendAtPrice: typeof row.recommend_at_price === 'boolean' ? row.recommend_at_price : null,
+            showTicketPrice: row.show_ticket_price ?? true,
+            reviewText: row.review_text ?? '',
+            photos: Array.isArray(row.photos) ? row.photos : [],
+            videos: Array.isArray(row.videos) ? row.videos : [],
+            selectedSetlist: row.setlist ?? null,
+            customSetlists: Array.isArray(row.custom_setlist) ? row.custom_setlist : [],
+            isPublic: row.is_public ?? true,
+            attendees,
+            metOnSynth: row.met_on_synth ?? false,
+        },
+        unratedCategories: CATEGORY_RATING_KEYS.filter((k) => ratings[k] === 0),
+    };
+}
+
+/** `optionalRatings`: category ratings that may stay empty (editing an older review that never had them). */
+export function useReviewForm(optionalRatings: readonly string[] = []) {
+    const optionalRatingsRef = useRef(optionalRatings);
+    optionalRatingsRef.current = optionalRatings;
     const [state, setState] = useState<ReviewFormState>({
         currentStep: 1,
         formData: initialFormData,
@@ -240,16 +320,16 @@ export function useReviewForm() {
                     if (!data.valueRating || data.valueRating < 0.5 || data.valueRating > 5.0) {
                         errors.valueRating = 'Please rate the value for the ticket (0.5 - 5 stars)';
                     }
-                    if (data.ticketPricePaid && Number.isNaN(Number(data.ticketPricePaid))) {
-                        errors.ticketPricePaid = 'Ticket price must be a valid number';
-                    } else if (data.ticketPricePaid && Number(data.ticketPricePaid) < 0) {
-                        errors.ticketPricePaid = 'Ticket price cannot be negative';
-                    }
                 } else if (step === 8) {
                     if (!data.reviewText || data.reviewText.trim() === '') {
                         errors.reviewText = 'Please share a brief description of your experience';
                     } else if (data.reviewText.length > 500) {
                         errors.reviewText = 'Review text must be 500 characters or less';
+                    }
+                    if (data.ticketPricePaid && Number.isNaN(Number(data.ticketPricePaid))) {
+                        errors.ticketPricePaid = 'Ticket price must be a valid number';
+                    } else if (data.ticketPricePaid && Number(data.ticketPricePaid) < 0) {
+                        errors.ticketPricePaid = 'Ticket price cannot be negative';
                     }
                 }
                 break;
@@ -261,6 +341,10 @@ export function useReviewForm() {
                 break;
         }
 
+        // Only an empty optional rating is let through; a set one still gets range-checked above.
+        for (const key of optionalRatingsRef.current) {
+            if (!(data as any)[key]) delete errors[key];
+        }
         return errors;
     }, []);
 
@@ -271,7 +355,8 @@ export function useReviewForm() {
         if (data.venueRating && data.venueRating > 0) parts.push(data.venueRating);
         if (data.locationRating && data.locationRating > 0) parts.push(data.locationRating);
         if (data.valueRating && data.valueRating > 0) parts.push(data.valueRating);
-        if (parts.length === 0) return 0;
+        // No category scores (e.g. editing an old quick review): keep the overall rating it already had.
+        if (parts.length === 0) return data.rating || 0;
         const avg = parts.reduce((a, b) => a + b, 0) / parts.length;
         return Math.round(avg * 10) / 10;
     }, []);

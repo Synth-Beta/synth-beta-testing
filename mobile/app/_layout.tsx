@@ -288,6 +288,13 @@ function RootLayout() {
         const requestedAt = Number(await AsyncStorage.getItem(MAGIC_LINK_PENDING_KEY).catch(() => null));
         if (!requestedAt || Date.now() - requestedAt > MAGIC_LINK_MAX_AGE_MS) {
           console.warn('[auth] ignored token link with no pending magic-link request');
+          // The link still did its job server-side (email confirmed); tell them what to do next.
+          Alert.alert(
+            params.type === 'signup' ? 'Email confirmed' : 'Open the link on this phone',
+            params.type === 'signup'
+              ? 'Sign in with your email and password to continue.'
+              : 'That sign-in link was requested on another device or too long ago. Request a new one here.',
+          );
           return;
         }
         await AsyncStorage.removeItem(MAGIC_LINK_PENDING_KEY).catch(() => {});

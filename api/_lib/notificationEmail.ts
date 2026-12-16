@@ -11,6 +11,8 @@ export const EMAIL_NOTIFICATION_TYPES = [
   'artist_new_event',
   'event_reminder_1_week',
   'event_reminder_1_day',
+  // The 'how was the show?' review ask: most signups have no push token, so email is their only copy.
+  'event_reminder_day_after',
   'friend_request',
 ] as const;
 

@@ -114,6 +114,8 @@ export const SynthTokens = {
     /** Plain hex per theme, for APIs that need a string (string math, web views). */
     palette: { light: lightColors, dark: darkColors },
     alpha,
+    /** A computed light/dark pair as one theme-aware color, for colors not in the palette. */
+    themed,
     shadow: {
         color: 'rgba(0, 0, 0, 0.25)',
     },

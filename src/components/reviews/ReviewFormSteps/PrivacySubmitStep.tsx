@@ -103,13 +103,6 @@ export function PrivacySubmitStep({
 
   return (
     <div className="space-y-8">
-      <div className="text-center space-y-2">
-        <p className="text-xs text-pink-500 font-semibold">Final step</p>
-        <h2 className="text-2xl font-semibold text-gray-900">Review & Share</h2>
-        <p className="text-sm var(--neutral-600) max-w-2xl mx-auto">
-          Take a final look at your ratings, highlight anything fans should know, and choose who can see your review.
-        </p>
-      </div>
 
       <section className="rounded-3xl shadow-lg p-8 space-y-4" style={{ background: 'var(--gradient-brand)' }}>
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
@@ -269,20 +262,20 @@ export function PrivacySubmitStep({
               htmlFor="public"
               className={cn(
                 'flex items-center space-x-3 p-4 rounded-lg border-2 cursor-pointer transition duration-200',
-                formData.isPublic ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300'
+                formData.isPublic ? 'border-pink-500 bg-pink-50' : 'border-gray-200 hover:border-gray-300'
               )}
             >
               <div
                 className={cn(
                   'w-5 h-5 rounded-full border-2 flex items-center justify-center',
-                  formData.isPublic ? 'border-blue-500 bg-blue-500' : 'border-gray-300'
+                  formData.isPublic ? 'border-pink-500 bg-pink-500' : 'border-gray-300'
                 )}
               >
                 {formData.isPublic && <div className="w-2 h-2 rounded-full bg-white" />}
               </div>
               <div className="flex-1">
                 <div className="flex items-center space-x-2">
-                  <Globe className="w-5 h-5 text-blue-600" />
+                  <Globe className="w-5 h-5 text-pink-500" />
                   <span className="font-medium text-gray-900">Public</span>
                   <span style={{ display: 'inline-flex', alignItems: 'center', height: '25px', padding: '0 var(--spacing-small, 12px)', gap: 'var(--spacing-inline, 6px)', backgroundColor: 'var(--brand-pink-050)', color: 'var(--brand-pink-500)', border: '2px solid var(--brand-pink-500)', borderRadius: '999px', fontSize: 'var(--typography-meta-size, 16px)', fontWeight: 'var(--typography-meta-weight, 500)', lineHeight: 'var(--typography-meta-line-height, 1.5)' }}>
                     Recommended
@@ -308,13 +301,13 @@ export function PrivacySubmitStep({
               htmlFor="private"
               className={cn(
                 'flex items-center space-x-3 p-4 rounded-lg border-2 cursor-pointer transition duration-200',
-                !formData.isPublic ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300'
+                !formData.isPublic ? 'border-pink-500 bg-pink-50' : 'border-gray-200 hover:border-gray-300'
               )}
             >
               <div
                 className={cn(
                   'w-5 h-5 rounded-full border-2 flex items-center justify-center',
-                  !formData.isPublic ? 'border-blue-500 bg-blue-500' : 'border-gray-300'
+                  !formData.isPublic ? 'border-pink-500 bg-pink-500' : 'border-gray-300'
                 )}
               >
                 {!formData.isPublic && <div className="w-2 h-2 rounded-full bg-white" />}

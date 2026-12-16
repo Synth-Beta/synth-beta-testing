@@ -128,7 +128,11 @@ export default function ArtistsScreen() {
             }
             // The profile screen saved in the background; make sure it landed before finishing.
             await awaitProfileSave();
-            if (!(await OnboardingService.followArtists(user.id, selectedArtistIds))) {
+            // One retry: an empty follow list means an empty first feed.
+            if (
+                !(await OnboardingService.followArtists(user.id, selectedArtistIds)) &&
+                !(await OnboardingService.followArtists(user.id, selectedArtistIds))
+            ) {
                 showToast('You can follow them from Discover.', { title: "Couldn't follow those artists" });
             }
             // The old scene step asked DC users to pick a "vibe" just to join the DC room. Join it

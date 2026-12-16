@@ -534,6 +534,7 @@ export class HomeFeedService {
           comments_count,
           shares_count,
           created_at,
+          Event_date,
           artist_performance_rating,
           production_rating,
           venue_rating,
@@ -635,7 +636,8 @@ export class HomeFeedService {
                     event_info: {
                         artist_name: artistData?.name || (review.events as any)?.artist_name || undefined,
                         venue_name: venueName || (review.events as any)?.venue_name || undefined,
-                        event_date: review.events?.event_date,
+                        // Most reviews have no event_id; the show date lives on the review itself.
+                        event_date: review.events?.event_date ?? (review as any).Event_date ?? undefined,
                     },
                     artist_performance_rating: review.artist_performance_rating != null ? Number(review.artist_performance_rating) : undefined,
                     production_rating: review.production_rating != null ? Number(review.production_rating) : undefined,

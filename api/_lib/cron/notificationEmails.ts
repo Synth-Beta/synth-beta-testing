@@ -70,15 +70,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const users: any[] = [];
     const tokenUsers = new Set<string>();
+    const emailsOff = new Set<string>();
     for (const ids of chunks(userIds)) {
-      const [u, t] = await Promise.all([
+      const [u, t, p] = await Promise.all([
         db.from('users').select('user_id, email, is_bot').in('user_id', ids).eq('account_status', 'active'),
         db.from('device_tokens').select('user_id').in('user_id', ids).eq('is_active', true),
+        db.from('user_settings_preferences').select('user_id').in('user_id', ids).eq('enable_emails', false),
       ]);
       if (u.error) throw new Error(u.error.message);
       if (t.error) throw new Error(t.error.message);
+      if (p.error) throw new Error(p.error.message);
       users.push(...(u.data ?? []));
       (t.data ?? []).forEach((r) => tokenUsers.add(r.user_id));
+      (p.data ?? []).forEach((r) => emailsOff.add(r.user_id));
     }
     // Paginate: PostgREST caps a plain select at 1000 rows, which would drop the rest of the
     // suppression list and email people who unsubscribed.
@@ -95,7 +99,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     const unsubscribed = new Set(unsubs.map((r) => String(r.email).trim().toLowerCase()));
 
-    const recipients = groupEmailRecipients(notifs ?? [], users, tokenUsers, unsubscribed);
+    // Users who turned emails off in Settings get none, same as an unsubscribe.
+    const recipients = groupEmailRecipients(notifs ?? [], users.filter((u) => !emailsOff.has(u.user_id)), tokenUsers, unsubscribed);
     let sent = 0;
     let failed = 0;
     for (const r of recipients) {

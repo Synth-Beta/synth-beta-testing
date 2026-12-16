@@ -222,7 +222,7 @@ export default function ParentalControlsScreen() {
 
               {/* DM Restriction */}
               <View style={styles.toggleItem}>
-                <View style={[styles.itemIconWrap, { backgroundColor: '#f3e8ff' }]}>
+                <View style={[styles.itemIconWrap, { backgroundColor: SynthTokens.themed('#f3e8ff', 'rgba(147,51,234,0.2)') }]}>
                   <MessageSquare size={18} color="#9333ea" />
                 </View>
                 <View style={styles.itemText}>
@@ -245,7 +245,7 @@ export default function ParentalControlsScreen() {
 
               {/* Private Account */}
               <View style={styles.toggleItem}>
-                <View style={[styles.itemIconWrap, { backgroundColor: '#fef9c3' }]}>
+                <View style={[styles.itemIconWrap, { backgroundColor: SynthTokens.themed('#fef9c3', 'rgba(202,138,4,0.2)') }]}>
                   {controls.is_public_profile
                     ? <Eye size={18} color="#ca8a04" />
                     : <EyeOff size={18} color="#ca8a04" />}

@@ -1776,7 +1776,8 @@ const styles = StyleSheet.create({
         backgroundColor: SynthTokens.colors.neutral50,
     },
     menuItemCopyFeedback: {
-        backgroundColor: '#9CA3AF',
+        // Mid gray under light text fails contrast in dark mode; use the dark divider tone there.
+        backgroundColor: SynthTokens.themed('#9CA3AF', SynthTokens.palette.dark.neutral200),
     },
     menuItemSelected: {
         backgroundColor: 'rgba(204,36,134,0.16)',

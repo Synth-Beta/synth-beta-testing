@@ -73,7 +73,8 @@ async function resolveVenueId(formData: ReviewFormData): Promise<string | undefi
 export async function submitEventReviewFromForm(
     userId: string,
     formData: ReviewFormData,
-    currentFlow: 'quick' | 'standard' | 'detailed' | null
+    currentFlow: 'quick' | 'standard' | 'detailed' | null,
+    existingReviewId?: string
 ): Promise<{ ok: true; eventId?: string; submittedReview?: UserReview } | { ok: false; message: string }> {
     const flow = currentFlow || 'detailed';
 
@@ -169,13 +170,16 @@ export async function submitEventReviewFromForm(
         met_on_synth: formData.metOnSynth,
     };
 
-    let safeArtistId = await resolveArtistProfileId(formData);
-    let safeVenueId = await resolveVenueId(formData);
-    let userCreatedArtistId: string | undefined;
-    let userCreatedVenueId: string | undefined;
+    // Edit mode keeps the review's own user-created artist/venue instead of creating another copy.
+    const keptArtist = formData.selectedArtist?.user_created && isValidUUID(formData.selectedArtist.id);
+    const keptVenue = formData.selectedVenue?.user_created && isValidUUID(formData.selectedVenue.id);
+    let safeArtistId = keptArtist ? undefined : await resolveArtistProfileId(formData);
+    let safeVenueId = keptVenue ? undefined : await resolveVenueId(formData);
+    let userCreatedArtistId: string | undefined = keptArtist ? formData.selectedArtist!.id : undefined;
+    let userCreatedVenueId: string | undefined = keptVenue ? formData.selectedVenue!.id : undefined;
 
     // If catalog lookup failed but we have a name, create a user-created entity as fallback
-    if (!safeArtistId && formData.selectedArtist?.name) {
+    if (!safeArtistId && !userCreatedArtistId && formData.selectedArtist?.name) {
         try {
             userCreatedArtistId = await EventReviewSubmitService.createUserCreatedArtist(
                 userId,
@@ -186,7 +190,7 @@ export async function submitEventReviewFromForm(
             // fall through to final guard below
         }
     }
-    if (!safeVenueId && formData.selectedVenue?.name) {
+    if (!safeVenueId && !userCreatedVenueId && formData.selectedVenue?.name) {
         try {
             userCreatedVenueId = await EventReviewSubmitService.createUserCreatedVenue(
                 userId,
@@ -228,7 +232,8 @@ export async function submitEventReviewFromForm(
             safeVenueId,
             safeArtistId,
             userCreatedArtistId,
-            userCreatedVenueId
+            userCreatedVenueId,
+            existingReviewId
         );
         const eventId =
             review && typeof (review as { event_id?: string }).event_id === 'string'

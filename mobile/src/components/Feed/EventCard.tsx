@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    backgroundColor: '#f5edff',
+    backgroundColor: SynthTokens.themed('#f5edff', 'rgba(166,92,247,0.16)'),
     borderTopLeftRadius: CARD_RADIUS,
     borderTopRightRadius: CARD_RADIUS,
   },

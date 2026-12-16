@@ -331,7 +331,8 @@ export class ReviewService {
     venueId?: string,
     artistId?: string,
     userCreatedArtistId?: string,
-    userCreatedVenueId?: string
+    userCreatedVenueId?: string,
+    existingReviewId?: string
   ): Promise<UserReview> {
     try {
       // Event_date is required (NOT NULL) - from reviewData or fallback to today
@@ -420,7 +421,19 @@ export class ReviewService {
       let existingReview: any = null;
       let checkError: any = null;
 
-      {
+      // Editing: update this exact review. The artist+venue lookup below skips event-linked reviews and would insert a duplicate.
+      if (existingReviewId) {
+        const byId = await (supabase as any)
+          .from('reviews')
+          .select('id, is_draft')
+          .eq('id', existingReviewId)
+          .eq('user_id', userId)
+          .maybeSingle();
+        existingReview = byId.data;
+        checkError = byId.error;
+      }
+
+      if (!existingReview) {
         // Check by artist (catalog or user-created) + venue_id when event_id is not provided
         const publishedResult = await (supabase as any)
           .from('reviews')
@@ -597,6 +610,7 @@ export class ReviewService {
           venue_tags: reviewData.venue_tags,
           artist_tags: reviewData.artist_tags,
           photos: reviewData.photos, // Add photos field
+          videos: reviewData.videos,
           // Preserve setlist if not explicitly provided, otherwise use the new value
           // setlist is JSONB - store the object directly (Supabase will handle JSONB conversion)
           setlist: reviewData.setlist !== undefined ? reviewData.setlist : (existingReviewData?.setlist || null),
@@ -670,6 +684,7 @@ export class ReviewService {
               location_rating: typeof reviewData.location_rating === 'number' && !isNaN(reviewData.location_rating) ? Number(Math.max(0.5, Math.min(5.0, reviewData.location_rating)).toFixed(1)) : undefined,
               value_rating: typeof reviewData.value_rating === 'number' && !isNaN(reviewData.value_rating) ? Number(Math.max(0.5, Math.min(5.0, reviewData.value_rating)).toFixed(1)) : undefined,
               photos: reviewData.photos,
+              videos: reviewData.videos,
               setlist: reviewData.setlist !== undefined ? reviewData.setlist : (existingReviewData?.setlist ?? null),
               was_there: true,
               updated_at: new Date().toISOString()
@@ -807,6 +822,7 @@ export class ReviewService {
         venue_tags: reviewData.venue_tags,
         artist_tags: reviewData.artist_tags,
         photos: reviewData.photos, // Add photos field
+        videos: reviewData.videos,
         setlist: reviewData.setlist || null, // Add setlist field (JSONB - Supabase handles conversion)
         attendees: attendeesForDb, // Add attendees field
         was_there: true // If someone writes a review, they obviously attended
@@ -914,6 +930,7 @@ export class ReviewService {
           recommend_at_price: reviewData.recommend_at_price,
           show_ticket_price: reviewData.show_ticket_price,
           photos: reviewData.photos,
+          videos: reviewData.videos,
           setlist: reviewData.setlist || null, // JSONB field (Supabase handles conversion)
           attendees: attendeesForDb,
           was_there: true
@@ -2018,14 +2035,8 @@ export class ReviewService {
             name,
             avatar_url,
             account_type
-          )
-          events_with_artist_venue:event_id (
-            id,
-            title,
-            artist_name_normalized,
-            venue_name_normalized,
-            event_date
-          )
+          ),
+          events_with_artist_venue:event_id (id, title, ...artists(artist_name_normalized:name), ...venues(venue_name_normalized:name), event_date)
         `, { count: 'exact' })
         .eq('is_public', true)
         .eq('is_draft', false)

@@ -361,7 +361,7 @@ export function SetlistModal({ isOpen, onClose, artistName, venueName, eventDate
                     
                     <CardContent className="p-6">
                       {setlist.info && (
-                        <div className="mb-4 p-3 bg-blue-50 rounded-lg text-sm text-blue-800">
+                        <div className="mb-4 p-3 bg-gray-50 rounded-lg text-sm text-gray-700">
                           {setlist.info}
                         </div>
                       )}

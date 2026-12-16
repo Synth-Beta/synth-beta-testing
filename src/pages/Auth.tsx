@@ -233,7 +233,7 @@ export default function Auth({ onAuthSuccess }: AuthProps) {
       }
 
       const { data, error } = await supabase.auth.signInWithPassword({
-        email,
+        email: email.trim(),
         password,
       });
 
@@ -266,7 +266,7 @@ export default function Auth({ onAuthSuccess }: AuthProps) {
           });
           return;
         }
-        if (error.status === 400 || error.message?.includes('Invalid login credentials')) {
+        if ((error as any).code === 'invalid_credentials' || error.message?.includes('Invalid login credentials')) {
           userMessage = 'Invalid email or password. Please check your credentials.';
         } else if (isNetworkError) {
           userMessage = 'Network error. Please check your internet connection.';

@@ -128,6 +128,8 @@ export default function SignInScreen() {
     AsyncStorage.getItem(LAST_USED_KEY)
       .then((v) => {
         if (v === 'apple' || v === 'google' || v === 'email') setLastUsed(v);
+        // Never signed in on this phone: most likely a new user, so open the email form in sign-up.
+        else setMode('signup');
       })
       .catch(() => {});
   }, []);
@@ -178,7 +180,7 @@ export default function SignInScreen() {
       const msg = err.message;
       // Supabase returns opaque messages in some cases — map to friendly text
       if (msg.includes('Invalid login credentials') || msg.includes('invalid_credentials')) {
-        return 'Incorrect email or password. Please try again.';
+        return 'Incorrect email or password. New to Synth? Tap "Create an account" below.';
       }
       if (msg.includes('Email not confirmed')) {
         return 'Please confirm your email before signing in. Check your inbox.';
@@ -309,6 +311,10 @@ export default function SignInScreen() {
 
   const onMagicLink = async () => {
     if (!ensureConfigured()) return;
+    if (!email.trim()) {
+      setError('Enter your email first.');
+      return;
+    }
     setLoading(true);
     setError(null);
     setMessage(null);

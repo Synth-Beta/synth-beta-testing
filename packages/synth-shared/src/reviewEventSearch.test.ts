@@ -34,7 +34,7 @@ function fakeClient(
         return Promise.resolve(resolve({ data: error ? null : rows, error }));
       },
     };
-    for (const op of ['or', 'ilike', 'lt', 'gte', 'order', 'limit']) {
+    for (const op of ['or', 'in', 'ilike', 'lt', 'gte', 'order', 'limit']) {
       builder[op] = (column: unknown, value: unknown) => {
         const f = { op, column: String(column), value: op === 'or' ? column : value };
         (isEvents ? calls.filters : calls.lookups).push(f);
@@ -103,7 +103,11 @@ async function main() {
   const split = await searchPastEventsForReview(f.client, 'gracie anthem', { now: NOW });
   assert.deepEqual(split.map((r) => r.id), ['hit']);
   assert.equal(split[0].artist_name_normalized, 'Gracie Abrams');
-  assert.match(String(f.calls.filters.find((x) => x.op === 'or')?.value), /and\(artist_id\.in\.\(a1\),venue_id\.in\.\(v1\)\)/);
+  const hasIn = (col: string, ids: string[]) =>
+    f.calls.filters.some((x) => x.op === 'in' && x.column === col && JSON.stringify(x.value) === JSON.stringify(ids));
+  assert.ok(hasIn('artist_id', ['a1']) && hasIn('venue_id', ['v1']), 'artist-word + venue-word pair is queried');
+  // One .or() across all paths timed out in production (57014); each path is its own query.
+  assert.equal(f.calls.filters.filter((x) => x.op === 'or').length, 0);
 
   // 6. A picked date narrows to that local day, with a one-day-loose window in the query.
   const g = fakeClient([row('d1', localIso(2026, 7, 1)), row('d2', localIso(2026, 7, 2))]);

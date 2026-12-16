@@ -4,7 +4,9 @@
  * Uses entity_type='genre' + entity_id=slug on the chats table.
  */
 import { getOrCreateGenreChat } from '@synth/shared';
+import type { ColorValue } from 'react-native';
 import { supabase } from '../integrations/supabase/client';
+import { SynthTokens } from '../tokens/SynthTokens';
 
 export interface GenreConfig {
     id: string;       // slug, e.g. 'edm'
@@ -35,20 +37,24 @@ export const GENRE_CONFIGS: GenreConfig[] = [
 ];
 
 /** Wash a genre accent toward white so an emoji stays visible on top. Rock red becomes a whiteish pink. */
-export function pastelFromHex(hex: string, whiteMix = 0.86): string {
+export function pastelFromHex(hex: string, whiteMix = 0.86): ColorValue {
     const raw = hex.trim().replace('#', '');
     const full = raw.length === 3 ? raw.split('').map((c) => c + c).join('') : raw;
-    if (!/^[0-9a-fA-F]{6}$/.test(full)) return '#FFF6F8';
+    if (!/^[0-9a-fA-F]{6}$/.test(full)) return SynthTokens.colors.brandPink050;
     const n = parseInt(full, 16);
-    const mix = (channel: number) => Math.round(channel * (1 - whiteMix) + 255 * whiteMix);
-    return `rgb(${mix((n >> 16) & 255)}, ${mix((n >> 8) & 255)}, ${mix(n & 255)})`;
+    const wash = (base: number) => {
+        const mix = (channel: number) => Math.round(channel * (1 - whiteMix) + base * whiteMix);
+        return `rgb(${mix((n >> 16) & 255)}, ${mix((n >> 8) & 255)}, ${mix(n & 255)})`;
+    };
+    // Dark mode washes toward the dark surface (neutral0 #1B1918) so the light text on top stays readable.
+    return SynthTokens.themed(wash(255), wash(0x1b));
 }
 
 /** Emoji mark for a genre-community chat: saturated outline, pastel fill. */
 export function genreCommunityMark(
     entityType: string | null | undefined,
     entityId: string | null | undefined
-): { emoji: string; outline: string; background: string } | null {
+): { emoji: string; outline: string; background: ColorValue } | null {
     if (entityType !== 'genre' || !entityId) return null;
     const genre = GENRE_CONFIGS.find((g) => g.id === entityId);
     if (!genre) return null;

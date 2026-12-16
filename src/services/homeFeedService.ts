@@ -835,6 +835,7 @@ export class HomeFeedService {
           venue_feedback,
           photos,
           created_at,
+          Event_date,
           events (
             id,
             title,
@@ -943,7 +944,8 @@ export class HomeFeedService {
             event_info: {
               artist_name: artistName || undefined,
               venue_name: venueName || undefined,
-              event_date: review.events?.event_date || undefined,
+              // Most reviews have no event_id; the show date lives on the review itself.
+              event_date: review.events?.event_date || (review as any).Event_date || undefined,
             },
             connection_degree: friendIdSet.has(review.user_id) ? (1 as const) : (2 as const),
           };

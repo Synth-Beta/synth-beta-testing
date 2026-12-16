@@ -51,7 +51,6 @@ export interface ReviewFormData {
   selectedSetlist: any | null; // SetlistData from setlistService (API verified)
   // Multiple user-created custom setlists for this review
   customSetlists: ReviewCustomSetlist[];
-  selectedOpeners: Artist[];
   
   // Category steps: five independent rating sections
   artistPerformanceRating: number; // Artist performance quality (0.5-5.0)
@@ -101,6 +100,8 @@ export interface ReviewFormState {
    * back forward to them.
    */
   maxStepReached: number;
+  /** Editing a saved review: detailed flow, length picker skipped, category scores optional. */
+  isEditMode: boolean;
 }
 
 // Dynamic step calculation based on review duration
@@ -122,7 +123,6 @@ const initialFormData: ReviewFormData = {
   eventDate: '',
   selectedSetlist: null,
   customSetlists: [],
-  selectedOpeners: [],
   artistPerformanceRating: 0,
   productionRating: 0,
   venueRating: 0,
@@ -156,6 +156,7 @@ export function useReviewForm() {
     isLoading: false,
     isValid: false,
     maxStepReached: 1,
+    isEditMode: false,
   });
 
   // Helper to get current flow based on duration
@@ -173,8 +174,10 @@ export function useReviewForm() {
     return getTotalSteps(duration);
   };
 
-  const validateStep = useCallback((step: number, data: ReviewFormData): Record<string, string> => {
+  const validateStep = useCallback((step: number, data: ReviewFormData, editing = false): Record<string, string> => {
     const errors: Record<string, string> = {};
+    // Old reviews may lack some category scores; while editing an empty score is allowed, never invented.
+    const ratingMissing = (value: number) => !editing && (!value || value < 0.5 || value > 5.0);
     const flow = getCurrentFlow(data.reviewDuration);
     const totalSteps = getTotalStepsForDuration(data.reviewDuration);
 
@@ -259,33 +262,28 @@ export function useReviewForm() {
           }
         } else if (step === 3) {
           // Artist Performance rating
-          if (!data.artistPerformanceRating || data.artistPerformanceRating < 0.5 || data.artistPerformanceRating > 5.0) {
+          if (ratingMissing(data.artistPerformanceRating)) {
             errors.artistPerformanceRating = 'Please rate the artist performance (0.5 - 5 stars)';
           }
         } else if (step === 4) {
           // Production rating
-          if (!data.productionRating || data.productionRating < 0.5 || data.productionRating > 5.0) {
+          if (ratingMissing(data.productionRating)) {
             errors.productionRating = 'Please rate the production quality (0.5 - 5 stars)';
           }
         } else if (step === 5) {
           // Venue rating
-        if (!data.venueRating || data.venueRating < 0.5 || data.venueRating > 5.0) {
+        if (ratingMissing(data.venueRating)) {
           errors.venueRating = 'Please rate the venue (0.5 - 5 stars)';
         }
         } else if (step === 6) {
           // Location rating
-        if (!data.locationRating || data.locationRating < 0.5 || data.locationRating > 5.0) {
+        if (ratingMissing(data.locationRating)) {
           errors.locationRating = 'Please rate the location & logistics (0.5 - 5 stars)';
         }
         } else if (step === 7) {
           // Value rating
-        if (!data.valueRating || data.valueRating < 0.5 || data.valueRating > 5.0) {
+        if (ratingMissing(data.valueRating)) {
           errors.valueRating = 'Please rate the value for the ticket (0.5 - 5 stars)';
-        }
-        if (data.ticketPricePaid && Number.isNaN(Number(data.ticketPricePaid))) {
-          errors.ticketPricePaid = 'Ticket price must be a valid number';
-        } else if (data.ticketPricePaid && Number(data.ticketPricePaid) < 0) {
-          errors.ticketPricePaid = 'Ticket price cannot be negative';
         }
         } else if (step === 8) {
           // Review content
@@ -293,6 +291,12 @@ export function useReviewForm() {
           errors.reviewText = 'Please share a brief description of your experience';
         } else if (data.reviewText.length > 500) {
           errors.reviewText = 'Review text must be 500 characters or less';
+          }
+          // Ticket price lives on the "Your story" step now.
+          if (data.ticketPricePaid && Number.isNaN(Number(data.ticketPricePaid))) {
+            errors.ticketPricePaid = 'Ticket price must be a valid number';
+          } else if (data.ticketPricePaid && Number(data.ticketPricePaid) < 0) {
+            errors.ticketPricePaid = 'Ticket price cannot be negative';
           }
         }
         break;
@@ -349,7 +353,7 @@ export function useReviewForm() {
         newMaxStepReached = clampedCurrent;
       }
 
-      const stepErrors = validateStep(prev.currentStep, newFormData);
+      const stepErrors = validateStep(prev.currentStep, newFormData, prev.isEditMode);
       const isValid = Object.keys(stepErrors).length === 0;
       
       console.log('🔄 useReviewForm: Step validation errors:', stepErrors);
@@ -367,7 +371,7 @@ export function useReviewForm() {
 
   const nextStep = useCallback(() => {
     setState(prev => {
-      const stepErrors = validateStep(prev.currentStep, prev.formData);
+      const stepErrors = validateStep(prev.currentStep, prev.formData, prev.isEditMode);
       const isValid = Object.keys(stepErrors).length === 0;
       
       if (!isValid) {
@@ -426,8 +430,29 @@ export function useReviewForm() {
       isLoading: false,
       isValid: false,
       maxStepReached: 1,
+      isEditMode: false,
     });
   }, []);
+
+  // Open a saved review in the detailed flow at its first score step, every step reachable.
+  const startEditing = useCallback((data: Partial<ReviewFormData>) => {
+    setState(() => {
+      const formData: ReviewFormData = { ...initialFormData, ...data, reviewDuration: '5min' };
+      // Keep the saved overall rating when the old review has no category scores.
+      formData.rating = calculateOverallRating(formData) || formData.rating || 0;
+      const currentStep = 3;
+      const errors = validateStep(currentStep, formData, true);
+      return {
+        currentStep,
+        formData,
+        errors,
+        isLoading: false,
+        isValid: Object.keys(errors).length === 0,
+        maxStepReached: getTotalStepsForDuration('5min'),
+        isEditMode: true,
+      };
+    });
+  }, [validateStep, calculateOverallRating]);
 
   const setFormData = useCallback((data: Partial<ReviewFormData>) => {
     setState(prev => {
@@ -454,7 +479,7 @@ export function useReviewForm() {
         newMaxStepReached = clampedCurrent;
       }
 
-      const stepErrors = validateStep(prev.currentStep, newFormData);
+      const stepErrors = validateStep(prev.currentStep, newFormData, prev.isEditMode);
       const isValid = Object.keys(stepErrors).length === 0;
       
       return {
@@ -479,8 +504,10 @@ export function useReviewForm() {
     setLoading,
     resetForm,
     setFormData,
+    startEditing,
     canProceed: state.isValid,
-    canGoBack: state.currentStep > 1,
+    // Editing never returns to the length picker.
+    canGoBack: state.currentStep > (state.isEditMode ? 2 : 1),
     isLastStep: state.currentStep === maxStep,
     totalSteps: maxStep,
     currentFlow: getCurrentFlow(state.formData.reviewDuration),

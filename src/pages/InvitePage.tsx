@@ -31,7 +31,10 @@ export default function InvitePage() {
   useEffect(() => {
     void (async () => {
       const { data } = await (supabase as any).rpc('get_invite', { p_code: normalized });
-      setInvite((Array.isArray(data) ? data[0] : data) ?? null);
+      const row = (Array.isArray(data) ? data[0] : data) ?? null;
+      setInvite(row);
+      // Lets the app prefill this code after an App Store install (no clipboard prompt).
+      if (row) void (supabase as any).rpc('record_invite_open', { p_code: normalized }).then(() => {}, () => {});
     })();
   }, [normalized]);
 

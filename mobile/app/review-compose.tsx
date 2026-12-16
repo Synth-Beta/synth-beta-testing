@@ -4,8 +4,9 @@ import { EventReviewFlow, type ReviewPrefill } from '../src/components/review/Ev
 import { reportTourAction } from '../lib/tourProgress';
 
 export default function ReviewComposeScreen() {
-    const { eventId, prefillArtistId, prefillVenueId, prefillDate } = useLocalSearchParams<{
+    const { eventId, prefillArtistId, prefillVenueId, prefillDate, reviewId: editReviewId } = useLocalSearchParams<{
         eventId?: string;
+        reviewId?: string;
         prefillArtistId?: string;
         prefillVenueId?: string;
         prefillDate?: string;
@@ -23,12 +24,15 @@ export default function ReviewComposeScreen() {
 
     return (
         <EventReviewFlow
-            initialEventId={eventId ?? null}
+            initialEventId={editReviewId ? null : eventId ?? null}
+            existingReviewId={editReviewId ?? null}
             prefill={prefill}
             onClose={() => router.back()}
             onSubmitted={(eid, reviewId) => {
                 // App tutorial's review step: back to the tabs, where the tutorial moves on.
-                if (reportTourAction('review')) {
+                if (editReviewId) {
+                    router.replace(`/review/${reviewId ?? editReviewId}` as any);
+                } else if (reportTourAction('review')) {
                     router.back();
                 } else if (reviewId) {
                     router.replace(`/review/${reviewId}` as any);

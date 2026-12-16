@@ -14,7 +14,7 @@ import {
     Alert,
     Switch,
 } from 'react-native';
-import { CalendarDays, Check, ChevronLeft, X } from 'lucide-react-native';
+import { CalendarDays, ChevronLeft, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SynthText } from '../SynthText';
 import { SynthTokens } from '../../tokens/SynthTokens';
@@ -23,6 +23,8 @@ import { TAB_BAR_HEIGHT } from '../navigation/SynthTabBar';
 import {
     useReviewForm,
     REVIEW_FORM_INITIAL_DATA,
+    reviewRowToFormData,
+    type CategoryRatingKey,
     type ReviewFormData,
     type ReviewArtist,
     type ReviewVenue,
@@ -96,30 +98,30 @@ const VALUE_SUGGESTIONS = [
 ];
 
 function getStepLabels(flow: Flow): string[] {
-    if (!flow) return ['Select time'];
+    if (!flow) return ['Review length'];
     switch (flow) {
         case 'quick':
-            return ['Select time', 'Event details', 'Quick review', 'Submit'];
+            return ['Review length', 'The show', 'Your rating', 'Share'];
         case 'standard':
             return [
-                'Select time',
-                'Event details',
+                'Review length',
+                'The show',
                 'Artist performance',
                 'Venue',
-                'Review content',
-                'Submit',
+                'Your story',
+                'Share',
             ];
         case 'detailed':
             return [
-                'Select time',
-                'Event details',
+                'Review length',
+                'The show',
                 'Artist performance',
                 'Production',
                 'Venue',
                 'Location',
                 'Value',
-                'Review content',
-                'Submit',
+                'Your story',
+                'Share',
             ];
         default:
             return [];
@@ -136,6 +138,13 @@ function formatRowDate(raw: unknown): string {
         day: 'numeric',
         year: 'numeric',
     });
+}
+
+/** Add or remove one suggestion sentence from a category's feedback text. */
+export function toggleSentence(current: string | undefined, text: string): string {
+    const cur = (current || '').trim();
+    if (cur.includes(text)) return cur.replace(text, '').replace(/\s{2,}/g, ' ').trim();
+    return cur ? `${cur} ${text}` : text;
 }
 
 const STAR_SIZE = 46;
@@ -206,13 +215,28 @@ interface EventReviewFlowProps {
     onSubmitted?: (eventIdForReturn?: string, reviewId?: string) => void;
     /** Post tab draws the tab bar over this screen. The pushed compose screen does not. */
     reserveTabBar?: boolean;
+    /** Edit this review (must belong to the signed-in user) instead of writing a new one. */
+    existingReviewId?: string | null;
 }
 
 /** Breathing room between the last field and the footer or screen edge. */
 const CONTENT_END_GAP = 32;
 
-export function EventReviewFlow({ initialEventId, prefill, onClose, onSubmitted, reserveTabBar = false }: EventReviewFlowProps) {
+export function EventReviewFlow({
+    initialEventId,
+    prefill,
+    onClose,
+    onSubmitted,
+    reserveTabBar = false,
+    existingReviewId,
+}: EventReviewFlowProps) {
     const insets = useSafeAreaInsets();
+    const editing = !!existingReviewId;
+    const [editLoading, setEditLoading] = useState(editing);
+    const [unratedCategories, setUnratedCategories] = useState<CategoryRatingKey[]>([]);
+    // Callers pass an inline onClose; a ref keeps the one-time edit load from re-running on every render.
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
     const tabBarOffset = reserveTabBar ? TAB_BAR_HEIGHT + insets.bottom : 0;
     const [footerHeight, setFooterHeight] = useState(0);
     const {
@@ -228,7 +252,7 @@ export function EventReviewFlow({ initialEventId, prefill, onClose, onSubmitted,
         setLoading,
         setFormData,
         setStep,
-    } = useReviewForm();
+    } = useReviewForm(unratedCategories);
 
     const [userId, setUserId] = useState<string | null>(null);
     const draftChecked = useRef(false);
@@ -237,7 +261,7 @@ export function EventReviewFlow({ initialEventId, prefill, onClose, onSubmitted,
     const [videoUploading, setVideoUploading] = useState(false);
     const [photoUploading, setPhotoUploading] = useState(false);
     const mediaUploading = videoUploading || photoUploading;
-    const skipDraft = !!(initialEventId || prefill?.artistId || prefill?.venueId || prefill?.eventDate);
+    const skipDraft = editing || !!(initialEventId || prefill?.artistId || prefill?.venueId || prefill?.eventDate);
     // Writing from an event page used to skip drafts entirely, so backing out or an app kill
     // lost every step. Those get their own per-event draft; artist/venue/date prefills still skip.
     const draftKey = userId
@@ -245,7 +269,7 @@ export function EventReviewFlow({ initialEventId, prefill, onClose, onSubmitted,
             ? `${mobileReviewDraftStorageKey(userId)}:event:${initialEventId}`
             : mobileReviewDraftStorageKey(userId)
         : null;
-    const draftsEnabled = !skipDraft || !!initialEventId;
+    const draftsEnabled = !editing && (!skipDraft || !!initialEventId);
     const [previousVenueReview, setPreviousVenueReview] = useState<UserReview | null>(null);
     const [eventQuery, setEventQuery] = useState('');
     const [eventRows, setEventRows] = useState<any[]>([]);
@@ -282,8 +306,82 @@ export function EventReviewFlow({ initialEventId, prefill, onClose, onSubmitted,
     }, [updateFormData]);
 
     useEffect(() => {
-        void supabase.auth.getSession().then(({ data }) => setUserId(data.session?.user?.id ?? null));
-    }, []);
+        void supabase.auth.getSession().then(({ data }) => {
+            const id = data.session?.user?.id ?? null;
+            setUserId(id);
+            // Signed out: the edit load never starts, so close instead of spinning forever.
+            if (!id && editing) {
+                showToast('Sign in to edit your review.', { title: 'Could not open review' });
+                onCloseRef.current();
+            }
+        });
+    }, [editing]);
+
+    useEffect(() => {
+        if (!existingReviewId || !userId) return;
+        let cancelled = false;
+        void (async () => {
+            const { data: row, error } = await supabase
+                .from('reviews')
+                .select('*')
+                .eq('id', existingReviewId)
+                .maybeSingle();
+            if (cancelled) return;
+            if (error || !row || (row as any).user_id !== userId) {
+                showToast('You can only edit your own reviews.', { title: 'Could not open review' });
+                onCloseRef.current();
+                return;
+            }
+            const r = row as Record<string, any>;
+            // A hidden ticket price lives in the author-only table; load it so saving keeps it.
+            if (r.show_ticket_price === false && r.ticket_price_paid == null) {
+                const { data: hidden } = await supabase
+                    .from('review_ticket_prices' as any)
+                    .select('ticket_price_paid')
+                    .eq('review_id', r.id)
+                    .maybeSingle();
+                if ((hidden as any)?.ticket_price_paid != null) r.ticket_price_paid = (hidden as any).ticket_price_paid;
+            }
+            const nameOf = async (table: string, id: unknown): Promise<string | null> => {
+                if (typeof id !== 'string' || !id) return null;
+                const { data } = await supabase.from(table as any).select('name').eq('id', id).maybeSingle();
+                return (data as any)?.name ?? null;
+            };
+            let artist: ReviewArtist | null = null;
+            let venue: ReviewVenue | null = null;
+            const artistName = await nameOf('artists', r.artist_id);
+            if (artistName) artist = { id: r.artist_id, name: artistName, is_from_database: true };
+            else {
+                const n = await nameOf('user_created_artists', r.user_created_artist_id);
+                if (n) artist = { id: r.user_created_artist_id, name: n, user_created: true };
+            }
+            const venueName = await nameOf('venues', r.venue_id);
+            if (venueName) venue = { id: r.venue_id, name: venueName, is_from_database: true };
+            else {
+                const n = await nameOf('user_created_venues', r.user_created_venue_id);
+                if (n) venue = { id: r.user_created_venue_id, name: n, user_created: true };
+            }
+            if ((!artist || !venue) && r.event_id) {
+                const ev = await EventService.getEventById(r.event_id);
+                if (!artist && ev?.artist_name) {
+                    artist = { id: ev.artist_id || `manual-${ev.artist_name}`, name: ev.artist_name, is_from_database: !!ev.artist_id };
+                }
+                if (!venue && ev?.venue_name) {
+                    venue = { id: ev.venue_id || `manual-${ev.venue_name}`, name: ev.venue_name, is_from_database: !!ev.venue_id };
+                }
+            }
+            if (cancelled) return;
+            const mapped = reviewRowToFormData(r, artist, venue);
+            setUnratedCategories(mapped.unratedCategories);
+            setFormData(mapped.formData);
+            // The show is already chosen: open on the first score; Back still reaches it.
+            setStep(3);
+            setEditLoading(false);
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, [existingReviewId, userId, setFormData, setStep]);
 
     useEffect(() => {
         if (!prefill) return;
@@ -413,11 +511,11 @@ export function EventReviewFlow({ initialEventId, prefill, onClose, onSubmitted,
                 setPreviousVenueReview(null);
                 return;
             }
-            const prev = await EventReviewSubmitService.getPreviousVenueReview(userId, vid);
+            const prev = await EventReviewSubmitService.getPreviousVenueReview(userId, vid, existingReviewId ?? undefined);
             setPreviousVenueReview(prev);
         };
         void run();
-    }, [userId, formData.selectedVenue?.id, formData.selectedVenue?.is_from_database]);
+    }, [userId, formData.selectedVenue?.id, formData.selectedVenue?.is_from_database, existingReviewId]);
 
     useEffect(() => {
         let cancelled = false;
@@ -613,18 +711,16 @@ export function EventReviewFlow({ initialEventId, prefill, onClose, onSubmitted,
         return [];
     }, [flow, formData]);
 
+    const sharingExtras = [
+        formData.reviewText ? 'your story' : null,
+        formData.photos.length ? `${formData.photos.length} photo${formData.photos.length !== 1 ? 's' : ''}` : null,
+        formData.attendees.length ? `${formData.attendees.length} tagged` : null,
+        formData.ticketPricePaid ? `$${formData.ticketPricePaid} ticket` : null,
+    ].filter(Boolean) as string[];
+
     /** Final step: matches web `PrivacySubmitStep` — summary + public/private choice. */
     const renderPrivacySubmitSection = () => (
         <View style={styles.section}>
-            <SynthText variant="meta" color="brand" style={styles.center}>
-                FINAL STEP
-            </SynthText>
-            <SynthText variant="h2" style={styles.center}>
-                Review & share
-            </SynthText>
-            <SynthText variant="meta" color="secondary" style={[styles.center, styles.mb8]}>
-                Take a final look at your ratings and choose who can see your review.
-            </SynthText>
 
             {/* Rating summary card */}
             <View style={styles.summaryCard}>
@@ -653,50 +749,12 @@ export function EventReviewFlow({ initialEventId, prefill, onClose, onSubmitted,
                 ) : null}
             </View>
 
-            {/* What you're sharing checklist */}
-            <View style={styles.sharingCard}>
-                <SynthText variant="accent" style={styles.mb8}>What you're sharing</SynthText>
-                {formData.selectedArtist?.name && formData.selectedVenue?.name ? (
-                    <View style={styles.checkRow}>
-                        <Check size={16} color={SynthTokens.colors.success} style={styles.checkMark} />
-                        <SynthText variant="meta">
-                            <SynthText variant="meta" style={{ fontWeight: '700' }}>{formData.selectedArtist.name}</SynthText>
-                            {' at '}
-                            <SynthText variant="meta" style={{ fontWeight: '700' }}>{formData.selectedVenue.name}</SynthText>
-                        </SynthText>
-                    </View>
-                ) : null}
-                {formData.eventDate ? (
-                    <View style={styles.checkRow}>
-                        <Check size={16} color={SynthTokens.colors.success} style={styles.checkMark} />
-                        <SynthText variant="meta">{formData.eventDate}</SynthText>
-                    </View>
-                ) : null}
-                {formData.ticketPricePaid ? (
-                    <View style={styles.checkRow}>
-                        <Check size={16} color={SynthTokens.colors.success} style={styles.checkMark} />
-                        <SynthText variant="meta">Ticket price: ${formData.ticketPricePaid}</SynthText>
-                    </View>
-                ) : null}
-                {formData.reviewText ? (
-                    <View style={styles.checkRow}>
-                        <Check size={16} color={SynthTokens.colors.success} style={styles.checkMark} />
-                        <SynthText variant="meta">Written story ({formData.reviewText.length} characters)</SynthText>
-                    </View>
-                ) : null}
-                {formData.photos.length > 0 ? (
-                    <View style={styles.checkRow}>
-                        <Check size={16} color={SynthTokens.colors.success} style={styles.checkMark} />
-                        <SynthText variant="meta">{formData.photos.length} photo{formData.photos.length !== 1 ? 's' : ''} attached</SynthText>
-                    </View>
-                ) : null}
-                {formData.attendees.length > 0 ? (
-                    <View style={styles.checkRow}>
-                        <Check size={16} color={SynthTokens.colors.success} style={styles.checkMark} />
-                        <SynthText variant="meta">{formData.attendees.length} attendee{formData.attendees.length !== 1 ? 's' : ''} tagged</SynthText>
-                    </View>
-                ) : null}
-            </View>
+            {/* Artist, venue and date are already on the card; list only the extras. */}
+            {sharingExtras.length > 0 ? (
+                <SynthText variant="meta" color="secondary" style={styles.mt8}>
+                    Also included: {sharingExtras.join(' · ')}
+                </SynthText>
+            ) : null}
 
             <SynthText variant="body" style={styles.privacySectionTitle}>
                 Who can see this review?
@@ -774,7 +832,7 @@ export function EventReviewFlow({ initialEventId, prefill, onClose, onSubmitted,
         setLoading(true);
         let res: Awaited<ReturnType<typeof submitEventReviewFromForm>>;
         try {
-            res = await submitEventReviewFromForm(userId, formData, currentFlow);
+            res = await submitEventReviewFromForm(userId, formData, currentFlow, existingReviewId ?? undefined);
         } finally {
             submittingRef.current = false;
             setLoading(false);
@@ -785,14 +843,18 @@ export function EventReviewFlow({ initialEventId, prefill, onClose, onSubmitted,
         }
         if (draftKey) void AsyncStorage.removeItem(draftKey);
         const outEvent = res.eventId ?? initialEventId ?? undefined;
-        // The end of the main flow gets a moment: the show lands in the passport as a ticket stub.
-        showTicketStub({
-            artist: formData.selectedArtist?.name || formData.selectedVenue?.name || 'Your show',
-            venue: formData.selectedArtist?.name ? formData.selectedVenue?.name : undefined,
-            date: formData.eventDate,
-        });
-        onSubmitted?.(outEvent, res.submittedReview?.id ?? undefined);
-    }, [userId, formData, currentFlow, setLoading, onSubmitted, initialEventId, draftKey]);
+        if (editing) {
+            showToast('Your review is updated.');
+        } else {
+            // The end of the main flow gets a moment: the show lands in the passport as a ticket stub.
+            showTicketStub({
+                artist: formData.selectedArtist?.name || formData.selectedVenue?.name || 'Your show',
+                venue: formData.selectedArtist?.name ? formData.selectedVenue?.name : undefined,
+                date: formData.eventDate,
+            });
+        }
+        onSubmitted?.(outEvent, res.submittedReview?.id ?? existingReviewId ?? undefined);
+    }, [userId, formData, currentFlow, setLoading, onSubmitted, initialEventId, draftKey, editing, existingReviewId]);
 
     const renderMediaFields = () =>
         userId ? (
@@ -997,44 +1059,49 @@ export function EventReviewFlow({ initialEventId, prefill, onClose, onSubmitted,
         const fbVal = formData[config.feedbackKey] as string;
         return (
             <View style={styles.section}>
-                <SynthText variant="meta" color="brand">
-                    {config.title.toUpperCase()}
-                </SynthText>
-                <SynthText variant="accent" style={styles.mt8}>
-                    {config.subtitle}
-                </SynthText>
+                <SynthText variant="h2">{config.subtitle}</SynthText>
                 <StarPicker value={rVal} onChange={(v) => updateFormData({ [config.ratingKey]: v } as any)} />
                 {(errors as any)[config.ratingKey] ? (
                     <SynthText variant="meta" style={styles.err}>
                         {(errors as any)[config.ratingKey]}
                     </SynthText>
                 ) : null}
+                {/* Taps instead of a notes box: the story step is the one place to write. */}
                 <SynthText variant="meta" color="secondary" style={styles.mt12}>
-                    Notes (optional)
+                    What stood out? (optional)
                 </SynthText>
-                <TextInput
-                    style={styles.area}
-                    multiline
-                    placeholder="Add specifics…"
-                    placeholderTextColor={SynthTokens.colors.neutral600}
-                    value={fbVal}
-                    onChangeText={(t) => updateFormData({ [config.feedbackKey]: t } as any)}
-                />
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll}>
-                    {config.suggestions.map((s) => (
-                        <Pressable
-                            key={s.id}
-                            style={styles.chip}
-                            onPress={() =>
-                                updateFormData({
-                                    [config.feedbackKey]: s.description || s.label,
-                                } as any)
-                            }
-                        >
-                            <SynthText variant="meta">{s.label}</SynthText>
-                        </Pressable>
-                    ))}
-                </ScrollView>
+                <View style={styles.chipWrap}>
+                    {config.suggestions.map((s) => {
+                        const text = s.description || s.label;
+                        const on = !!fbVal && fbVal.includes(text);
+                        return (
+                            <Pressable
+                                key={s.id}
+                                style={[styles.chip, on && styles.chipOn]}
+                                accessibilityRole="button"
+                                accessibilityState={{ selected: on }}
+                                onPress={() =>
+                                    updateFormData({ [config.feedbackKey]: toggleSentence(fbVal, text) } as any)
+                                }
+                            >
+                                <SynthText variant="meta" style={on ? styles.chipOnTxt : undefined}>{s.label}</SynthText>
+                            </Pressable>
+                        );
+                    })}
+                </View>
+                {/* Typed notes (e.g. copied from a past venue review) stay visible and editable. */}
+                {config.suggestions
+                    .reduce((rest, s) => rest.replace(s.description || s.label, ''), fbVal || '')
+                    .trim() ? (
+                    <TextInput
+                        style={[styles.input, styles.mt12]}
+                        multiline
+                        scrollEnabled={false}
+                        value={fbVal}
+                        onChangeText={(t) => updateFormData({ [config.feedbackKey]: t } as any)}
+                        accessibilityLabel={`${config.title} notes`}
+                    />
+                ) : null}
                 {config.ratingKey === 'venueRating' || config.ratingKey === 'locationRating' ? (
                     previousVenueReview ? (
                         <Pressable
@@ -1070,38 +1137,12 @@ export function EventReviewFlow({ initialEventId, prefill, onClose, onSubmitted,
         if (currentStep === 1) {
             return (
                 <View style={styles.section}>
-                    <SynthText variant="meta" color="brand" style={styles.center}>
-                        Get started
-                    </SynthText>
-                    <SynthText variant="h2" style={styles.center}>
-                        How much time do you want to spend?
-                    </SynthText>
-                    <SynthText variant="meta" color="secondary" style={[styles.center, styles.mb8]}>
-                        Choose the review style that works best for you.
-                    </SynthText>
+                    <SynthText variant="h2">How much time do you have?</SynthText>
                     {(
                         [
-                            {
-                                v: '1min' as const,
-                                minutes: '1',
-                                t: '1 Minute',
-                                sub: 'Quick Review',
-                                d: 'Overall rating + brief text',
-                            },
-                            {
-                                v: '3min' as const,
-                                minutes: '3',
-                                t: '3 Minutes',
-                                sub: 'Standard Review',
-                                d: 'Key ratings + text + photos',
-                            },
-                            {
-                                v: '5min' as const,
-                                minutes: '5',
-                                t: '5 Minutes',
-                                sub: 'Detailed Review',
-                                d: 'Full category breakdown + story',
-                            },
+                            { v: '1min' as const, minutes: '1', t: 'Quick', d: 'A star rating and a few words' },
+                            { v: '3min' as const, minutes: '3', t: 'Standard', d: 'Rate the artist and venue, add photos' },
+                            { v: '5min' as const, minutes: '5', t: 'Detailed', d: 'Rate five parts of the night, add photos and ticket price' },
                         ] as const
                     ).map((opt) => {
                         const sel = formData.reviewDuration === opt.v;
@@ -1109,29 +1150,20 @@ export function EventReviewFlow({ initialEventId, prefill, onClose, onSubmitted,
                             <Pressable
                                 key={opt.v}
                                 style={[styles.durationCard, sel && styles.durationCardOn]}
+                                accessibilityRole="button"
+                                accessibilityLabel={`${opt.t}, ${opt.minutes} minute${opt.minutes === '1' ? '' : 's'}. ${opt.d}`}
                                 onPress={() => {
                                     updateFormData({ reviewDuration: opt.v });
                                     setTimeout(() => nextStep(), 120);
                                 }}
                             >
-                                <View style={styles.durationCardInner}>
-                                    <View style={[styles.durationBadge, sel && styles.durationBadgeOn]}>
-                                        <SynthText variant="h2" style={styles.durationBadgeTxt}>
-                                            {opt.minutes}
-                                        </SynthText>
-                                        <SynthText variant="meta" color="secondary" style={styles.durationBadgeSub}>
-                                            min
-                                        </SynthText>
-                                    </View>
-                                    <View style={styles.durationTextCol}>
-                                        <SynthText variant="accent">{opt.t}</SynthText>
-                                        <SynthText variant="meta" color="brand">
-                                            {opt.sub}
-                                        </SynthText>
-                                        <SynthText variant="meta" color="secondary">
-                                            {opt.d}
-                                        </SynthText>
-                                    </View>
+                                <View style={styles.durationStub}>
+                                    <SynthText variant="h2" style={styles.durationNum}>{opt.minutes}</SynthText>
+                                    <SynthText variant="meta" color="secondary">min</SynthText>
+                                </View>
+                                <View style={styles.durationTextCol}>
+                                    <SynthText variant="accent">{opt.t}</SynthText>
+                                    <SynthText variant="meta" color="secondary">{opt.d}</SynthText>
                                 </View>
                             </Pressable>
                         );
@@ -1154,7 +1186,7 @@ export function EventReviewFlow({ initialEventId, prefill, onClose, onSubmitted,
                     const max = 200;
                     return (
                         <View style={styles.section}>
-                            <SynthText variant="h2">Quick review</SynthText>
+                            <SynthText variant="h2">How was the show?</SynthText>
                             <StarPicker
                                 value={formData.rating}
                                 onChange={(v) => updateFormData({ rating: v })}
@@ -1223,7 +1255,7 @@ export function EventReviewFlow({ initialEventId, prefill, onClose, onSubmitted,
                 const max = 400;
                 return (
                     <View style={styles.section}>
-                        <SynthText variant="h2">Review content</SynthText>
+                        <SynthText variant="h2">What should the next fan know?</SynthText>
                         <TextInput
                             style={styles.area}
                             multiline
@@ -1233,7 +1265,7 @@ export function EventReviewFlow({ initialEventId, prefill, onClose, onSubmitted,
                             // Grow with the text instead of scrolling inside the box, so a swipe
                             // that starts on it scrolls the page.
                             scrollEnabled={false}
-                            placeholder="What made this night unforgettable? Any standout moments future fans should know?"
+                            placeholder="The moment you\u2019ll remember, the song that hit, what to skip"
                             placeholderTextColor={SynthTokens.colors.neutral600}
                         />
                         <SynthText variant="meta" color="secondary">
@@ -1271,51 +1303,12 @@ export function EventReviewFlow({ initialEventId, prefill, onClose, onSubmitted,
             if (currentStep === 4) return renderCategory(categoryConfigs[3]!);
             if (currentStep === 5) return renderCategory(categoryConfigs[4]!);
             if (currentStep === 6) return renderCategory(categoryConfigs[5]!);
-            if (currentStep === 7) {
-                return renderCategory(
-                    categoryConfigs[6]!,
-                    <View style={styles.mt12}>
-                        <SynthText variant="meta">Ticket price paid (shown on your review)</SynthText>
-                        <TextInput
-                            style={styles.input}
-                            keyboardType="decimal-pad"
-                            value={formData.ticketPricePaid}
-                            onChangeText={(t) => updateFormData({ ticketPricePaid: t })}
-                            placeholder="e.g. 78.50"
-                            placeholderTextColor={SynthTokens.colors.neutral600}
-                        />
-                        {errors.ticketPricePaid ? (
-                            <SynthText variant="meta" style={styles.err}>
-                                {errors.ticketPricePaid}
-                            </SynthText>
-                        ) : null}
-                        <SynthText variant="meta" style={styles.mt12}>
-                            Would you recommend it at this price?
-                        </SynthText>
-                        <View style={styles.recommendRow}>
-                            {([true, false] as const).map((value) => {
-                                const on = formData.recommendAtPrice === value;
-                                return (
-                                    <Pressable
-                                        key={String(value)}
-                                        style={[styles.chip, on && styles.durationCardOn]}
-                                        accessibilityRole="button"
-                                        accessibilityState={{ selected: on }}
-                                        onPress={() => updateFormData({ recommendAtPrice: on ? null : value })}
-                                    >
-                                        <SynthText variant="body">{value ? 'Yes' : 'No'}</SynthText>
-                                    </Pressable>
-                                );
-                            })}
-                        </View>
-                    </View>
-                );
-            }
+            if (currentStep === 7) return renderCategory(categoryConfigs[6]!);
             if (currentStep === 8) {
                 const max = 500;
                 return (
                     <View style={styles.section}>
-                        <SynthText variant="h2">Review content</SynthText>
+                        <SynthText variant="h2">What should the next fan know?</SynthText>
                         <TextInput
                             style={styles.area}
                             multiline
@@ -1325,7 +1318,7 @@ export function EventReviewFlow({ initialEventId, prefill, onClose, onSubmitted,
                             // Grow with the text instead of scrolling inside the box, so a swipe
                             // that starts on it scrolls the page.
                             scrollEnabled={false}
-                            placeholder="What made this night unforgettable? Any standout moments future fans should know?"
+                            placeholder="The moment you\u2019ll remember, the song that hit, what to skip"
                             placeholderTextColor={SynthTokens.colors.neutral600}
                         />
                         <SynthText variant="meta" color="secondary">
@@ -1337,6 +1330,41 @@ export function EventReviewFlow({ initialEventId, prefill, onClose, onSubmitted,
                             </SynthText>
                         ) : null}
                         {renderMediaFields()}
+                        <View style={styles.mt12}>
+                            <SynthText variant="meta">What did you pay? (optional)</SynthText>
+                            <TextInput
+                                style={styles.input}
+                                keyboardType="decimal-pad"
+                                value={formData.ticketPricePaid}
+                                onChangeText={(t) => updateFormData({ ticketPricePaid: t })}
+                                placeholder="e.g. 78.50"
+                                placeholderTextColor={SynthTokens.colors.neutral600}
+                            />
+                            {errors.ticketPricePaid ? (
+                                <SynthText variant="meta" style={styles.err}>
+                                    {errors.ticketPricePaid}
+                                </SynthText>
+                            ) : null}
+                            <SynthText variant="meta" style={styles.mt12}>
+                                Would you recommend it at this price?
+                            </SynthText>
+                            <View style={styles.recommendRow}>
+                                {([true, false] as const).map((value) => {
+                                    const on = formData.recommendAtPrice === value;
+                                    return (
+                                        <Pressable
+                                            key={String(value)}
+                                            style={[styles.chip, on && styles.durationCardOn]}
+                                            accessibilityRole="button"
+                                            accessibilityState={{ selected: on }}
+                                            onPress={() => updateFormData({ recommendAtPrice: on ? null : value })}
+                                        >
+                                            <SynthText variant="body">{value ? 'Yes' : 'No'}</SynthText>
+                                        </Pressable>
+                                    );
+                                })}
+                            </View>
+                        </View>
                         {userId ? (
                             <MobileAttendeeSelector
                                 value={formData.attendees}
@@ -1363,23 +1391,26 @@ export function EventReviewFlow({ initialEventId, prefill, onClose, onSubmitted,
         setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 300);
     };
 
-    const stepContent = renderStep();
+    const stepContent = editLoading ? <ActivityIndicator style={styles.mt12} /> : renderStep();
 
     const onBack = () => {
-        if (currentStep <= 1) onClose();
+        // Editing never shows the length picker, so Back from the show leaves.
+        if (currentStep <= (editing ? 2 : 1)) onClose();
         else prevStep();
     };
 
     const showContinue =
+        !editLoading &&
         currentStep > 1 &&
         !(flow === 'quick' && currentStep === 4) &&
         !(flow === 'standard' && currentStep === 6) &&
         !(flow === 'detailed' && currentStep === 9);
 
     const showSubmit =
-        (flow === 'quick' && currentStep === 4) ||
-        (flow === 'standard' && currentStep === 6) ||
-        (flow === 'detailed' && currentStep === 9);
+        !editLoading &&
+        ((flow === 'quick' && currentStep === 4) ||
+            (flow === 'standard' && currentStep === 6) ||
+            (flow === 'detailed' && currentStep === 9));
 
     const hasFooterAction = showContinue || showSubmit;
     const footerBottomPad = reserveTabBar ? 12 : insets.bottom + 12;
@@ -1415,14 +1446,18 @@ export function EventReviewFlow({ initialEventId, prefill, onClose, onSubmitted,
                     <ChevronLeft size={28} color={SynthTokens.colors.neutral900} />
                 </Pressable>
                 <View style={styles.headerMid}>
-                    <SynthText variant="meta" color="secondary" style={styles.center}>
-                        {currentFlow ? `${stepLabels[currentStep - 1] ?? 'Review'}` : 'Review'}
-                    </SynthText>
-                    <SynthText variant="meta" color="secondary" style={styles.center}>
-                        Step {currentStep} / {totalSteps}
+                    <SynthText variant="body" style={[styles.center, styles.headerTitle]}>
+                        {editing ? 'Edit review' : currentFlow ? `${stepLabels[currentStep - 1] ?? 'Review'}` : 'Review'}
                     </SynthText>
                 </View>
                 <View style={styles.back} />
+                <View
+                    style={styles.progressTrack}
+                    accessibilityRole="progressbar"
+                    accessibilityLabel={`Step ${currentStep} of ${totalSteps}`}
+                >
+                    <View style={[styles.progressFill, { width: `${(currentStep / Math.max(totalSteps, 1)) * 100}%` }]} />
+                </View>
             </View>
             <ScrollView
                 ref={scrollRef}
@@ -1463,7 +1498,7 @@ export function EventReviewFlow({ initialEventId, prefill, onClose, onSubmitted,
                             <ActivityIndicator color="#FFFDFA" />
                         ) : (
                             <SynthText variant="body" style={styles.primaryBtnText}>
-                                Submit review
+                                {editing ? 'Save changes' : 'Submit review'}
                             </SynthText>
                         )}
                     </Pressable>
@@ -1482,8 +1517,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         paddingHorizontal: 8,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: SynthTokens.colors.neutral200,
+        paddingBottom: 6,
     },
     headerMid: { flex: 1 },
     back: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
@@ -1548,7 +1582,12 @@ const styles = StyleSheet.create({
     starFill: { position: 'absolute', left: 0, top: 0, width: STAR_SIZE, height: STAR_SIZE, overflow: 'hidden' },
     starFillHalf: { width: STAR_SIZE / 2 },
     starHit: { position: 'absolute', top: 0, bottom: 0, width: STAR_SIZE / 2 },
-    chipScroll: { marginTop: 8, maxHeight: 44 },
+    chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
+    chipOn: { borderColor: SynthTokens.colors.brandPink500, backgroundColor: SynthTokens.colors.brandPink500 },
+    chipOnTxt: { color: '#FFFDFA' },
+    headerTitle: { fontSize: 16, fontWeight: '600', color: SynthTokens.colors.neutral900 },
+    progressTrack: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 2, backgroundColor: SynthTokens.colors.neutral200 },
+    progressFill: { height: 2, backgroundColor: SynthTokens.colors.brandPink500 },
     recommendRow: { flexDirection: 'row', marginTop: 8 },
     chip: {
         borderWidth: 1,
@@ -1556,14 +1595,16 @@ const styles = StyleSheet.create({
         borderRadius: 20,
         paddingHorizontal: 12,
         paddingVertical: 8,
-        marginRight: 8,
         backgroundColor: SynthTokens.colors.neutral0,
     },
     durationCard: {
-        borderWidth: 2,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 16,
+        borderWidth: 1,
         borderColor: SynthTokens.colors.neutral200,
         borderRadius: 16,
-        padding: 14,
+        padding: 16,
         marginTop: 12,
         backgroundColor: SynthTokens.colors.neutral0,
     },
@@ -1571,34 +1612,13 @@ const styles = StyleSheet.create({
         borderColor: SynthTokens.colors.brandPink500,
         backgroundColor: SynthTokens.colors.brandPink050,
     },
-    durationCardInner: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 14,
-    },
-    durationBadge: {
-        width: 64,
-        height: 64,
-        borderRadius: 14,
-        backgroundColor: SynthTokens.colors.neutral100,
-        borderWidth: 2,
-        borderColor: SynthTokens.colors.neutral200,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    durationBadgeOn: {
-        borderColor: SynthTokens.colors.brandPink500,
-        backgroundColor: SynthTokens.colors.neutral0,
-    },
-    durationBadgeTxt: {
-        fontSize: 22,
-        fontWeight: '700',
+    durationStub: { width: 44, alignItems: 'center' },
+    durationNum: {
+        fontSize: 28,
+        lineHeight: 32,
+        fontWeight: '600',
         color: SynthTokens.colors.brandPink500,
-        lineHeight: 26,
-    },
-    durationBadgeSub: {
-        fontSize: 11,
-        marginTop: -2,
+        fontVariant: ['tabular-nums'],
     },
     durationTextCol: {
         flex: 1,
@@ -1644,22 +1664,6 @@ const styles = StyleSheet.create({
         paddingVertical: 6,
         alignItems: 'center',
         minWidth: 80,
-    },
-    sharingCard: {
-        backgroundColor: SynthTokens.colors.neutral0,
-        borderRadius: 14,
-        borderWidth: 1,
-        borderColor: SynthTokens.colors.neutral200,
-        padding: 14,
-        gap: 8,
-    },
-    checkRow: {
-        flexDirection: 'row',
-        alignItems: 'flex-start',
-        gap: 8,
-    },
-    checkMark: {
-        marginTop: 1,
     },
     recommendedBadge: {
         color: SynthTokens.colors.brandPink500,

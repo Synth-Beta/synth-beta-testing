@@ -1,0 +1,167 @@
+{
+ "duration": 14.995,
+ "captions": [
+  {
+   "start": 0.0,
+   "end": 0.589,
+   "text": "five types of"
+  },
+  {
+   "start": 0.589,
+   "end": 1.279,
+   "text": "house music that"
+  },
+  {
+   "start": 1.279,
+   "end": 2.22,
+   "text": "says everything about you"
+  },
+  {
+   "start": 2.22,
+   "end": 3.075,
+   "text": "one deep house"
+  },
+  {
+   "start": 3.075,
+   "end": 3.635,
+   "text": "you journal and"
+  },
+  {
+   "start": 3.635,
+   "end": 4.222,
+   "text": "drink matcha"
+  },
+  {
+   "start": 4.222,
+   "end": 5.146,
+   "text": "two tech house"
+  },
+  {
+   "start": 5.146,
+   "end": 5.826,
+   "text": "you request one"
+  },
+  {
+   "start": 5.826,
+   "end": 6.386,
+   "text": "more song at"
+  },
+  {
+   "start": 6.386,
+   "end": 6.775,
+   "text": "5am"
+  },
+  {
+   "start": 6.775,
+   "end": 7.825,
+   "text": "three afro house"
+  },
+  {
+   "start": 7.825,
+   "end": 8.751,
+   "text": "discovered black coffee"
+  },
+  {
+   "start": 8.751,
+   "end": 9.778,
+   "text": "before tiktok did"
+  },
+  {
+   "start": 9.778,
+   "end": 10.976,
+   "text": "four uk garage"
+  },
+  {
+   "start": 10.976,
+   "end": 11.716,
+   "text": "sambas is your"
+  },
+  {
+   "start": 11.716,
+   "end": 12.518,
+   "text": "whole personality"
+  },
+  {
+   "start": 12.518,
+   "end": 13.576,
+   "text": "five kettama house"
+  },
+  {
+   "start": 13.576,
+   "end": 14.277,
+   "text": "you're just better"
+  },
+  {
+   "start": 14.277,
+   "end": 14.995,
+   "text": "comment yours"
+  }
+ ],
+ "beats": {
+  "list": 2.22,
+  "comment": 14.277
+ },
+ "list": [
+  {
+   "header": "1. deep house",
+   "at": 2.22,
+   "photos": [
+    {
+     "at": 3.235,
+     "src": "synth7/img/wm_4628b4a990.jpg"
+    },
+    {
+     "at": 3.735,
+     "src": "synth7/img/wm_1bf3110c04.jpg"
+    },
+    {
+     "at": 4.085,
+     "src": "synth7/img/wm_7c498891ac.jpg"
+    }
+   ]
+  },
+  {
+   "header": "2. tech house",
+   "at": 4.222,
+   "photos": [
+    {
+     "at": 4.626,
+     "src": "synth7/img/wm_76a776d6f9.jpg"
+    },
+    {
+     "at": 6.386,
+     "src": "synth7/img/wm_4d88ab7dfd.jpg"
+    }
+   ]
+  },
+  {
+   "header": "3. afro house",
+   "at": 6.775,
+   "photos": [
+    {
+     "at": 8.371,
+     "src": "synth7/img/blackcoffee.jpg"
+    }
+   ]
+  },
+  {
+   "header": "4. uk garage",
+   "at": 9.778,
+   "photos": [
+    {
+     "at": 9.778,
+     "src": "synth7/img/wm_7f4c3f4911.jpg"
+    },
+    {
+     "at": 9.778,
+     "src": "synth7/img/wm_8ba88b5b0e.jpg"
+    }
+   ]
+  },
+  {
+   "header": "5. kettama house",
+   "at": 12.518,
+   "photos": []
+  }
+ ]
+}

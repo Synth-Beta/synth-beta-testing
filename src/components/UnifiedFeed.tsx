@@ -2133,7 +2133,7 @@ export const UnifiedFeed = ({
                       </AvatarFallback>
                     </Avatar>
                     <div>
-                      <h3 className="font-semibold text-sm text-gray-900">{item.author?.name || 'Anonymous'}</h3>
+                      <h3 className="font-semibold text-sm text-[var(--neutral-900)]">{item.author?.name || 'Anonymous'}</h3>
                       <p className="text-xs text-gray-500">{item.type.charAt(0).toUpperCase() + item.type.slice(1)}</p>
                     </div>
                   </div>
@@ -2153,7 +2153,7 @@ export const UnifiedFeed = ({
               <div className="space-y-3">
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <h2 className="font-bold text-lg text-gray-900">
+                    <h2 className="font-bold text-lg text-[var(--neutral-900)]">
                       {item.event_data?.artist_name ? (
                         <span>
                           <button
@@ -2257,7 +2257,7 @@ export const UnifiedFeed = ({
                           'flex items-center gap-1 text-sm transition-colors px-3 py-1 rounded-md',
                           interestedEvents.has(item.event_data.id)
                             ? 'bg-pink-500 text-white hover:bg-pink-600'
-                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                            : 'bg-[var(--neutral-100)] text-[var(--neutral-600)] hover:bg-[var(--neutral-200)]'
                         )}
                       >
                         <Heart className={cn('w-4 h-4', interestedEvents.has(item.event_data.id) && 'fill-current')} />
@@ -2523,7 +2523,7 @@ export const UnifiedFeed = ({
         <div className={headerSpacingClass}>
           <div>
               {shouldShowHeaderTitle && (
-                <h1 className="text-3xl font-bold text-gray-900">{normalizedHeaderTitle}</h1>
+                <h1 className="text-3xl font-bold text-[var(--neutral-900)]">{normalizedHeaderTitle}</h1>
               )}
               {shouldShowHeaderSubtitle && (
                 <p className="var(--neutral-600) mt-2">{normalizedHeaderSubtitle}</p>
@@ -2671,7 +2671,7 @@ export const UnifiedFeed = ({
                         </AvatarFallback>
                       </Avatar>
                       <div>
-                        <h3 className="font-semibold text-sm text-gray-900">{item.author?.name || 'Anonymous'}</h3>
+                        <h3 className="font-semibold text-sm text-[var(--neutral-900)]">{item.author?.name || 'Anonymous'}</h3>
                         <p className="text-xs text-gray-500">
                           {item.type.charAt(0).toUpperCase() + item.type.slice(1)}
                         </p>
@@ -2694,7 +2694,7 @@ export const UnifiedFeed = ({
                   <div className="space-y-3">
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <h2 className="font-bold text-lg text-gray-900">
+                        <h2 className="font-bold text-lg text-[var(--neutral-900)]">
                           {item.title}
                         </h2>
                         <div className="flex items-center gap-2">
@@ -2769,7 +2769,7 @@ export const UnifiedFeed = ({
                             className={`flex items-center gap-1 text-sm transition-colors px-3 py-1 rounded-md ${
                               interestedEvents.has(item.event_data.id) 
                                 ? 'bg-pink-500 text-white hover:bg-pink-600' 
-                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                : 'bg-[var(--neutral-100)] text-[var(--neutral-600)] hover:bg-[var(--neutral-200)]'
                             }`}
                           >
                             <Heart className={`w-4 h-4 ${interestedEvents.has(item.event_data.id) ? 'fill-current' : ''}`} />
@@ -3267,12 +3267,12 @@ export const UnifiedFeed = ({
           >
             {/* News Source Filter */}
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-gray-900">Music News</h2>
+              <h2 className="text-lg font-semibold text-[var(--neutral-900)]">Music News</h2>
               <div className="flex items-center gap-2">
                 <select
                   value={newsSource}
                   onChange={(e) => setNewsSource(e.target.value)}
-                  className="px-3 py-1 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-pink-500"
+                  className="px-3 py-1 text-sm border border-[var(--neutral-200)] rounded-lg bg-[var(--neutral-0)] text-[var(--neutral-900)] focus:outline-none focus:ring-2 focus:ring-pink-500"
                 >
                   <option value="all">All Sources</option>
                   <option value="pitchfork">Pitchfork</option>

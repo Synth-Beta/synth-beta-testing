@@ -107,7 +107,7 @@ export const ThreadReviewCard: React.FC<ThreadReviewCardProps> = ({ review, curr
           <View style={styles.imageWrap}>
             <SafeImage uri={imageUri} style={styles.image} contentFit="cover" transition={200} />
             <View style={styles.cornerLabelWrap} pointerEvents="none">
-              <Text style={styles.cornerLabelText}>{chip.toUpperCase()}</Text>
+              <Text style={styles.cornerLabelText}>{chip}</Text>
             </View>
             {dateBadge ? (
               <View style={styles.dateBadge} pointerEvents="none">
@@ -237,9 +237,8 @@ const styles = StyleSheet.create({
   },
   cornerLabelText: {
     color: SynthTokens.colors.neutral50,
-    fontWeight: '700',
-    fontSize: 10,
-    letterSpacing: 0.6,
+    fontWeight: '600',
+    fontSize: 12,
   },
   dateBadge: {
     position: 'absolute',

@@ -64,6 +64,15 @@ export class InviteService {
     return data as RedeemResult;
   }
 
+  /** Code from an invite link opened on this network in the last 2h (new accounts only, once). */
+  static async claimFromLinkOpen(): Promise<string | null> {
+    const { data, error } = await supabase.rpc('claim_invite_open' as any);
+    if (error || typeof data !== 'string' || !data) return null;
+    const code = normalizeInviteCode(data);
+    await InviteService.savePending(code); // the claim is one-time: keep it across remounts
+    return code;
+  }
+
   static async savePending(code: string): Promise<void> {
     try {
       await AsyncStorage.setItem(PENDING_KEY, normalizeInviteCode(code));

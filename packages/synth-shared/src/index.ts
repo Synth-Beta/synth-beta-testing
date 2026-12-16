@@ -243,6 +243,9 @@ export {
   fetchReviewHighlights,
   EMPTY_REVIEW_HIGHLIGHTS,
   QUOTE_MIN_RATING,
+  type ReviewCategoryRow,
+  reviewCategoryRows,
+  reviewOverallScore,
 } from './reviewHighlights';
 export {
   type WovenEntry,

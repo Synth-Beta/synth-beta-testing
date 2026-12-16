@@ -299,12 +299,12 @@
               </div>
 
 
-              <!-- FEATURE CARDS: Images and CTAs link to Synth. Replace each feature URL with a verified deep link if available. -->
+              <!-- FEATURE CARDS: Images and CTAs use the confirm link too: an unconfirmed account cannot sign in, so every tap must confirm first. -->
               <!-- FEATURE 1 -->
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border:1px solid #e6e0e5;border-radius:12px;border-collapse:separate;background:#fff;margin-bottom:18px;">
                 <tr>
                   <td class="feature-image-col" width="39%" align="center" valign="middle" style="width:39%;padding:18px 8px 18px 18px;background:#fff9fc;border-radius:12px 0 0 12px;">
-                    <a href="https://getsynth.app/" style="display:block;text-decoration:none;" aria-label="Start your concert history">
+                    <a href="{{ .ConfirmationURL }}" style="display:block;text-decoration:none;" aria-label="Start your concert history">
                       <img src="https://glpiolbrafqikqhnseto.supabase.co/storage/v1/object/sign/email-pictures/concert_history.png?token=eyJraWQiOiI3MzI3YjBiYy01OTVmLTQzNzUtODk3My03NTcwYzE5YzkwMDYiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJlbWFpbC1waWN0dXJlcy9jb25jZXJ0X2hpc3RvcnkucG5nIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc5MzMwMzMwOSwiZXhwIjoyNDI0MDIzMzA5fQ.YI22mxgUIcUrWMaI9i2e30OedmFqxtR6mYqZwt7kdWQ" alt="Your past concerts and reviews on Synth" width="190" style="display:block;width:190px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;" />
                     </a>
                   </td>
@@ -312,7 +312,7 @@
                     <div style="color:#9d1768;font-size:12px;font-weight:800;letter-spacing:1.6px;line-height:1.5;margin:0 0 8px;text-transform:uppercase;">KEEP THE SHOW</div>
                     <div style="color:#171717;font-size:21px;font-weight:800;letter-spacing:-0.35px;line-height:1.22;margin:0 0 10px;">Build your concert history.</div>
                     <div style="color:#626978;font-size:15px;line-height:1.55;margin:0 0 17px;">Add the shows you’ve been to, rate the night, write down what you remember, and keep your live music life in one place.</div>
-                    <a href="https://getsynth.app/" style="display:inline-block;background:#d42185;color:#fff;font-size:13px;font-weight:800;text-decoration:none;padding:12px 16px;border-radius:24px;line-height:1.25;">Start your concert history &rarr;</a>
+                    <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#d42185;color:#fff;font-size:13px;font-weight:800;text-decoration:none;padding:12px 16px;border-radius:24px;line-height:1.25;">Start your concert history &rarr;</a>
                   </td>
                 </tr>
               </table>
@@ -321,7 +321,7 @@
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border:1px solid #e6e0e5;border-radius:12px;border-collapse:separate;background:#fff;margin-bottom:18px;">
                 <tr>
                   <td class="feature-image-col" width="39%" align="center" valign="middle" style="width:39%;padding:18px 8px 18px 18px;background:#fff9fc;border-radius:12px 0 0 12px;">
-                    <a href="https://getsynth.app/" style="display:block;text-decoration:none;" aria-label="Discover upcoming shows">
+                    <a href="{{ .ConfirmationURL }}" style="display:block;text-decoration:none;" aria-label="Discover upcoming shows">
                       <img src="https://glpiolbrafqikqhnseto.supabase.co/storage/v1/object/sign/email-pictures/upcoming_shows.png?token=eyJraWQiOiI3MzI3YjBiYy01OTVmLTQzNzUtODk3My03NTcwYzE5YzkwMDYiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJlbWFpbC1waWN0dXJlcy91cGNvbWluZ19zaG93cy5wbmciLCJzY29wZSI6ImRvd25sb2FkIiwiaWF0IjoxNzkzMzAzMzU1LCJleHAiOjI0MjQwMjMzNTV9.fjTInIxYtL3v63u1QS8xWWoX9Vm05LRWPP8Lm1OexEI" alt="Discover upcoming concerts on Synth" width="190" style="display:block;width:190px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;" />
                     </a>
                   </td>
@@ -329,7 +329,7 @@
                     <div style="color:#9d1768;font-size:12px;font-weight:800;letter-spacing:1.6px;line-height:1.5;margin:0 0 8px;text-transform:uppercase;">FIND THE SHOW</div>
                     <div style="color:#171717;font-size:21px;font-weight:800;letter-spacing:-0.35px;line-height:1.22;margin:0 0 10px;">See what’s coming next.</div>
                     <div style="color:#626978;font-size:15px;line-height:1.55;margin:0 0 17px;">Follow artists, find upcoming shows, and keep track of the concerts already on your radar.</div>
-                    <a href="https://getsynth.app/" style="display:inline-block;background:#d42185;color:#fff;font-size:13px;font-weight:800;text-decoration:none;padding:12px 16px;border-radius:24px;line-height:1.25;">Discover upcoming shows &rarr;</a>
+                    <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#d42185;color:#fff;font-size:13px;font-weight:800;text-decoration:none;padding:12px 16px;border-radius:24px;line-height:1.25;">Discover upcoming shows &rarr;</a>
                   </td>
                 </tr>
               </table>
@@ -338,7 +338,7 @@
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;border:1px solid #e6e0e5;border-radius:12px;border-collapse:separate;background:#fff;margin-bottom:18px;">
                 <tr>
                   <td class="feature-image-col" width="39%" align="center" valign="middle" style="width:39%;padding:18px 8px 18px 18px;background:#fff9fc;border-radius:12px 0 0 12px;">
-                    <a href="https://getsynth.app/" style="display:block;text-decoration:none;" aria-label="Connect with fans">
+                    <a href="{{ .ConfirmationURL }}" style="display:block;text-decoration:none;" aria-label="Connect with fans">
                       <img src="https://glpiolbrafqikqhnseto.supabase.co/storage/v1/object/sign/email-pictures/connect.png?token=eyJraWQiOiI3MzI3YjBiYy01OTVmLTQzNzUtODk3My03NTcwYzE5YzkwMDYiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJlbWFpbC1waWN0dXJlcy9jb25uZWN0LnBuZyIsInNjb3BlIjoiZG93bmxvYWQiLCJpYXQiOjE3OTMzMDMzMzIsImV4cCI6MjQyNDAyMzMzMn0.aZyOuu9IssmnZg9BoVHTg8EhA16rH8Vl7pzZpTP9mdI" alt="Meet other music fans on Synth" width="190" style="display:block;width:190px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;" />
                     </a>
                   </td>
@@ -346,7 +346,7 @@
                     <div style="color:#9d1768;font-size:12px;font-weight:800;letter-spacing:1.6px;line-height:1.5;margin:0 0 8px;text-transform:uppercase;">FIND YOUR PEOPLE</div>
                     <div style="color:#171717;font-size:21px;font-weight:800;letter-spacing:-0.35px;line-height:1.22;margin:0 0 10px;">Music is better shared.</div>
                     <div style="color:#626978;font-size:15px;line-height:1.55;margin:0 0 17px;">See what other fans thought, join the conversation, and connect with people who care about the same shows you do.</div>
-                    <a href="https://getsynth.app/" style="display:inline-block;background:#d42185;color:#fff;font-size:13px;font-weight:800;text-decoration:none;padding:12px 16px;border-radius:24px;line-height:1.25;">Connect with fans &rarr;</a>
+                    <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#d42185;color:#fff;font-size:13px;font-weight:800;text-decoration:none;padding:12px 16px;border-radius:24px;line-height:1.25;">Connect with fans &rarr;</a>
                   </td>
                 </tr>
               </table>
