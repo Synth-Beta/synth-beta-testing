@@ -12,28 +12,27 @@
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Synth - Your Ultimate Music Community Platform</title>
-    <meta name="description" content="Discover concerts, find friends, share reviews, and connect through music. Join thousands of music lovers building their concert community with Synth." />
+    <title>Synth — Find People to Go to Concerts With</title>
+    <meta name="description" content="Synth is a free concert app: discover live shows near you, find people going to the same ones, and track the shows you've seen. Now in Washington, DC." />
     <meta name="author" content="Synth" />
-    <meta name="keywords" content="music community, concert discovery, music friends, event reviews, music platform, concert app, music social, live music" />
 
     <!-- Canonical -->
     <link rel="canonical" href="https://getsynth.app/" />
 
     <!-- Open Graph / Facebook -->
-    <meta property="og:title" content="Synth - Your Ultimate Music Community Platform" />
-    <meta property="og:description" content="Discover concerts, find friends, share reviews, and connect through music. Join thousands of music lovers building their concert community." />
+    <meta property="og:title" content="Synth — Find People to Go to Concerts With" />
+    <meta property="og:description" content="Discover concerts near you, find people going to the same shows, and track every show you've seen. Free on iOS and the web." />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="https://getsynth.app/Logos/Main%20logo%20black%20background.png" />
-    <meta property="og:image:alt" content="Synth - Your Ultimate Music Community Platform" />
-    <meta property="og:url" content="https://getsynth.app" />
+    <meta property="og:image:alt" content="Synth concert app logo" />
+    <meta property="og:url" content="https://getsynth.app/" />
     <meta property="og:locale" content="en_US" />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@synth_music" />
-    <meta name="twitter:title" content="Synth - Your Ultimate Music Community Platform" />
-    <meta name="twitter:description" content="Discover concerts, find friends, share reviews, and connect through music. Join thousands of music lovers building their concert community." />
+    <meta name="twitter:title" content="Synth — Find People to Go to Concerts With" />
+    <meta name="twitter:description" content="Discover concerts near you, find people going to the same shows, and track every show you've seen. Free on iOS and the web." />
     <meta name="twitter:image" content="https://getsynth.app/Logos/Main%20logo%20black%20background.png" />
 
     <!-- Preload LCP image (relative so it works on localhost and production) -->
@@ -48,22 +47,37 @@
           "@type": "Organization",
           "@id": "https://getsynth.app/#organization",
           "name": "Synth",
-          "url": "https://getsynth.app",
-          "logo": "https://getsynth.app/Logos/Main%20logo%20black%20background.png",
-          "description": "Discover concerts, find friends, share reviews, and connect through music. Your ultimate music community platform for live music discovery and concert social networking."
+          "alternateName": ["Synth concert app", "Synth: Live Music, Together"],
+          "url": "https://getsynth.app/",
+          "logo": { "@type": "ImageObject", "url": "https://getsynth.app/Logos/Main%20logo%20black%20background.png" },
+          "description": "Synth is a concert app for finding live shows near you, finding people to go with, and tracking the shows you've seen.",
+          "sameAs": [
+            "https://www.instagram.com/getsynth.app/",
+            "https://www.linkedin.com/company/getsynthapp",
+            "https://apps.apple.com/us/app/synth-for-live-music-lovers/id6757408095"
+          ],
+          "founder": [
+            { "@type": "Person", "name": "Sam Loiterstein", "jobTitle": "Co-Founder & CEO", "sameAs": "https://www.linkedin.com/in/sam-loiterstein/" },
+            { "@type": "Person", "name": "Tej Patel", "jobTitle": "Co-Founder & CTO", "sameAs": "https://www.linkedin.com/in/tej-patel-49740a28a/" }
+          ]
         },
         {
           "@type": "WebSite",
+          "@id": "https://getsynth.app/#website",
           "name": "Synth",
-          "url": "https://getsynth.app",
-          "description": "Your Ultimate Music Community Platform for live music discovery, concert reviews, and music social networking.",
+          "url": "https://getsynth.app/",
           "publisher": { "@id": "https://getsynth.app/#organization" }
         },
         {
-          "@type": "SoftwareApplication",
+          "@type": "MobileApplication",
+          "@id": "https://getsynth.app/#app",
           "name": "Synth",
+          "operatingSystem": "iOS",
           "applicationCategory": "LifestyleApplication",
-          "description": "Live music discovery, concert reviews, and music social networking. Find concerts, connect with friends, and share your live music experiences.",
+          "description": "Discover concerts near you, find people going to the same shows, and track the shows you've seen.",
+          "downloadUrl": "https://apps.apple.com/us/app/synth-for-live-music-lovers/id6757408095",
+          "installUrl": "https://apps.apple.com/us/app/synth-for-live-music-lovers/id6757408095",
+          "publisher": { "@id": "https://getsynth.app/#organization" },
           "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
         }
       ]
@@ -102,7 +116,26 @@ document.head.appendChild(o)}initApollo();</script>
   </head>
 
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main>
+        <p>Find people to go to concerts with</p>
+        <h1>Discover, Connect, Share</h1>
+        <p>Going to shows just got easier. Find concerts, connect with peers, and share your live music experiences all in one place.</p>
+        <p>Synth was born from our own experiences of missing out on amazing concerts because we couldn't find anyone to go with. We're building the platform we wished existed.</p>
+        <nav>
+          <a href="https://join.getsynth.app/">Try Synth on the web</a> ·
+          <a href="https://apps.apple.com/us/app/synth-for-live-music-lovers/id6757408095">Download on the App Store</a> ·
+          <a href="/concerts/washington-dc">Concerts in Washington, DC</a> ·
+          <a href="/guides">Concert guides</a> ·
+          <a href="/learn/what-is-synth">What is Synth?</a> ·
+          <a href="/learn/is-synth-safe-to-meet-people">Is Synth safe?</a> ·
+          <a href="/compare/concert-buddy-app">Concert buddy apps compared</a> ·
+          <a href="/newsletter">The Synth Setlist newsletter</a> ·
+          <a href="/pr">Press</a>
+        </nav>
+        <p>Built by Sam Loiterstein (Co-Founder &amp; CEO), Tej Patel (Co-Founder &amp; CTO) and Lauren Pesce (Frontend Engineer).</p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

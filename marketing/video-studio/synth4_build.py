@@ -18,7 +18,7 @@ import numpy as np
 FF = os.environ.get("FFMPEG", "ffmpeg")
 ROOT = Path(__file__).parent
 D = ROOT / "public" / "synth4"
-SFX = ROOT.parents[1] / ".claude" / "skills" / "ghost-editor" / "library" / "sfx"
+SFX = Path.home() / ".claude" / "skills" / "ghost-editor" / "library" / "sfx"
 FPS, OFF, SR = 30, 0.192, 48000
 FIX = {"Tash": "Tej", "Syn.": "Synth.", "Syn": "Synth"}
 

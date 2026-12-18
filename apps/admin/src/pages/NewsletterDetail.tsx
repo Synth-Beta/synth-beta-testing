@@ -44,13 +44,8 @@ export default function NewsletterDetail() {
   return (
     <div className="min-h-screen relative overflow-hidden">
       <Helmet>
+        {/* other head tags are written per route at build (scripts/getsynth-route-html.mjs) */}
         <title>{newsletter.title} | The Synth Setlist</title>
-        <meta name="description" content={newsletter.description} />
-        <link rel="canonical" href={`https://getsynth.app/newsletter/${newsletter.slug}`} />
-        <meta property="og:title" content={`${newsletter.title} | The Synth Setlist`} />
-        <meta property="og:description" content={newsletter.description} />
-        <meta property="og:url" content={`https://getsynth.app/newsletter/${newsletter.slug}`} />
-        <meta property="og:type" content="article" />
       </Helmet>
 
       <div className="absolute inset-0 overflow-hidden pointer-events-none">

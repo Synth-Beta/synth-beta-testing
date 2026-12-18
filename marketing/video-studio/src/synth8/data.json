@@ -1,0 +1,351 @@
+{
+ "duration": 23.934,
+ "captions": [
+  {
+   "start": 0.0,
+   "end": 0.464,
+   "text": "do you wish"
+  },
+  {
+   "start": 0.464,
+   "end": 0.845,
+   "text": "there was an"
+  },
+  {
+   "start": 0.845,
+   "end": 1.416,
+   "text": "app that has"
+  },
+  {
+   "start": 1.416,
+   "end": 1.853,
+   "text": "a bucket list"
+  },
+  {
+   "start": 1.853,
+   "end": 2.774,
+   "text": "feature for which"
+  },
+  {
+   "start": 2.774,
+   "end": 3.265,
+   "text": "artists you want"
+  },
+  {
+   "start": 3.265,
+   "end": 3.772,
+   "text": "to see the"
+  },
+  {
+   "start": 3.772,
+   "end": 4.44,
+   "text": "most live?"
+  },
+  {
+   "start": 4.44,
+   "end": 4.695,
+   "text": "well"
+  },
+  {
+   "start": 4.695,
+   "end": 5.84,
+   "text": "synth has that"
+  },
+  {
+   "start": 5.84,
+   "end": 6.386,
+   "text": "synth allows you"
+  },
+  {
+   "start": 6.386,
+   "end": 6.804,
+   "text": "to create a"
+  },
+  {
+   "start": 6.804,
+   "end": 7.478,
+   "text": "bucket list of"
+  },
+  {
+   "start": 7.478,
+   "end": 8.096,
+   "text": "which artists you"
+  },
+  {
+   "start": 8.096,
+   "end": 8.387,
+   "text": "want to see"
+  },
+  {
+   "start": 8.387,
+   "end": 9.291,
+   "text": "the most live"
+  },
+  {
+   "start": 9.291,
+   "end": 10.426,
+   "text": "in ranked order"
+  },
+  {
+   "start": 10.426,
+   "end": 10.863,
+   "text": "plus it'll give"
+  },
+  {
+   "start": 10.863,
+   "end": 11.754,
+   "text": "you notifications if"
+  },
+  {
+   "start": 11.754,
+   "end": 12.487,
+   "text": "those artists have"
+  },
+  {
+   "start": 12.487,
+   "end": 13.304,
+   "text": "pre-sale tickets or"
+  },
+  {
+   "start": 13.304,
+   "end": 14.177,
+   "text": "already selling their"
+  },
+  {
+   "start": 14.177,
+   "end": 14.734,
+   "text": "tickets now"
+  },
+  {
+   "start": 14.734,
+   "end": 15.721,
+   "text": "and also it'll"
+  },
+  {
+   "start": 15.721,
+   "end": 16.211,
+   "text": "try to find"
+  },
+  {
+   "start": 16.211,
+   "end": 17.411,
+   "text": "similar live events"
+  },
+  {
+   "start": 17.411,
+   "end": 18.266,
+   "text": "similar to your"
+  },
+  {
+   "start": 18.266,
+   "end": 18.993,
+   "text": "bucket list artist"
+  },
+  {
+   "start": 18.993,
+   "end": 19.691,
+   "text": "tastes if you"
+  },
+  {
+   "start": 19.691,
+   "end": 20.049,
+   "text": "want to go"
+  },
+  {
+   "start": 20.049,
+   "end": 21.067,
+   "text": "to live music"
+  },
+  {
+   "start": 21.067,
+   "end": 21.656,
+   "text": "in general"
+  },
+  {
+   "start": 21.656,
+   "end": 22.362,
+   "text": "so join synth"
+  },
+  {
+   "start": 22.362,
+   "end": 22.871,
+   "text": "drop a follow"
+  },
+  {
+   "start": 22.871,
+   "end": 23.398,
+   "text": "and be part"
+  },
+  {
+   "start": 23.398,
+   "end": 23.934,
+   "text": "of the community"
+  }
+ ],
+ "beats": {},
+ "list": [
+  {
+   "header": "",
+   "at": 2.774,
+   "photos": [
+    {
+     "at": 2.774,
+     "src": "synth8/img/blackcoffee.jpg",
+     "box": [
+      422,
+      240,
+      236,
+      310
+     ]
+    },
+    {
+     "at": 4.081,
+     "src": "synth8/img/kettama.jpg",
+     "box": [
+      385,
+      240,
+      310,
+      310
+     ]
+    }
+   ]
+  },
+  {
+   "header": "",
+   "at": 4.695,
+   "photos": [
+    {
+     "at": 4.695,
+     "src": "synth8/img/synth_mark.png",
+     "kind": "logo",
+     "box": [
+      0,
+      270,
+      1080,
+      220
+     ]
+    }
+   ]
+  },
+  {
+   "header": "1. ranked bucket list",
+   "at": 5.84,
+   "photos": [
+    {
+     "at": 6.804,
+     "src": "synth8/img/p_bucket.jpg",
+     "kind": "phone",
+     "box": [
+      30,
+      240,
+      300,
+      618
+     ]
+    }
+   ]
+  },
+  {
+   "header": "2. pre-sale alerts",
+   "at": 10.426,
+   "photos": [
+    {
+     "at": 11.026,
+     "src": "synth8/img/p_notif.jpg",
+     "kind": "phone",
+     "box": [
+      30,
+      240,
+      300,
+      618
+     ]
+    },
+    {
+     "at": 13.668,
+     "src": "synth8/img/p_event.jpg",
+     "kind": "phone",
+     "box": [
+      30,
+      240,
+      300,
+      618
+     ]
+    }
+   ]
+  },
+  {
+   "header": "3. shows like your taste",
+   "at": 14.734,
+   "photos": [
+    {
+     "at": 16.211,
+     "src": "synth8/img/p_chrislake.jpg",
+     "kind": "phone",
+     "box": [
+      30,
+      240,
+      300,
+      618
+     ]
+    },
+    {
+     "at": 17.084,
+     "src": "synth8/img/p_lsd.jpg",
+     "kind": "phone",
+     "box": [
+      30,
+      240,
+      300,
+      618
+     ]
+    },
+    {
+     "at": 20.703,
+     "src": "synth8/img/p_pigeons.jpg",
+     "kind": "phone",
+     "box": [
+      30,
+      240,
+      300,
+      618
+     ]
+    }
+   ]
+  },
+  {
+   "header": "synth \u00b7 link in bio",
+   "at": 21.656,
+   "photos": [
+    {
+     "at": 22.038,
+     "src": "synth8/img/synth_mark.png",
+     "kind": "logo",
+     "box": [
+      0,
+      270,
+      1080,
+      220
+     ]
+    }
+   ]
+  }
+ ],
+ "card": {
+  "w": 330,
+  "h": 248,
+  "slots": [
+   [
+    40,
+    250
+   ],
+   [
+    375,
+    290
+   ],
+   [
+    710,
+    240
+   ]
+  ]
+ },
+ "single": true
+}

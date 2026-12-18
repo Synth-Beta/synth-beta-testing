@@ -1,0 +1,33 @@
+name: JamBase daily sync
+
+on:
+  schedule:
+    # 09:00 UTC = 4am EST / 5am EDT. GitHub may start scheduled runs a few minutes late.
+    - cron: '0 9 * * *'
+  workflow_dispatch: # "Run workflow" button in the Actions tab
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jambase-daily-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node scripts/sync-jambase-incremental-3nf.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          JAMBASE_API_KEY: ${{ secrets.JAMBASE_API_KEY }}
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          SLACK_ADMIN_BOT_TOKEN: ${{ secrets.SLACK_ADMIN_BOT_TOKEN }}

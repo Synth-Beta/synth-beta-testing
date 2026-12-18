@@ -17,7 +17,7 @@ from pathlib import Path
 FF = os.environ.get("FFMPEG", "ffmpeg")
 ROOT = Path(__file__).parent
 D = ROOT / "public" / "synth6"
-SFX = ROOT.parents[1] / ".claude" / "skills" / "ghost-editor" / "library" / "sfx"
+SFX = Path.home() / ".claude" / "skills" / "ghost-editor" / "library" / "sfx"
 UNEDIT = Path(os.environ.get("SYNTH_VIDEOS_DIR", Path.home() / "Desktop" / "Synth-Videos")) / "Unedit"
 CLIP1 = UNEDIT / "SnapInsta.to_AQPMYoJRh_1j3k8T_lzZOJ6fjFYO1mmZuK1zaHufvkJEkwK5XnSPaFZd2Rfa6NggDH587ERqaarV4dqUceBVKZybVoIi5ShJmochkgw.mp4"  # blue/white set
 CLIP2 = UNEDIT / "SnapInsta.to_AQOW6RkIHh1BjunQ3zlt9f5eY2dVs8N0xNCHsDXV0or3DjLQXFPAqwF0ybuVK7xvZfQi5ChcGt_W5Qnzknl07pAEz5O78t18vbq9eBI.mp4"  # Tigres DC, orange

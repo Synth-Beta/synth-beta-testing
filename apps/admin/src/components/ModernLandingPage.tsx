@@ -108,24 +108,10 @@ export const ModernLandingPage = () => {
   // clips identically without creating a scrollport.
   return (
     <div className="min-h-screen relative overflow-x-clip">
-      {/* The homepage had no per-route meta at all, so it silently inherited the
-          tags in apps/admin/index.html. Note these only reach Google (which runs
-          JS); social scrapers like iMessage/Slack/Facebook do not execute JS and
-          will keep reading index.html, so both have to stay correct. */}
+      {/* Head tags (description, canonical, og:*) live once in apps/admin/index.html so crawlers that
+          don't run JS see them; only the title is set here, so the tags aren't duplicated after mount. */}
       <Helmet>
         <title>Synth — Find People to Go to Concerts With</title>
-        <meta
-          name="description"
-          content="Synth helps you discover concerts and live shows near you, then find people going to the same ones. Track the shows you've seen and never go alone again."
-        />
-        <link rel="canonical" href="https://getsynth.app/" />
-        <meta property="og:title" content="Synth — Find People to Go to Concerts With" />
-        <meta
-          property="og:description"
-          content="Discover concerts and live shows near you, then find people going to the same ones. Track the shows you've seen and never go alone again."
-        />
-        <meta property="og:url" content="https://getsynth.app/" />
-        <meta property="og:type" content="website" />
       </Helmet>
 
       {/* Glassy White Marble Background - let body background show through */}
@@ -253,6 +239,9 @@ export const ModernLandingPage = () => {
         <div className="max-w-7xl mx-auto text-center">
           <div className="mb-8">
             <h1 className="text-4xl sm:text-6xl md:text-8xl font-bold mb-6 leading-tight font-display count-in beat-1">
+              <span className="block text-base sm:text-lg md:text-xl font-semibold text-pink-600 mb-3 font-sans">
+                Find people to go to concerts with
+              </span>
               <span className="text-gray-900">Discover, Connect,</span>
               <br />
               <span className="text-gray-900">Share</span>
@@ -316,6 +305,8 @@ export const ModernLandingPage = () => {
                 key={i}
                 src={img.src}
                 alt={img.alt}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-auto object-contain rounded-2xl"
               />
             ))}

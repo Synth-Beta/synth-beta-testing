@@ -17,7 +17,7 @@ FF = os.environ.get("FFMPEG", "ffmpeg")  # set FFMPEG if ffmpeg is not on PATH
 VIDEOS = Path(os.environ.get("SYNTH_VIDEOS_DIR", Path.home() / "Desktop" / "Synth-Videos"))
 ROOT = Path(__file__).parent
 D = ROOT / "public" / "synth3"
-SFXLIB = ROOT.parents[1] / ".claude" / "skills" / "ghost-editor" / "library" / "sfx"
+SFXLIB = Path.home() / ".claude" / "skills" / "ghost-editor" / "library" / "sfx"
 SR, FPS, OFF = 48000, 30, 0.204
 
 

@@ -8,7 +8,8 @@ import Animated, {
     useSharedValue,
     withDelay,
     withSpring,
-    withTiming
+    withTiming,
+    Easing,
 } from 'react-native-reanimated';
 import { SynthText } from '../../src/components/SynthText';
 import { SynthButton } from '../../src/components/SynthButton';
@@ -22,10 +23,12 @@ export default function WelcomeScreen() {
     const contentOpacity = useSharedValue(0);
 
     useEffect(() => {
-        logoScale.value = withDelay(300, withSpring(1, { damping: 12 }));
-        logoOpacity.value = withDelay(300, withTiming(1, { duration: 800 }));
+        // Ease-out, 200-300ms: slow linear-ish fades read as lag (motion pass 2026-12-16).
+        const easeOut = Easing.out(Easing.cubic);
+        logoScale.value = withDelay(150, withSpring(1, { damping: 18, stiffness: 220 }));
+        logoOpacity.value = withDelay(150, withTiming(1, { duration: 300, easing: easeOut }));
         // Title/tagline only — keep CTAs visible immediately (no 800ms footer delay)
-        contentOpacity.value = withDelay(400, withTiming(1, { duration: 500 }));
+        contentOpacity.value = withDelay(220, withTiming(1, { duration: 260, easing: easeOut }));
     }, []);
 
     const logoAnimatedStyle = useAnimatedStyle(() => ({

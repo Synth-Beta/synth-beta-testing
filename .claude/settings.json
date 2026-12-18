@@ -50,6 +50,7 @@
     ]
   },
   "enabledPlugins": {
-    "brag@brag": true
+    "brag@brag": true,
+    "playwright@claude-plugins-official": true
   }
 }

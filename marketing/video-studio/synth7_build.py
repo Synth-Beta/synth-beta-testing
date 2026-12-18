@@ -17,7 +17,7 @@ import numpy as np
 FF = os.environ.get("FFMPEG", "ffmpeg")
 ROOT = Path(__file__).parent
 D = ROOT / "public" / "synth7"
-SFX = ROOT.parents[1] / ".claude" / "skills" / "ghost-editor" / "library" / "sfx"
+SFX = Path.home() / ".claude" / "skills" / "ghost-editor" / "library" / "sfx"
 MUSIC, MUSIC_FROM = D / "mk207.mp3", 35.2  # Mixkit #207 "Deep House" (free licence), from its drop at 35 s
 FPS, SR = 30, 48000
 DROP = (4.5, 8.8)  # restart: "one, deep house... cut that out"

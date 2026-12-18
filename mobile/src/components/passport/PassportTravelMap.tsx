@@ -9,7 +9,7 @@ import {
     StyleSheet,
     View,
 } from 'react-native';
-import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
+import MapView, { Marker, PROVIDER_GOOGLE } from './nativeMaps';
 import { useDragToDismiss } from '../../motion';
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';

@@ -5,7 +5,7 @@ How we edit Synth TikTok / Instagram reels. Works with or without Claude Code.
 ## What lives where
 
 - `marketing/video-studio/`: this folder. A Remotion project for motion graphics, plus the Python scripts that cut, grade and mix each reel.
-- `.claude/skills/ghost-editor/`: the reel editor (MIT, from github.com/kurbaitaev/ghost-editor). It holds the scripts for takes, captions, SFX and QA, plus the SFX library. Docs are in its `README.md` and `docs/PLAYBOOK.md`.
+- `~/.claude/skills/ghost-editor/` (your user skills folder, not in this repo): the reel editor (MIT, from github.com/kurbaitaev/ghost-editor). It holds the scripts for takes, captions, SFX and QA, plus the SFX library. Docs are in its `README.md` and `docs/PLAYBOOK.md`.
 - `.claude/skills/remotion-*`: Remotion's official skills (from remotion-dev/skills).
 
 Claude Code picks up the skills automatically when you open this repo. Without Claude Code, read each skill's `SKILL.md` as a how-to and run its scripts directly.
@@ -26,11 +26,11 @@ Claude Code picks up the skills automatically when you open this repo. Without C
    ```
 4. Download the sound effects and music. Git does not store them because of licensing.
    ```
-   python .claude/skills/ghost-editor/scripts/library_restore.py --licensed-only
+   python ~/.claude/skills/ghost-editor/scripts/library_restore.py --licensed-only
    ```
 5. Check the toolchain from Git Bash:
    ```
-   bash .claude/skills/ghost-editor/scripts/doctor.sh
+   bash ~/.claude/skills/ghost-editor/scripts/doctor.sh
    ```
 
 Optional environment variables:

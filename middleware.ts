@@ -6,6 +6,7 @@
 
 import { next, rewrite, waitUntil } from '@vercel/functions';
 import { classifyBot } from './api/_lib/seo/bots.js';
+import { getsynthPage } from './api/_lib/seo/getsynthPage.js';
 
 const GETSYNTH_HOSTS = new Set(['getsynth.app', 'www.getsynth.app']);
 
@@ -100,7 +101,7 @@ export default function middleware(request: Request) {
     return rewrite(new URL(`/_site/getsynth${path}`, request.url));
   }
 
-  return rewrite(new URL('/_site/getsynth/index.html', request.url));
+  return rewrite(new URL(`/_site/getsynth${getsynthPage(path)}`, request.url));
 }
 
 // /assets/ is skipped: hashed JS/CSS/fonts are served straight from disk on both hosts

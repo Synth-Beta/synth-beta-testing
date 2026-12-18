@@ -12,8 +12,9 @@ import { TicketsVideo } from "./synth5/TicketsVideo";
 import ticketsData from "./synth5/data.json";
 import { TwofacedVideo } from "./synth6/TwofacedVideo";
 import twofacedData from "./synth6/data.json";
-import { HouseVideo } from "./synth7/HouseVideo";
+import { HouseVideo, type HouseData } from "./synth7/HouseVideo";
 import houseData from "./synth7/data.json";
+import bucketData from "./synth8/data.json";
 import { HelloWorld } from "./HelloWorld";
 import { Logo } from "./HelloWorld/Logo";
 import { Title } from "./HelloWorld/Title";
@@ -91,6 +92,15 @@ export const RemotionRoot: React.FC = () => {
         width={1080}
         height={1920}
         defaultProps={{ data: houseData, title: "which house music are you?" }}
+      />
+      <Composition
+        id="Bucket"
+        component={HouseVideo}
+        durationInFrames={Math.round(bucketData.duration * 30)}
+        fps={30}
+        width={1080}
+        height={1920}
+        defaultProps={{ data: bucketData as HouseData, title: "your concert bucket list, ranked" }}
       />
       <Folder name="Elements">
         <Composition

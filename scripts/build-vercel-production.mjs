@@ -5,6 +5,7 @@
  * - getsynth.app      → dist/_site/getsynth/ (admin + marketing from apps/admin)
  */
 import { execSync } from 'node:child_process';
+import { writeRouteHtml } from './getsynth-route-html.mjs';
 import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -42,3 +43,4 @@ if (!existsSync(adminDist)) {
 if (existsSync(target)) rmSync(target, { recursive: true, force: true });
 cpSync(adminDist, target, { recursive: true });
 console.log('Copied admin build → dist/_site/getsynth');
+writeRouteHtml(target, join('apps', 'admin', 'src', 'data', 'newsletters.ts'));

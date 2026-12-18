@@ -7,19 +7,8 @@ export default function NewsletterArchive() {
   return (
     <div className="min-h-screen relative overflow-hidden">
       <Helmet>
+        {/* other head tags are written per route at build (scripts/getsynth-route-html.mjs) */}
         <title>The Synth Setlist | Synth Newsletter</title>
-        <meta
-          name="description"
-          content="The Synth Setlist is a weekly newsletter for live music fans featuring show recommendations, artist spotlights, and product updates from Synth."
-        />
-        <link rel="canonical" href="https://getsynth.app/newsletter" />
-        <meta property="og:title" content="The Synth Setlist | Synth Newsletter" />
-        <meta
-          property="og:description"
-          content="Get weekly stories from the world of live music with The Synth Setlist."
-        />
-        <meta property="og:url" content="https://getsynth.app/newsletter" />
-        <meta property="og:type" content="website" />
       </Helmet>
 
       <div className="absolute inset-0 overflow-hidden pointer-events-none">

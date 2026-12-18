@@ -105,19 +105,8 @@ export default function Media() {
   return (
     <div className="min-h-screen relative overflow-hidden">
       <Helmet>
-        <title>Media & Press | Synth - Live Music Discovery & Concert Tracking App</title>
-        <meta
-          name="description"
-          content="Discover Synth in the press: live music discovery, concert tracking, and the app for finding shows near you. Read stories, Substack, and updates — then try Synth."
-        />
-        <link rel="canonical" href="https://getsynth.app/pr" />
-        <meta property="og:title" content="Media & Press | Synth - Live Music Discovery & Concert Tracking" />
-        <meta
-          property="og:description"
-          content="Stories, press, and updates about Synth — the live music discovery and concert tracking app. Discover shows, track what you've seen, see what friends are attending."
-        />
-        <meta property="og:url" content="https://getsynth.app/pr" />
-        <meta property="og:type" content="website" />
+        {/* other head tags are written per route at build (scripts/getsynth-route-html.mjs) */}
+        <title>Press & Media | Synth — Find People to Go to Concerts With</title>
       </Helmet>
 
       {/* Background */}
@@ -159,7 +148,7 @@ export default function Media() {
                 </h2>
               </div>
               <p className="text-gray-700 mb-8">
-                Coverage, stories, and updates about Synth — live music discovery, concert tracking, and the best app for finding concerts near you.
+                Coverage, stories, and updates about Synth — the free concert app for finding live shows near you and people to go with.
               </p>
               {loading && !hasCachedData ? (
                 <div className="space-y-4" aria-live="polite" aria-busy="true">

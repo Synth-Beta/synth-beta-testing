@@ -13,7 +13,7 @@ from pathlib import Path
 FF = os.environ.get("FFMPEG", "ffmpeg")
 ROOT = Path(__file__).parent
 D = ROOT / "public" / "synth5"
-SFX = ROOT.parents[1] / ".claude" / "skills" / "ghost-editor" / "library" / "sfx"
+SFX = Path.home() / ".claude" / "skills" / "ghost-editor" / "library" / "sfx"
 FPS, SR, SPEED = 30, 48000, 1.1
 FIX = {"synth": "Synth"}
 
