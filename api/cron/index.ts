@@ -34,7 +34,8 @@ type Job =
   | 'seo-search-data'
   | 'seo-ai-visibility'
   | 'seo-recap'
-  | 'notification-emails';
+  | 'notification-emails'
+  | 'onboarding-reminder-emails';
 
 const JOBS: Job[] = [
   'sync-events',
@@ -49,6 +50,7 @@ const JOBS: Job[] = [
   'seo-ai-visibility',
   'seo-recap',
   'notification-emails',
+  'onboarding-reminder-emails',
 ];
 
 function queryJob(req: VercelRequest): string {
@@ -94,6 +96,7 @@ function resolveJob(req: VercelRequest): Job {
   if (path.includes('seo-ai-visibility')) return 'seo-ai-visibility';
   if (path.includes('seo-recap')) return 'seo-recap';
   if (path.includes('notification-emails')) return 'notification-emails';
+  if (path.includes('onboarding-reminder-emails')) return 'onboarding-reminder-emails';
 
   return jobFromHour();
 }
@@ -153,6 +156,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (job === 'notification-emails') {
     const { default: notificationEmails } = await import('../_lib/cron/notificationEmails.js');
     return notificationEmails(req, res);
+  }
+  if (job === 'onboarding-reminder-emails') {
+    const { default: onboardingReminderEmails } = await import('../_lib/cron/onboardingReminderEmails.js');
+    return onboardingReminderEmails(req, res);
   }
   // Retired: missed-run Slack ping. JamBase ingest posts start + complete itself.
   if (String(req.query.job || '').trim() === 'jambase-ingest-report' || pathOf(req).includes('jambase-ingest-report')) {

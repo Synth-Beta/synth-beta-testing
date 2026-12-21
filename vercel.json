@@ -196,6 +196,10 @@
       "schedule": "0 17 * * *"
     },
     {
+      "path": "/api/cron?job=onboarding-reminder-emails",
+      "schedule": "15 * * * *"
+    },
+    {
       "path": "/api/cron?job=sync-events",
       "schedule": "30 9 * * *"
     },

@@ -7,6 +7,7 @@
  *   node scripts/run-cron.mjs ai-scene-guides schedule
  *
  * Jobs: sync-events, seed-bot-messages, slack-pm-digest, engagement-notifications,
+ * notification-emails, onboarding-reminder-emails,
  * newsletter-send, seo-indexnow, seo-content, seo-search-data, seo-ai-visibility,
  * seo-recap,
  * ai-scene-guides <schedule|publish|shadow>
