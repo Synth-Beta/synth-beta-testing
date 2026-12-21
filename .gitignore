@@ -116,3 +116,20 @@ playwright-report/
 # MusicBrainz linker progress (local, per machine)
 backend/musicbrainz-checked.json
 
+# Local-only artifacts that should stay off main
+LakeMapper_NEAPMS_2027_Ads/
+synth-rewind-2026.zip
+synth_campaign_tej.pdf
+temp/synth-rewind-2026/synth-rewind/CURSOR.md
+temp/synth-rewind-2026/synth-rewind/README.md
+temp/synth-rewind-2026/synth-rewind/SPEC.md
+temp/synth-rewind-2026-kit/synth-rewind-kit/README.md
+temp/synth-rewind-2026-kit/synth-rewind-kit/test.cjs
+.claude/skills/ghost-editor/
+marketing/video-studio/friends_build.py
+marketing/video-studio/friends_final.py
+marketing/video-studio/jam_build.py
+marketing/video-studio/jam_final.py
+marketing/video-studio/src/friends/
+marketing/video-studio/src/jam/
+
