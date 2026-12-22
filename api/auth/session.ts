@@ -13,6 +13,7 @@
  *   /api/auth/send-email -> /api/auth/session?job=send-email
  *   /api/partner/link/{start,redeem,complete,revoke} -> /api/auth/session?job=link-*
  *     (partner account connections, see partnerLink.ts)
+ *   job=contact-email-send / contact-email-confirm: Settings contact email (contactEmail.ts)
  * so mobile (streamingSyncActions.withSessionHash) and web (StreamingStatsPage) keep
  * calling the paths they already call.
  *
@@ -29,7 +30,7 @@ export const config = {
   },
 };
 
-type Job = 'bridge' | 'redeem' | 'send-email' | LinkJob;
+type Job = 'bridge' | 'redeem' | 'send-email' | 'contact-email-send' | 'contact-email-confirm' | LinkJob;
 
 const LINK_JOBS: LinkJob[] = ['link-start', 'link-redeem', 'link-complete', 'link-revoke'];
 
@@ -49,7 +50,7 @@ function pathOf(req: VercelRequest): string {
 
 function resolveJob(req: VercelRequest): Job | null {
   const q = queryJob(req);
-  if (q === 'bridge' || q === 'redeem' || q === 'send-email') return q;
+  if (q === 'bridge' || q === 'redeem' || q === 'send-email' || q === 'contact-email-send' || q === 'contact-email-confirm') return q;
   if ((LINK_JOBS as string[]).includes(q)) return q as LinkJob;
 
   const path = pathOf(req);
@@ -108,6 +109,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const { default: sendEmailHook } = await import('../_lib/auth/sendEmailHook.js');
     return sendEmailHook(req, res);
   }
+  if (job === 'contact-email-send' || job === 'contact-email-confirm') {
+    const { default: contactEmail } = await import('../_lib/auth/contactEmail.js');
+    return contactEmail(req, res, job === 'contact-email-send' ? 'send' : 'confirm');
+  }
   if (job && (LINK_JOBS as string[]).includes(job)) {
     const { default: partnerLink } = await import('../_lib/auth/partnerLink.js');
     return partnerLink(req, res, job as LinkJob);
@@ -117,6 +122,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // and guessing wrong would be a security question rather than a convenience.
   res.setHeader('Content-Type', 'application/json');
   return res.status(400).json({
-    error: 'Unknown job. Expected job=bridge, job=redeem, job=send-email or job=link-*.',
+    error: 'Unknown job. Expected job=bridge, job=redeem, job=send-email, job=contact-email-* or job=link-*.',
   });
 }

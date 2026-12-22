@@ -10,6 +10,29 @@
 /** Matches Supabase's default per-address email frequency (60 s). */
 export const RESEND_COOLDOWN_SECONDS = 60;
 
+/** Matches live Supabase Auth `password_min_length`; no character classes are required. */
+export const PASSWORD_MIN_LENGTH = 6;
+
+/** Shown under the signup password field so the rules are known before submitting. */
+export const PASSWORD_RULES_HINT = `At least ${PASSWORD_MIN_LENGTH} characters. Common or leaked passwords aren't allowed.`;
+
+/**
+ * Checks the signup form before calling Supabase. Supabase accepts `name@gmail` (no TLD)
+ * and sends to it, and turns an empty email into an anonymous signup, so catch those here.
+ * Returns the message to show, or null when the form can be submitted.
+ */
+export function signupFormError(email: string, password: string): string | null {
+  const e = email.trim();
+  if (!e) return 'Enter your email address.';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(e)) {
+    return "That email address doesn't look right. Check it and try again.";
+  }
+  if (password.length < PASSWORD_MIN_LENGTH) {
+    return `Your password needs at least ${PASSWORD_MIN_LENGTH} characters.`;
+  }
+  return null;
+}
+
 type AuthErrorLike = {
   message?: string;
   code?: string;
@@ -83,11 +106,35 @@ export function describeSignupAuthError(err: unknown): DescribedAuthError {
     };
   }
 
-  if (code === 'weak_password' || /password should be|password is too weak/i.test(message)) {
-    return { kind: 'weak_password', message: 'Choose a stronger password with at least 6 characters.' };
+  // One weak_password message can carry several reasons; length first, since a short
+  // password is often also a leaked one ("Password should be at least 6 characters. Password is known…").
+  const minLength = /at least (\d+) characters/i.exec(message)?.[1];
+  if (minLength) {
+    return { kind: 'weak_password', message: `Your password needs at least ${minLength} characters.` };
+  }
+  if (/should contain/i.test(message)) {
+    return {
+      kind: 'weak_password',
+      message: 'Your password needs a mix of character types, such as uppercase letters, numbers and symbols.',
+    };
+  }
+  // Supabase rejects common/leaked passwords with this code too, whatever their length.
+  if (/known to be weak|easy to guess|pwned/i.test(message)) {
+    return {
+      kind: 'weak_password',
+      message: 'That password is too common and shows up in known data leaks. Choose a different one.',
+    };
+  }
+  if (code === 'weak_password' || /password should be|password is too weak|requires a valid password/i.test(message)) {
+    return { kind: 'weak_password', message: `Choose a stronger password with at least ${PASSWORD_MIN_LENGTH} characters.` };
   }
 
-  if (code === 'email_address_invalid' || /invalid.*email|email.*invalid/i.test(message)) {
+  // An empty email reaches Supabase as an anonymous signup.
+  if (
+    code === 'email_address_invalid' ||
+    code === 'anonymous_provider_disabled' ||
+    /invalid.*email|email.*invalid/i.test(message)
+  ) {
     return { kind: 'invalid_email', message: "That email address doesn't look right. Check it and try again." };
   }
 

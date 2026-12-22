@@ -2050,36 +2050,41 @@ serve(async req => {
       capReached: instagramMediaCapReached,
     });
 
-    const fetchMediaMetric = async (mediaId: string, metric: string) => {
-      const response = await safeGraphCall(
-        `Instagram media ${metric}`,
-        `/${mediaId}/insights?metric=${metric}`,
-        `Instagram media ${metric}`,
+    // One insights call per post (all metrics at once), 10 posts at a time. The old
+    // 6-calls-per-post Promise.all fired ~1,750 requests at once for 292 posts and crashed the function.
+    const MEDIA_METRICS = ['total_interactions', 'reach', 'views', 'shares', 'saved'] as const;
+    const fetchMediaMetrics = async (mediaId: string) => {
+      const response = await safeGraphCall<{ data?: Array<{ name?: string }> }>(
+        'Instagram media insights',
+        `/${mediaId}/insights?metric=${MEDIA_METRICS.join(',')}`,
+        'Instagram media insights',
         undefined,
         undefined,
         false
       );
-      const series = response ? parseMetricSeries(metric, response) : null;
-      if (series?.latest != null) recordReal(`media_${metric}`);
-      return series?.latest ?? null;
+      const byName: Record<string, number | null> = {};
+      MEDIA_METRICS.forEach(metric => {
+        const entry = response?.data?.find(item => item?.name === metric);
+        const latest = entry ? parseMetricSeries(metric, { data: [entry] }).latest : null;
+        if (latest != null) recordReal(`media_${metric}`);
+        byName[metric] = latest;
+      });
+      return byName;
     };
 
-    const posts: PostData[] = await Promise.all(
-      mediaItems.map(async item => {
-        const [engagement, reach, impressions, shares, saved, saves] = await Promise.all([
-          fetchMediaMetric(item.id, 'total_interactions'),
-          fetchMediaMetric(item.id, 'reach'),
-          fetchMediaMetric(item.id, 'views'),
-          fetchMediaMetric(item.id, 'shares'),
-          fetchMediaMetric(item.id, 'saved'),
-          fetchMediaMetric(item.id, 'saves'),
-        ]);
+    const posts: PostData[] = new Array(mediaItems.length);
+    let nextIndex = 0;
+    await Promise.all(Array.from({ length: Math.min(10, mediaItems.length) }, async () => {
+      while (nextIndex < mediaItems.length) {
+        const index = nextIndex++;
+        const item = mediaItems[index];
+        const m = await fetchMediaMetrics(item.id);
         const likes = typeof item.like_count === 'number' ? item.like_count : null;
         const comments = typeof item.comments_count === 'number' ? item.comments_count : null;
         if (likes != null) recordReal('like_count');
         if (comments != null) recordReal('comments_count');
         if (typeof item.permalink === 'string') recordReal('permalink');
-        return {
+        posts[index] = {
           id: item.id,
           caption: item.caption ?? '',
           timestamp: item.timestamp ?? new Date().toISOString(),
@@ -2087,14 +2092,14 @@ serve(async req => {
           permalink: typeof item.permalink === 'string' ? item.permalink : null,
           likes,
           comments,
-          shares,
-          saves: saved ?? saves,
-          reach,
-          engagement,
-          impressions,
+          shares: m.shares,
+          saves: m.saved,
+          reach: m.reach,
+          engagement: m.total_interactions,
+          impressions: m.views,
         };
-      })
-    );
+      }
+    }));
     debugLog('Normalized Instagram aggregation', {
       mediaLength: mediaItems.length,
       postsLength: posts.length,

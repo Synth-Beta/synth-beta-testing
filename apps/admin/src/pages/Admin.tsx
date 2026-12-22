@@ -1228,11 +1228,14 @@ export default function Admin() {
         return date >= sevenDaysAgo && date <= endDate;
       };
       
-      // Helper function to add user to DAU/MAU sets (WAU is computed from interactions only below)
+      // Adds a user to DAU/WAU/MAU; every activity source uses this so WAU >= DAU always holds.
       const addUserActivity = (userId: string, activityDate: string) => {
         if (!userId) return;
         if (isWithinLast30Days(activityDate)) {
           mauUserIds.add(userId);
+        }
+        if (isWithinLast7Days(activityDate)) {
+          wauUserIds.add(userId);
         }
         if (isToday(activityDate)) {
           dauUserIds.add(userId);
@@ -1301,10 +1304,6 @@ export default function Admin() {
         const activityDate = i.occurred_at || i.created_at;
         if (activityDate && i.user_id) {
           addUserActivity(i.user_id, activityDate);
-          // WAU: from interactions table only (unique users with activity in last 7 days)
-          if (isWithinLast7Days(activityDate)) {
-            wauUserIds.add(i.user_id);
-          }
         }
       });
       

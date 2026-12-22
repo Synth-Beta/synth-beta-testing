@@ -29,6 +29,8 @@ import {
 import { useViewTracking } from '@/hooks/useViewTracking';
 import { getApiBaseUrl } from '@/utils/apiBaseUrl';
 import { toast } from '@/hooks/use-toast';
+import { CONTACT_EMAIL_COPY, contactEmailError as checkContactEmail, deliveryEmail, requestContactEmailConfirmation } from '@synth/shared';
+import { OnboardingService } from '@/services/onboardingService';
 
 // Email notifications are disabled app-wide until a real email pipeline exists
 // (no `send-email` edge function is deployed and nothing honors `enable_emails`).
@@ -80,8 +82,57 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
   // Profile display state for the header
   const [userDisplayName, setUserDisplayName] = useState('');
   const [userAvatarUrl, setUserAvatarUrl] = useState<string | null>(null);
+  // Contact email (Security view): saved row + what is being typed.
+  const [contactRow, setContactRow] = useState<{ contact_email: string | null; contact_email_verified_at: string | null } | null>(null);
+  const [contactInput, setContactInput] = useState('');
+  const [contactError, setContactError] = useState<string | null>(null);
+  const [isSavingContact, setIsSavingContact] = useState(false);
 
   const { user } = useAuth();
+
+  useEffect(() => {
+    if (view !== 'security-actions' || !user?.id) return;
+    let cancelled = false;
+    void supabase
+      .from('users')
+      .select('contact_email, contact_email_verified_at')
+      .eq('user_id', user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (cancelled || !data) return;
+        setContactRow(data as any);
+        setContactInput((data as any).contact_email ?? '');
+      });
+    return () => { cancelled = true; };
+  }, [view, user?.id]);
+
+  const handleSaveContactEmail = async () => {
+    if (!user?.id) return;
+    const value = contactInput.trim();
+    const formatError = checkContactEmail(value);
+    setContactError(formatError);
+    if (formatError) return;
+    setIsSavingContact(true);
+    try {
+      const saved = await OnboardingService.updateContactEmail(user.id, value || null);
+      if (!saved) throw new Error('save failed');
+      setContactRow({ contact_email: value || null, contact_email_verified_at: null });
+      if (!value) {
+        toast({ title: 'Contact email removed', description: CONTACT_EMAIL_COPY.cleared });
+        return;
+      }
+      const { data } = await supabase.auth.getSession();
+      const sendError = data.session
+        ? await requestContactEmailConfirmation(getApiBaseUrl(), data.session.access_token)
+        : 'Please sign in again.';
+      if (sendError) setContactError(sendError);
+      else toast({ title: 'Confirm your email', description: CONTACT_EMAIL_COPY.saved(value) });
+    } catch {
+      setContactError('Could not save. Please try again.');
+    } finally {
+      setIsSavingContact(false);
+    }
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -499,7 +550,7 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
                   iconBg="bg-indigo-100"
                   iconColor="text-indigo-500"
                   label="Security"
-                  description="Change password or email address"
+                  description="Password, sign-in email, contact email"
                   onClick={() => setView('security-actions')}
                 />
                 <RowDivider />
@@ -711,6 +762,67 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
                 >
                   {isChangingEmail ? 'Sending...' : 'Send Confirmation Email'}
                 </Button>
+              </div>
+
+              <Separator />
+
+              {/* Contact email: where Synth emails go. Same copy and rules as mobile settings/security. */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2.5 mb-3">
+                  <div className="w-9 h-9 rounded-xl bg-pink-100 flex items-center justify-center">
+                    <Mail className="w-4.5 h-4.5 text-synth-pink" />
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-sm">{CONTACT_EMAIL_COPY.title}</h4>
+                    <p className="text-xs text-muted-foreground">
+                      Emails go to {deliveryEmail({ email: userEmail, ...contactRow }) ?? 'your sign-in email'}
+                      {contactRow?.contact_email && !contactRow.contact_email_verified_at
+                        ? ` (${contactRow.contact_email} not confirmed yet)`
+                        : ''}
+                    </p>
+                  </div>
+                </div>
+                <Label htmlFor="contact-email" className="text-xs font-medium text-muted-foreground">
+                  {CONTACT_EMAIL_COPY.title}
+                </Label>
+                <Input
+                  id="contact-email"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={contactInput}
+                  onChange={(e) => { setContactInput(e.target.value); if (contactError) setContactError(null); }}
+                  disabled={isSavingContact}
+                  aria-invalid={Boolean(contactError)}
+                  className={`rounded-xl ${contactError ? 'border-destructive' : ''}`}
+                />
+                <p className={`text-xs ${contactError ? 'text-destructive' : 'text-muted-foreground'}`}>
+                  {contactError ?? CONTACT_EMAIL_COPY.hint}
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    onClick={handleSaveContactEmail}
+                    disabled={isSavingContact || contactInput.trim() === (contactRow?.contact_email ?? '')}
+                    className="flex-1 h-11 rounded-xl bg-synth-pink hover:bg-pink-600 text-white font-semibold"
+                  >
+                    {isSavingContact ? 'Saving...' : contactInput.trim() ? 'Save & send link' : 'Remove'}
+                  </Button>
+                  {contactRow?.contact_email && !contactRow.contact_email_verified_at &&
+                    contactInput.trim() === contactRow.contact_email && (
+                    <Button
+                      variant="outline"
+                      onClick={async () => {
+                        const { data } = await supabase.auth.getSession();
+                        if (!data.session) return;
+                        const err = await requestContactEmailConfirmation(getApiBaseUrl(), data.session.access_token);
+                        if (err) setContactError(err);
+                        else toast({ title: 'Link sent', description: CONTACT_EMAIL_COPY.saved(contactRow.contact_email!) });
+                      }}
+                      className="h-11 rounded-xl border-gray-200 font-semibold"
+                    >
+                      Resend link
+                    </Button>
+                  )}
+                </div>
               </div>
 
               <Separator />

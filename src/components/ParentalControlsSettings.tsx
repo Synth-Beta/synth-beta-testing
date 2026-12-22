@@ -141,7 +141,7 @@ const [userData, setUserData] = useState<User | null>(null);
             </CardTitle>
             <CardDescription>
               {isMinor 
-                ? "These controls are automatically enabled for accounts under 18. You can adjust them below."
+                ? "Restricted DMs stay on for accounts under 18 and can be changed once you turn 18."
                 : "Enable these controls to restrict content and interactions on your account."}
             </CardDescription>
           </CardHeader>
@@ -163,7 +163,7 @@ const [userData, setUserData] = useState<User | null>(null);
                 id="dm-restricted"
                 checked={controls.dm_restricted}
                 onCheckedChange={(checked) => handleToggle('dm_restricted', checked)}
-                disabled={saving}
+                disabled={saving || isMinor}
               />
             </div>
 

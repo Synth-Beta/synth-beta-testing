@@ -5,6 +5,10 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { OnboardingService } from '@/services/onboardingService';
 import { logger } from '@/utils/logger';
+import { supabase } from '@/integrations/supabase/client';
+import { getApiBaseUrl } from '@/utils/apiBaseUrl';
+import { toast } from '@/hooks/use-toast';
+import { CONTACT_EMAIL_COPY, requestContactEmailConfirmation } from '@synth/shared';
 
 interface EmailRequiredModalProps {
   onComplete: (email: string) => void;
@@ -28,6 +32,13 @@ export function EmailRequiredModal({ onComplete }: EmailRequiredModalProps) {
       const trimmed = value.trim();
       const success = await OnboardingService.updateContactEmail(user.id, trimmed);
       if (success) {
+        // Same confirm step as Settings: nothing is emailed here until the link is clicked.
+        const { data } = await supabase.auth.getSession();
+        const sendError = data.session
+          ? await requestContactEmailConfirmation(getApiBaseUrl(), data.session.access_token)
+          : 'Please sign in again.';
+        if (sendError) toast({ title: 'Could not send confirmation', description: sendError, variant: 'destructive' });
+        else toast({ title: 'Confirm your email', description: CONTACT_EMAIL_COPY.saved(trimmed) });
         onComplete(trimmed);
       } else {
         setErrorMsg('Could not save your email. Please try again.');

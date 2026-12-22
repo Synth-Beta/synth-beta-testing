@@ -345,7 +345,8 @@ export const OnboardingPreferencesSettings = ({ onClose }: OnboardingPreferences
         .update({
           location_city: formData.location_city.trim() || null,
           gender: formData.gender.trim() || null,
-          birthday: formData.birthday.trim() || null,
+          // Birthday is set once (age rules); the DB rejects edits after onboarding.
+          ...(profile?.birthday ? {} : { birthday: formData.birthday.trim() || null }),
           bio: formData.bio.trim() || null,
           similar_users_notifications: formData.similar_users_notifications,
           updated_at: new Date().toISOString()
@@ -461,6 +462,7 @@ export const OnboardingPreferencesSettings = ({ onClose }: OnboardingPreferences
               type="date"
               value={formData.birthday}
               onChange={(e) => handleInputChange('birthday', e.target.value)}
+              disabled={!!profile?.birthday}
               max={(() => {
                 const date = new Date();
                 date.setFullYear(date.getFullYear() - 13);

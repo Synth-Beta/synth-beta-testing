@@ -25,7 +25,6 @@ import {
   pickFeaturedShowForPreference,
   type AcquisitionSource,
   type FeaturedShowCandidate,
-  needsContactEmail,
   describeProfileSaveError,
   isPlaceholderName,
   isPlaceholderUsername,
@@ -90,7 +89,6 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
   const [musicData, setMusicData] = useState<{ genres: string[]; artists: string[] }>({ genres: [], artists: [] });
   const profileStepRef = useRef<ProfileSetupStepRef>(null);
   const { user, session } = useAuth();
-  const showContactEmailField = needsContactEmail(user, null);
   const exitInProgressRef = useRef(false);
 
   const [showFollowArtistsModal, setShowFollowArtistsModal] = useState(false);
@@ -116,8 +114,6 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
   const [acquisitionSourceOther, setAcquisitionSourceOther] = useState('');
   const sourceChosenRef = useRef(false);
   const [acquisitionSourceError, setAcquisitionSourceError] = useState<string | null>(null);
-  const [contactEmail, setContactEmail] = useState('');
-  const [contactEmailError, setContactEmailError] = useState<string | null>(null);
   const [prefillLoading, setPrefillLoading] = useState(true);
   const [completionError, setCompletionError] = useState<string | null>(null);
   const completeButtonRef = useRef<HTMLDivElement>(null);
@@ -250,7 +246,6 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
         acquisition_source: sourceChosenRef.current ? acquisitionSource : undefined,
         other_acquisition_source:
           sourceChosenRef.current && acquisitionSource === 'Other' ? acquisitionSourceOther : undefined,
-        contact_email: showContactEmailField ? contactEmail : undefined,
       });
     }, 1500);
     return () => clearTimeout(timer);
@@ -259,8 +254,6 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
     profileData,
     acquisitionSource,
     acquisitionSourceOther,
-    contactEmail,
-    showContactEmailField,
   ]);
 
   const handleProfileDraftChange = useCallback((draft: {
@@ -357,7 +350,7 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
         const { data, error } = await supabase
           .from('users')
           .select(
-            'name, username, location_city, birthday, gender, bio, avatar_url, acquisition_source, other_acquisition_source, contact_email'
+            'name, username, location_city, birthday, gender, bio, avatar_url, acquisition_source, other_acquisition_source'
           )
           .eq('user_id', session.user.id)
           .maybeSingle();
@@ -390,7 +383,6 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
           });
           setAcquisitionSource((prev) => (data as any).acquisition_source ?? prev);
           setAcquisitionSourceOther((data as any).other_acquisition_source ?? '');
-          setContactEmail((data as any).contact_email ?? '');
         }
       } finally {
         if (!cancelled) {
@@ -460,26 +452,6 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
       return;
     }
 
-    const trimmedContactEmail = contactEmail.trim();
-    setContactEmailError(null);
-    if (showContactEmailField) {
-      if (!trimmedContactEmail) {
-        // Only relay-email users (no real address) ever see this field. If they pile up here, the
-        // same trap mobile had (demanding an address from people who just hid theirs) is
-        // costing signups on web too, and the fix is to defer to the post-onboarding gate.
-        trackBlock('contact_email_missing');
-        setContactEmailError('Please enter your email');
-        scrollToFirstFieldError();
-        return;
-      }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedContactEmail)) {
-        trackBlock('contact_email_invalid');
-        setContactEmailError('Please enter a valid email');
-        scrollToFirstFieldError();
-        return;
-      }
-    }
-
     // The DC "vibe" pick is no longer asked: DC users are joined to the DC room automatically
     // below (the pick only nudged which show was suggested and offered an optional second room).
     setDensityPreferenceError(null);
@@ -500,9 +472,6 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
         profilePayload.acquisition_source = acquisitionSource;
         profilePayload.other_acquisition_source =
           acquisitionSource === 'Other' ? trimmedOtherSource || null : null;
-      }
-      if (showContactEmailField) {
-        profilePayload.contact_email = trimmedContactEmail;
       }
       let profileSuccess = false;
       try {
@@ -744,37 +713,6 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
                 />
               </section>
 
-
-              {showContactEmailField && (
-                <section>
-                  <h2 className="text-xl font-semibold mb-4">Contact email</h2>
-                  <div className="space-y-2">
-                    <Label htmlFor="contact_email_input">Email *</Label>
-                    <Input
-                      id="contact_email_input"
-                      type="email"
-                      value={contactEmail}
-                      onChange={(event) => {
-                        setContactEmail(event.target.value);
-                        if (contactEmailError) {
-                          setContactEmailError(null);
-                        }
-                      }}
-                      placeholder="you@example.com"
-                      className={`bg-white ${contactEmailError ? 'border-destructive' : ''}`}
-                    />
-                    {contactEmailError ? (
-                      <p className="text-[15px] font-medium leading-[1.5] text-destructive">
-                        {contactEmailError}
-                      </p>
-                    ) : (
-                      <p className="text-[15px] font-medium leading-[1.5] text-muted-foreground">
-                        We need a real contact email on file so we can reach you about your account and about reports of harassment or abuse.
-                      </p>
-                    )}
-                  </div>
-                </section>
-              )}
 
               <section>
                 <h2 className="text-xl font-semibold mb-4">Music taste</h2>

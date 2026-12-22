@@ -40,6 +40,9 @@ export class ArtistService {
         const { data, error } = await supabase
             .from('artists')
             .select('id, name, image_url, genres')
+            // Matches the partial index (WHERE image_url IS NOT NULL); without it this
+            // seq-scanned 75k artists (4.8s cold, 2026-12-21).
+            .not('image_url', 'is', null)
             // `artists` has no `popularity` column — ordering by it made every
             // call here fail silently (caught below, returns []), which is why
             // onboarding's artist search showed no results for anything.

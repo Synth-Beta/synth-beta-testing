@@ -1,4 +1,4 @@
-import React, { useContext, useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
     StyleSheet,
     View,
@@ -25,9 +25,8 @@ import { supabase } from '../../src/integrations/supabase/client';
 import { OnboardingService } from '../../src/services/onboardingService';
 import { InviteService, normalizeInviteCode } from '../../src/services/inviteService';
 import { getCurrentLatLng, reverseGeocode } from '../../src/services/locationService';
-import { ACQUISITION_SOURCE_CANONICAL_ORDER, type AcquisitionSource, needsContactEmail, describeProfileSaveError, GENDER_OPTIONS, validateOnboardingProfile, normalizeBirthday, isPlaceholderName, isPlaceholderUsername } from '@synth/shared';
+import { ACQUISITION_SOURCE_CANONICAL_ORDER, type AcquisitionSource, describeProfileSaveError, GENDER_OPTIONS, validateOnboardingProfile, normalizeBirthday, isPlaceholderName, isPlaceholderUsername, ONBOARDING_UNDER_AGE_ERROR, AGE_GATE_LOCK_KEY, AGE_GATE_LOCKED_ERROR } from '@synth/shared';
 import type { User } from '@supabase/supabase-js';
-import { ContactEmailContext } from '../_layout';
 import { startProfileSave } from '../../src/services/pendingProfileSave';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -39,7 +38,6 @@ import { trackOnboardingStep, trackOnboardingBlock } from '../../src/services/on
 const PINK = SynthTokens.colors.brandPink500;
 
 const USERNAME_RE = /^[a-z0-9_.]{3,30}$/;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Gender options come from @synth/shared GENDER_OPTIONS (same list as web onboarding).
 const BIRTHDAY_ACCESSORY_ID = 'birthdayDone';
 
@@ -135,7 +133,6 @@ function BirthdayInput({ value, onChange, hasError }: { value: string; onChange:
 
 export default function ProfileSetupScreen() {
     const router = useRouter();
-    const { markContactEmailSaved } = useContext(ContactEmailContext);
 
     const [name, setName] = useState('');
     const [userId, setUserId] = useState<string | null>(null);
@@ -149,6 +146,11 @@ export default function ProfileSetupScreen() {
     const checkSeq = useRef(0);
     const [birthday, setBirthday] = useState('');
     const [birthdayError, setBirthdayError] = useState('');
+    // Neutral age screen: once blocked as under 13, this device stays blocked.
+    const [ageLocked, setAgeLocked] = useState(false);
+    useEffect(() => {
+        AsyncStorage.getItem(AGE_GATE_LOCK_KEY).then(v => { if (v) setAgeLocked(true); }).catch(() => {});
+    }, []);
     const [city, setCity] = useState('');
     const [locatingCity, setLocatingCity] = useState(false);
     const [locateCityError, setLocateCityError] = useState('');
@@ -157,8 +159,6 @@ export default function ProfileSetupScreen() {
     const [acquisitionSource, setAcquisitionSource] = useState<AcquisitionSource | ''>('');
     const [acquisitionSourceOther, setAcquisitionSourceOther] = useState('');
     const [acquisitionSourceError, setAcquisitionSourceError] = useState('');
-    const [contactEmail, setContactEmail] = useState('');
-    const [contactEmailError, setContactEmailError] = useState('');
     const [inviteCode, setInviteCode] = useState('');
     const [inviteCodeError, setInviteCodeError] = useState('');
 
@@ -223,7 +223,6 @@ export default function ProfileSetupScreen() {
             if (draft?.birthday) setBirthday(draft.birthday);
             if (draft?.gender) setGender(draft.gender);
             if (draft?.location_city) setCity(draft.location_city);
-            if (draft?.contact_email) setContactEmail(draft.contact_email);
             if (
                 draft?.acquisition_source &&
                 (ACQUISITION_SOURCE_CANONICAL_ORDER as readonly string[]).includes(draft.acquisition_source)
@@ -248,7 +247,6 @@ export default function ProfileSetupScreen() {
                     if (snap.birthday) setBirthday(snap.birthday);
                     if (snap.city) setCity(snap.city);
                     if (snap.gender) setGender(snap.gender);
-                    if (snap.contactEmail) setContactEmail(snap.contactEmail);
                     if (snap.inviteCode) setInviteCode(snap.inviteCode);
                     if (
                         snap.acquisitionSource &&
@@ -347,22 +345,18 @@ export default function ProfileSetupScreen() {
     const isApple = authUser?.app_metadata?.provider === 'apple';
     const effectiveName = name.trim() || (isApple ? username.trim() : '');
     const rules = validateOnboardingProfile({ name: effectiveName, username, birthday, acquisitionSource: acquisitionSource || null });
-    const validateBirthday = (val: string): string =>
-        validateOnboardingProfile({ name: effectiveName, username, birthday: val, acquisitionSource: acquisitionSource || null }).errors.birthday ?? '';
+    // Live check never shows the under-13 error (that would coach a re-try with an older
+    // year); Continue shows it once and then locks the device (runContinue).
+    const validateBirthday = (val: string): string => {
+        const err = validateOnboardingProfile({ name: effectiveName, username, birthday: val, acquisitionSource: acquisitionSource || null }).errors.birthday ?? '';
+        return err === ONBOARDING_UNDER_AGE_ERROR ? '' : err;
+    };
 
     const handleBirthdayBlur = () => {
         setBirthdayError(validateBirthday(birthday));
     };
 
-    const showContactEmailField = needsContactEmail(authUser, null);
-
-    // Contact email is deliberately NOT part of this gate. This is step 1 of 5, and
-    // showContactEmailField is true for exactly one group: Apple Hide My Email users. So
-    // requiring it here demanded a real address from the very people who had just chosen
-    // to hide theirs, on the first screen they ever saw, before anything had earned that
-    // trust. Every Apple private-relay user who stalled in onboarding stalled on THIS
-    // screen. The /email-required gate in _layout.tsx already asks for it immediately
-    // after onboarding, which is a fairer moment and loses nothing.
+    // No contact email here (web matches): it is optional and set in Settings > Security.
     const canContinue =
         // Apple Sign In users who decline name sharing arrive with no name in their auth
         // metadata, so this field starts blank. It used to be unvalidated, which sent an
@@ -401,6 +395,15 @@ export default function ProfileSetupScreen() {
             scrollToField('username');
             return;
         }
+        if (errs.birthday === ONBOARDING_UNDER_AGE_ERROR) {
+            setAgeLocked(true);
+            AsyncStorage.setItem(AGE_GATE_LOCK_KEY, '1').catch(() => {});
+        }
+        if (ageLocked || errs.birthday === ONBOARDING_UNDER_AGE_ERROR) {
+            setBirthdayError(AGE_GATE_LOCKED_ERROR);
+            scrollToField('birthday');
+            return;
+        }
         if (errs.birthday) {
             setBirthdayError(errs.birthday);
             scrollToField('birthday');
@@ -432,6 +435,7 @@ export default function ProfileSetupScreen() {
                 // collision - unlike the web bug where it was the user's own username.
                 trackOnboardingBlock('username');
                 setUsernameStatus('taken');
+                scrollToField('username');
                 return;
             }
         }
@@ -440,16 +444,6 @@ export default function ProfileSetupScreen() {
         if (!acquisitionSource) {
             trackOnboardingBlock('acquisition_source');
             setAcquisitionSourceError('Please select where you heard about Synth');
-            return;
-        }
-
-        const trimmedContactEmail = contactEmail.trim();
-        // Validate only what they actually typed: a blank passes through (the
-        // /email-required gate asks again right after onboarding), a typo is still caught
-        // here rather than being saved as an unreachable address.
-        if (showContactEmailField && trimmedContactEmail && !EMAIL_RE.test(trimmedContactEmail)) {
-            trackOnboardingBlock('contact_email_invalid');
-            setContactEmailError('Please enter a valid email');
             return;
         }
 
@@ -476,7 +470,7 @@ export default function ProfileSetupScreen() {
                 await AsyncStorage.setItem(
                     snapshotKey(userId),
                     JSON.stringify({
-                        name, username, birthday, city, gender, contactEmail, inviteCode,
+                        name, username, birthday, city, gender, inviteCode,
                         acquisitionSource, acquisitionSourceOther,
                     })
                 );
@@ -505,15 +499,7 @@ export default function ProfileSetupScreen() {
                 acquisition_source: acquisitionSource || undefined,
                 other_acquisition_source:
                     acquisitionSource === 'Other' ? trimmedOtherSource || null : null,
-                contact_email:
-                    showContactEmailField && trimmedContactEmail ? trimmedContactEmail : undefined,
             });
-            // Only report the gate satisfied when a real address was actually saved. A
-            // blank marked as "saved" would suppress the /email-required screen that is
-            // now responsible for collecting it - trading this bug for a quieter one.
-            if (showContactEmailField && trimmedContactEmail) {
-                markContactEmailSaved(trimmedContactEmail);
-            }
             await AsyncStorage.removeItem(snapshotKey(user.id)).catch(() => {});
           } catch (e) {
             // Real reason + code (see describeProfileSaveError); surfaced on the artists step.
@@ -647,7 +633,7 @@ export default function ProfileSetupScreen() {
                         {birthdayError ? (
                             <Text style={[styles.hint, { color: SynthTokens.colors.error }]}>{birthdayError}</Text>
                         ) : (
-                            <Text style={styles.hint}>You must be at least 13 years old</Text>
+                            <Text style={styles.hint}>Your age will be displayed to other users, but not your exact birthday</Text>
                         )}
                     </View>
 
@@ -747,27 +733,6 @@ export default function ProfileSetupScreen() {
                             {inviteCodeError || "Got a code from a friend? You'll be friends on Synth right away."}
                         </Text>
                     </View>
-
-                    {showContactEmailField && (
-                        <View style={styles.fieldBlock}>
-                            <Text style={styles.label}>Contact email</Text>
-                            <TextInput
-                                style={[styles.input, contactEmailError ? styles.inputError : null]}
-                                value={contactEmail}
-                                onChangeText={text => { setContactEmail(text); if (contactEmailError) setContactEmailError(''); }}
-                                placeholder="you@example.com"
-                                placeholderTextColor={SynthTokens.colors.neutral400}
-                                autoCapitalize="none"
-                                autoCorrect={false}
-                                keyboardType="email-address"
-                            />
-                            {contactEmailError ? (
-                                <Text style={[styles.hint, { color: SynthTokens.colors.error }]}>{contactEmailError}</Text>
-                            ) : (
-                                <Text style={styles.hint}>Optional here — we'll ask again once you're set up. We use it to reach you about your account and about reports of harassment or abuse.</Text>
-                            )}
-                        </View>
-                    )}
 
                     {/* Gender */}
                     <View style={styles.fieldBlock}>

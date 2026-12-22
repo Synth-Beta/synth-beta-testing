@@ -108,8 +108,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .eq('edition_date', editionDate).order('id'));
 
     const unsubscribedRows = await readAll(() => db.from('newsletter_unsubscribes').select('email').order('email'));
-    const eligibleRows = await readAll(() => db.from('users').select('user_id, email, newsletter_subscription').eq('account_status', 'active').eq('newsletter_subscription', 'subscribed').or('is_bot.is.false,is_bot.is.null').order('user_id'));
+    const eligibleRows = await readAll(() => db.from('users').select('user_id, email, delivery_email, newsletter_subscription').eq('account_status', 'active').eq('newsletter_subscription', 'subscribed').or('is_bot.is.false,is_bot.is.null').order('user_id'));
     const eligible = new Set(eligibleRows.map((row) => `${row.user_id}:${String(row.email).trim().toLowerCase()}`));
+    // Drafts are written for the sign-in email; send to delivery_email (a confirmed contact email, else the same).
+    const deliveryTo = new Map(eligibleRows.map((row) => [row.user_id, String(row.delivery_email || row.email)]));
     const unsubscribed = new Set(
       (unsubscribedRows ?? []).map((row) => String(row.email).trim().toLowerCase())
     );
@@ -117,7 +119,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       id: row.id,
       editionDate: row.edition_date,
       userId: row.user_id,
-      email: row.email,
+      email: deliveryTo.get(row.user_id) ?? row.email,
       subject: row.subject,
       html: row.html,
       contentHash: row.content_hash,

@@ -23,6 +23,8 @@ function stampIndexHtml(dir, label) {
   console.log(`Stamped ${indexPath} → ${buildId}`);
 }
 
+execSync('node scripts/check-vercel-limits.mjs', { stdio: 'inherit' });
+
 console.log('Building consumer app (join.getsynth.app)…');
 execSync('npm run build', { stdio: 'inherit' });
 stampIndexHtml('dist', 'join');

@@ -126,7 +126,7 @@ const authenticateAdmin = async (authorizationHeader: string | null) => {
 
 const getEligibleRecipients = async () => {
   const users = await readAll(() => adminClient.from("users")
-    .select("user_id, email, name, username, account_status, is_bot, newsletter_subscription")
+    .select("user_id, email, delivery_email, name, username, account_status, is_bot, newsletter_subscription")
     .eq("account_status", "active").eq("newsletter_subscription", "subscribed").or("is_bot.is.false,is_bot.is.null")
     .not("email", "is", null).order("user_id"), "Load eligible users");
   const unsubscribes = await readAll(() => adminClient.from("newsletter_unsubscribes")
@@ -141,6 +141,8 @@ const getEligibleRecipients = async () => {
       email: normalizeEmail(String(row.email)),
       name: row.name ?? "",
       username: row.username ?? "",
+      // A confirmed contact email (users.delivery_email), else the sign-in email.
+      to: normalizeEmail(String(row.delivery_email || row.email)),
     }));
 
   return recipients;
@@ -764,6 +766,7 @@ serve(async (req) => {
         .is("sent_at", null).order("id"), "Load approved drafts");
       const eligibleRecipients = await getEligibleRecipients();
       const eligible = new Set(eligibleRecipients.map((recipient) => `${recipient.userId}:${recipient.email}`));
+      const deliveryTo = new Map(eligibleRecipients.map((recipient) => [recipient.userId, recipient.to]));
       const ready = (drafts ?? []).filter(
         (draft) => eligible.has(`${draft.user_id}:${normalizeEmail(String(draft.email))}`) && draft.approved_content_hash && draft.approved_content_hash === draft.content_hash
       );
@@ -771,7 +774,7 @@ serve(async (req) => {
         id: String(draft.id),
         editionDate,
         userId: String(draft.user_id),
-        email: normalizeEmail(String(draft.email)),
+        email: deliveryTo.get(String(draft.user_id)) ?? normalizeEmail(String(draft.email)),
         subject: String(draft.subject),
         html: String(draft.html),
         contentHash: String(draft.content_hash),

@@ -615,6 +615,8 @@ useEffect(() => {
                 type="date"
                 value={formData.birthday}
                 onChange={(e) => handleInputChange('birthday', e.target.value)}
+                // Locked once set, same as iOS; the server rejects changes after onboarding.
+                disabled={!!profile?.birthday}
                 max={(() => {
                   const date = new Date();
                   date.setFullYear(date.getFullYear() - 13);
@@ -622,7 +624,8 @@ useEffect(() => {
                 })()} // User must be at least 13 years old
               />
               <p className="text-xs text-muted-foreground">
-                Your age (not exact birthday) will be shown to other users interested in the same events. You must be at least 13 years old.
+                Your age (not exact birthday) will be shown to other users interested in the same events.
+                {profile?.birthday ? ' Your birthday cannot be changed without verification.' : ''}
               </p>
             </div>
 

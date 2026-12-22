@@ -275,7 +275,13 @@ export {
   type GenreChatEventRow,
 } from './genreEvents';
 export { GENRE_CHAT_TAG_MAP } from './genreChatTagMap';
-export { needsContactEmail } from './contactEmailGate';
+export {
+  needsContactEmail,
+  contactEmailError,
+  deliveryEmail,
+  requestContactEmailConfirmation,
+  CONTACT_EMAIL_COPY,
+} from './contactEmailGate';
 export {
   resolveLocation,
   type Coordinates,
@@ -310,7 +316,7 @@ export {
   type Pick5Band,
 } from './pick5';
 export { type ProfileSaveError, describeProfileSaveError } from './profileSaveError';
-export { type OnboardingProfileInput, type OnboardingField, ONBOARDING_MIN_AGE, ONBOARDING_BIO_MAX, validateOnboardingProfile, normalizeBirthday, isPlaceholderName, isPlaceholderUsername } from './onboardingRules';
+export { type OnboardingProfileInput, type OnboardingField, ONBOARDING_MIN_AGE, ONBOARDING_BIO_MAX, ONBOARDING_UNDER_AGE_ERROR, AGE_GATE_LOCK_KEY, AGE_GATE_LOCKED_ERROR, ageFromBirthday, ageColumnsFromBirthday, validateOnboardingProfile, normalizeBirthday, isPlaceholderName, isPlaceholderUsername } from './onboardingRules';
 export { isEmptySpotifySync, streamingRowHasData, SPOTIFY_EMPTY_SYNC_MESSAGE } from './spotifySyncGuard';
 export { checkReviewVideo, REVIEW_VIDEO_MAX_SECONDS, REVIEW_VIDEO_MAX_MB } from './reviewVideo';
 export {
@@ -376,6 +382,9 @@ export {
 } from './profileDeepLink';
 export {
   RESEND_COOLDOWN_SECONDS,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_RULES_HINT,
+  signupFormError,
   type SignupErrorKind,
   type DescribedAuthError,
   type EmailLinkError,

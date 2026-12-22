@@ -15,6 +15,7 @@ import { SynthText } from '../../src/components/SynthText';
 import { SynthTokens } from '../../src/tokens/SynthTokens';
 import { supabase } from '../../src/integrations/supabase/client';
 import { showToast } from '../../src/components/Toast';
+import { ageFromBirthday } from '@synth/shared';
 
 const PINK = SynthTokens.colors.brandPink500;
 
@@ -22,16 +23,6 @@ interface Controls {
   parental_controls_enabled: boolean;
   dm_restricted: boolean;
   is_public_profile: boolean;
-}
-
-function calcAge(birthday: string): number | null {
-  const birthDate = new Date(birthday);
-  if (isNaN(birthDate.getTime())) return null;
-  const today = new Date();
-  let age = today.getFullYear() - birthDate.getFullYear();
-  const m = today.getMonth() - birthDate.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) age--;
-  return age;
 }
 
 export default function ParentalControlsScreen() {
@@ -70,7 +61,7 @@ export default function ParentalControlsScreen() {
         setAgeVerified(Boolean((data as any).age_verified));
         const bday = (data as any).birthday as string | null | undefined;
         setBirthday(bday ?? null);
-        if (bday) setAge(calcAge(bday));
+        if (bday) setAge(ageFromBirthday(bday));
         setControls({
           parental_controls_enabled: Boolean(data.parental_controls_enabled),
           dm_restricted: Boolean(data.dm_restricted),
@@ -164,7 +155,7 @@ export default function ParentalControlsScreen() {
             <Text style={styles.ageRowLabel}>Age verified</Text>
             <View style={[styles.ageBadge, ageVerified ? styles.ageBadgeVerified : styles.ageBadgeNot]}>
               <Text style={[styles.ageBadgeTxt, ageVerified ? styles.ageBadgeTxtVerified : styles.ageBadgeTxtNot]}>
-                {ageVerified ? 'Verified' : 'Not Verified'}
+                {ageVerified ? 'Verified' : birthday ? 'Self-reported' : 'Not Verified'}
               </Text>
             </View>
           </View>
@@ -187,7 +178,7 @@ export default function ParentalControlsScreen() {
             <View style={styles.ageInfoRow}>
               <Text style={styles.ageInfoLabel}>Birthday</Text>
               <Text style={styles.ageInfoValue}>
-                {new Date(birthday).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                {new Date(`${birthday}T00:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
               </Text>
             </View>
           ) : null}
@@ -197,7 +188,7 @@ export default function ParentalControlsScreen() {
             </SynthText>
           ) : null}
 
-          {!ageVerified ? (
+          {!birthday ? (
             <View style={styles.infoCard}>
               <Info size={14} color="#3b82f6" style={{ marginTop: 1, flexShrink: 0 }} />
               <SynthText variant="meta" style={styles.infoBodyBlue}>
@@ -216,7 +207,7 @@ export default function ParentalControlsScreen() {
               </View>
               <SynthText variant="meta" color="secondary" style={styles.cardDesc}>
                 {isMinor
-                  ? 'These controls are automatically enabled for accounts under 18. You can adjust them below.'
+                  ? 'Restricted DMs stay on for accounts under 18 and can be changed once you turn 18.'
                   : 'Enable these controls to restrict content and interactions on your account.'}
               </SynthText>
 
@@ -234,7 +225,7 @@ export default function ParentalControlsScreen() {
                 <Switch
                   value={controls.dm_restricted}
                   onValueChange={v => void handleToggle('dm_restricted', v)}
-                  disabled={saving}
+                  disabled={saving || isMinor}
                   trackColor={{ false: SynthTokens.colors.neutral200, true: 'rgba(204,36,134,0.25)' }}
                   thumbColor={controls.dm_restricted ? PINK : SynthTokens.colors.onAccent}
                   ios_backgroundColor={SynthTokens.colors.neutral200}

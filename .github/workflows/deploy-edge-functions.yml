@@ -1,0 +1,68 @@
+name: Deploy Supabase edge functions
+
+# Redeploys an edge function when its code (or a shared helper it imports) changes on main.
+# Only functions that are already live are redeployed, and each keeps its live verify_jwt
+# setting, so this never ships a new function or changes who may call one.
+# Needs repo secret SUPABASE_ACCESS_TOKEN (personal access token with Edge Functions write).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/functions/**'
+      - 'apps/admin/supabase/functions/**'
+  workflow_dispatch: # "Run workflow" redeploys every live function
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-edge-functions
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: glpiolbrafqikqhnseto
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Deploy changed live functions
+        run: |
+          set -euo pipefail
+          live=$(curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/functions")
+          before="${{ github.event.before }}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || ! git cat-file -e "$before" 2>/dev/null; then
+            changed="ALL"
+          else
+            changed=$(git diff --name-only "$before" "${{ github.sha }}")
+          fi
+
+          deployed=0
+          # workdir = folder that holds supabase/functions
+          for workdir in . apps/admin; do
+            dir="$workdir/supabase/functions"
+            [ -d "$dir" ] || continue
+            shared_changed=no
+            if [ "$changed" = "ALL" ] || echo "$changed" | grep -q "^${dir#./}/_shared/"; then shared_changed=yes; fi
+            for fn in $(ls "$dir"); do
+              case "$fn" in _*) continue ;; esac
+              [ -f "$dir/$fn/index.ts" ] || continue
+              verify=$(echo "$live" | jq -r --arg s "$fn" '.[] | select(.slug==$s) | .verify_jwt')
+              if [ -z "$verify" ]; then echo "skip $fn (not live)"; continue; fi
+              if [ "$shared_changed" = no ] && ! echo "$changed" | grep -q "^${dir#./}/$fn/"; then continue; fi
+              flag=""; [ "$verify" = "false" ] && flag="--no-verify-jwt"
+              echo "deploy $fn (verify_jwt=$verify)"
+              supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --workdir "$workdir" $flag
+              deployed=$((deployed+1))
+            done
+          done
+          echo "Deployed $deployed function(s)."

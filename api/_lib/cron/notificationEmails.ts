@@ -73,7 +73,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const emailsOff = new Set<string>();
     for (const ids of chunks(userIds)) {
       const [u, t, p] = await Promise.all([
-        db.from('users').select('user_id, email, is_bot').in('user_id', ids).eq('account_status', 'active'),
+        // email = delivery_email: a confirmed contact email, else the sign-in email.
+        db.from('users').select('user_id, email:delivery_email, login_email:email, is_bot').in('user_id', ids).eq('account_status', 'active'),
         db.from('device_tokens').select('user_id').in('user_id', ids).eq('is_active', true),
         db.from('user_settings_preferences').select('user_id').in('user_id', ids).eq('enable_emails', false),
       ]);
@@ -100,7 +101,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const unsubscribed = new Set(unsubs.map((r) => String(r.email).trim().toLowerCase()));
 
     // Users who turned emails off in Settings get none, same as an unsubscribe.
-    const recipients = groupEmailRecipients(notifs ?? [], users.filter((u) => !emailsOff.has(u.user_id)), tokenUsers, unsubscribed);
+    const recipients = groupEmailRecipients(notifs ?? [], users.filter((u) => !emailsOff.has(u.user_id) && !unsubscribed.has(String(u.login_email ?? '').trim().toLowerCase())), tokenUsers, unsubscribed);
     let sent = 0;
     let failed = 0;
     for (const r of recipients) {

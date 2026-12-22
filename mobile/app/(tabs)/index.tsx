@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import type { EventArg } from '@react-navigation/native';
 import { useTour } from '../../lib/tourProgress';
+import { isEventPast } from '../../src/utils/eventStatusUtils';
 import { FeedHeader } from '../../src/components/Feed/FeedHeader';
 import { EventCard, type CardRatingLine } from '../../src/components/Feed/EventCard';
 import { ThreadReviewCard } from '../../src/components/Feed/ThreadReviewCard';
@@ -369,7 +370,17 @@ export default function FeedScreen() {
   }, [navigation, onRefresh]);
 
   const tourStep = useTour()?.step;
-  const tourCardIndex = listData.findIndex((i) => i.kind === 'event');
+  // The "save" step needs an I'm-interested button: past cards show Write review instead, and an
+  // already-saved card would un-save on tap. Fall back to the first event so "feed" still has a card.
+  const tourCardIndex = useMemo(() => {
+    const saveable = listData.findIndex(
+      (i) =>
+        i.kind === 'event' &&
+        !(i.data.event_date && isEventPast(i.data.event_date)) &&
+        !i.data.user_is_interested
+    );
+    return saveable >= 0 ? saveable : listData.findIndex((i) => i.kind === 'event');
+  }, [listData]);
   useEffect(() => {
     if ((tourStep === 'feed' || tourStep === 'save') && tourCardIndex >= 0) {
       void listRef.current?.scrollToIndex({ index: tourCardIndex, animated: true });

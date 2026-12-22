@@ -133,3 +133,9 @@ marketing/video-studio/jam_final.py
 marketing/video-studio/src/friends/
 marketing/video-studio/src/jam/
 
+
+# ruflo plugin state: session history and transcript snapshots, may hold private chat content
+.claude-flow/
+
+# Supabase CLI local state
+supabase/.temp/

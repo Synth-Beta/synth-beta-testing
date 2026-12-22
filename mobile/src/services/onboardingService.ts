@@ -1,5 +1,6 @@
 import { supabase } from '../integrations/supabase/client';
 import type { AcquisitionSource } from '@synth/shared';
+import { ageColumnsFromBirthday } from '@synth/shared';
 
 export interface OnboardingData {
     genres: string[];
@@ -169,18 +170,6 @@ export class OnboardingService {
     }): Promise<void> {
         await OnboardingService.ensureUserExists(userId);
 
-        let isMinor = false;
-        if (data.birthday) {
-            // Compare Y/M/D numerically: new Date('YYYY-MM-DD') is UTC midnight and flips
-            // is_minor a day early in US time zones.
-            const [by, bm, bd] = data.birthday.slice(0, 10).split('-').map(Number);
-            const today = new Date();
-            let age = today.getFullYear() - by;
-            const m = today.getMonth() + 1 - bm;
-            if (m < 0 || (m === 0 && today.getDate() < bd)) age--;
-            isMinor = age < 18;
-        }
-
         const update: Record<string, unknown> = {
             updated_at: new Date().toISOString(),
         };
@@ -188,9 +177,8 @@ export class OnboardingService {
         if (data.username !== undefined) update.username = data.username;
         if (data.birthday !== undefined) {
             update.birthday = data.birthday;
-            update.age_verified = false;
-            update.is_minor = isMinor;
-            update.parental_controls_enabled = isMinor;
+            // Same age columns as web (@synth/shared): self-declared, minors get parental controls.
+            if (data.birthday) Object.assign(update, ageColumnsFromBirthday(data.birthday));
         }
         if (data.location_city !== undefined) update.location_city = data.location_city;
         if (data.gender !== undefined) update.gender = data.gender;
@@ -221,7 +209,7 @@ export class OnboardingService {
      * Targeted update for the existing-user "contact email required" retrofit gate.
      * Does not touch any other profile field, unlike saveProfileSetup.
      */
-    static async updateContactEmail(userId: string, email: string): Promise<boolean> {
+    static async updateContactEmail(userId: string, email: string | null): Promise<boolean> {
         const { data: saved, error } = await supabase
             .from('users')
             .update({ contact_email: email, updated_at: new Date().toISOString() })

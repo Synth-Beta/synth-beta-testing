@@ -797,7 +797,7 @@ export async function handleRewindAdmin(req: VercelRequest, res: VercelResponse)
       } else {
         const { data: users } = await db
           .from('users')
-          .select('user_id, email, newsletter_subscription, account_status, is_bot')
+          .select('user_id, email, delivery_email, newsletter_subscription, account_status, is_bot')
           .eq('account_status', 'active')
           .eq('newsletter_subscription', 'subscribed')
           .or('is_bot.is.false,is_bot.is.null')
@@ -807,7 +807,8 @@ export async function handleRewindAdmin(req: VercelRequest, res: VercelResponse)
         const blocked = new Set((unsubs ?? []).map((u) => String(u.email).toLowerCase()));
         recipients = (users ?? [])
           .filter((u) => u.email && !blocked.has(String(u.email).toLowerCase()))
-          .map((u) => ({ user_id: u.user_id, email: String(u.email) }));
+          // delivery_email: a confirmed contact email, else the sign-in email.
+          .map((u) => ({ user_id: u.user_id, email: String(u.delivery_email || u.email) }));
       }
 
       let sent = 0;

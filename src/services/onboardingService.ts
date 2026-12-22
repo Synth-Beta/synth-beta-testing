@@ -1,6 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { ensurePublicUserProfile } from '@/services/publicUserRecoveryService';
-import { searchArtistsFuzzy } from '@synth/shared';
+import { searchArtistsFuzzy, ageColumnsFromBirthday } from '@synth/shared';
 
 export interface OnboardingStatus {
   onboarding_completed: boolean;
@@ -67,7 +67,13 @@ export class OnboardingService {
    * has something to browse. Callers must not auto-follow these — only explicit picks.
    */
   static async getOnboardingSuggestions(limit = 12): Promise<(ArtistOption & { preselected?: boolean })[]> {
-    const { data, error } = await supabase.rpc('onboarding_suggested_artists', { p_limit: limit });
+    // Same 6s cap as mobile: a cold call took 1.6-3.4s on 2026-12-21 and used to hit the
+    // statement timeout, which left the follow modal empty with no artists to pick.
+    const timedOut = { data: null, error: { message: 'timed out after 6s' } };
+    const { data, error } = await Promise.race([
+      supabase.rpc('onboarding_suggested_artists', { p_limit: limit }),
+      new Promise<typeof timedOut>((resolve) => setTimeout(() => resolve(timedOut), 6000)),
+    ]);
     if (!error && Array.isArray(data) && data.length > 0) return data;
     if (error) console.warn('onboarding_suggested_artists failed, using fallback:', error.message);
     return OnboardingService.getSuggestedArtists(limit);
@@ -77,6 +83,9 @@ export class OnboardingService {
     const { data, error } = await supabase
       .from('artists')
       .select('id, name, image_url')
+      // Matches the partial index (WHERE image_url IS NOT NULL); without it this seq-scanned
+      // 75k artists (4.8s cold, 2026-12-21).
+      .not('image_url', 'is', null)
       .order('num_upcoming_events', { ascending: false, nullsFirst: false })
       .limit(limit);
 
@@ -218,26 +227,8 @@ export class OnboardingService {
       if (data.birthday !== undefined) {
         updateData.birthday = data.birthday;
         
-        // Calculate age and set age verification flags
-        if (data.birthday) {
-          const birthDate = new Date(data.birthday);
-          const today = new Date();
-          let age = today.getFullYear() - birthDate.getFullYear();
-          const monthDiff = today.getMonth() - birthDate.getMonth();
-          
-          if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-            age--;
-          }
-          
-          // Set age verification flags
-          updateData.age_verified = true;
-          updateData.is_minor = age < 18;
-          // Auto-enable parental controls for minors
-          if (age < 18) {
-            updateData.parental_controls_enabled = true;
-            updateData.dm_restricted = true; // Default to restricted for minors
-          }
-        }
+        // Same age columns as iOS (@synth/shared): self-declared, minors get parental controls.
+        if (data.birthday) Object.assign(updateData, ageColumnsFromBirthday(data.birthday));
       }
       if (data.gender !== undefined) updateData.gender = data.gender;
       if (data.bio !== undefined) updateData.bio = data.bio;
@@ -293,14 +284,16 @@ export class OnboardingService {
    * Targeted update for the existing-user "contact email required" retrofit gate.
    * Does not touch any other profile field, unlike saveProfileSetup.
    */
-  static async updateContactEmail(userId: string, email: string): Promise<boolean> {
+  static async updateContactEmail(userId: string, email: string | null): Promise<boolean> {
     try {
-      const { error } = await supabase
+      const { data: saved, error } = await supabase
         .from('users')
         .update({ contact_email: email, updated_at: new Date().toISOString() })
-        .eq('user_id', userId);
+        .eq('user_id', userId)
+        .select('user_id');
       if (error) throw error;
-      return true;
+      // RLS can match zero rows without an error; that is not a save.
+      return Boolean(saved?.length);
     } catch (error) {
       console.error('Error updating contact email:', error);
       return false;

@@ -17,3 +17,5 @@ jobs:
           node-version: 20
       # Fails the run if a secret-looking value or a .env file is committed.
       - run: node scripts/security-check.mjs
+      # Fails if api/ or vercel.json would exceed Vercel Hobby (free) limits.
+      - run: node scripts/check-vercel-limits.mjs

@@ -115,6 +115,42 @@ test('email delivery failure is an error and stays on the form', async ({ page }
   await expect(page.getByRole('heading', { name: "You're almost in!" })).toHaveCount(0);
 });
 
+test('password rules are shown up front', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('tab', { name: 'Sign up' }).click();
+  await expect(page.getByText("At least 6 characters. Common or leaked passwords aren't allowed.")).toBeVisible();
+});
+
+test('email without a TLD is caught before Supabase sends to it', async ({ page }) => {
+  let calls = 0;
+  await page.route('**/auth/v1/signup*', (route) => {
+    calls += 1;
+    return json(route, 200, fakeUser(NEW_EMAIL, [emailIdentity(NEW_EMAIL)]));
+  });
+  await openSignUp(page);
+  await page.locator('#signup-email').fill('new-fan@gmail');
+  await submitSignUp(page);
+
+  await expect(page.getByRole('alert')).toHaveText("That email address doesn't look right. Check it and try again.");
+  expect(calls).toBe(0);
+});
+
+test('leaked password is rejected with a clear reason', async ({ page }) => {
+  await page.route('**/auth/v1/signup*', (route) =>
+    json(route, 422, {
+      code: 422,
+      error_code: 'weak_password',
+      msg: 'Password is known to be weak and easy to guess, please choose a different one.',
+      weak_password: { reasons: ['pwned'] },
+    }),
+  );
+  await openSignUp(page);
+  await submitSignUp(page);
+
+  await expect(page.getByText(/too common and shows up in known data leaks/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: "You're almost in!" })).toHaveCount(0);
+});
+
 test('unconfirmed sign-in offers resend, cooldown, and changing the email', async ({ page }) => {
   await page.route('**/auth/v1/token*', (route) => authError(route, 400, 'email_not_confirmed', 'Email not confirmed'));
   let resends = 0;

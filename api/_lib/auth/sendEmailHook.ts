@@ -71,7 +71,7 @@ const escapeHtml = (value: string) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
-const simpleAuthEmail = (opts: {
+export const simpleAuthEmail = (opts: {
   title: string;
   body: string;
   ctaLabel: string;

@@ -5,6 +5,7 @@ import { CheckCircle, Calendar, Shield } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import type { User } from '@/types/database';
+import { calculateAge } from '@/utils/calculateAge';
 
 export function AgeVerificationCard() {
   const { user: authUser } = useAuth();
@@ -34,19 +35,8 @@ export function AgeVerificationCard() {
 
         setUserData(data as User);
 
-        // Calculate age from birthday
-        if (data?.birthday) {
-          const birthDate = new Date(data.birthday);
-          const today = new Date();
-          let calculatedAge = today.getFullYear() - birthDate.getFullYear();
-          const monthDiff = today.getMonth() - birthDate.getMonth();
-          
-          if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-            calculatedAge--;
-          }
-          
-          setAge(calculatedAge);
-        }
+        // Local Y/M/D parse: new Date('YYYY-MM-DD') is UTC and reads a day early in the US.
+        if (data?.birthday) setAge(calculateAge(data.birthday));
 
         setLoading(false);
       } catch (error) {
@@ -100,7 +90,7 @@ export function AgeVerificationCard() {
             <span className="font-medium">Age Verified</span>
           </div>
           <span style={{ display: 'inline-flex', alignItems: 'center', height: '25px', padding: '0 var(--spacing-small, 12px)', gap: 'var(--spacing-inline, 6px)', backgroundColor: 'var(--brand-pink-050)', color: 'var(--brand-pink-500)', border: '2px solid var(--brand-pink-500)', borderRadius: '999px', fontSize: 'var(--typography-meta-size, 16px)', fontWeight: 'var(--typography-meta-weight, 500)', lineHeight: 'var(--typography-meta-line-height, 1.5)' }}>
-            {isVerified ? 'Verified' : 'Not Verified'}
+            {isVerified ? 'Verified' : birthday ? 'Self-reported' : 'Not Verified'}
           </span>
         </div>
 
@@ -125,7 +115,7 @@ export function AgeVerificationCard() {
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium">Birthday</span>
               <span className="text-sm text-muted-foreground">
-                {new Date(birthday).toLocaleDateString('en-US', {
+                {new Date(`${birthday}T00:00:00`).toLocaleDateString('en-US', {
                   month: 'long',
                   day: 'numeric',
                   year: 'numeric'
@@ -139,7 +129,7 @@ export function AgeVerificationCard() {
         )}
 
         {/* Info Message */}
-        {!isVerified && (
+        {!birthday && (
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
             <p className="text-sm text-blue-700">
               Age verification is required to use Synth. Please complete your profile setup to verify your age.

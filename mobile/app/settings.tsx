@@ -8,7 +8,6 @@ import {
   Switch,
   Alert,
   Linking,
-  Platform,
   type ColorValue,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -36,7 +35,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SynthText } from '../src/components/SynthText';
 import { SynthTokens } from '../src/tokens/SynthTokens';
 import { supabase } from '../src/integrations/supabase/client';
-import { OnboardingService } from '../src/services/onboardingService';
 import { UserVisibilityService } from '../src/services/userVisibilityService';
 import {
   getCurrentUserSettingsPreferences,
@@ -64,7 +62,6 @@ export default function SettingsScreen() {
   const [userId, setUserId] = useState<string | null>(null);
   const [email, setEmail] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState('');
-  const [contactEmail, setContactEmail] = useState('');
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   const [isPublicProfile, setIsPublicProfile] = useState(true);
@@ -111,14 +108,13 @@ export default function SettingsScreen() {
 
     const { data: row } = await supabase
       .from('users')
-      .select('name, avatar_url, contact_email') // no `verified` column: selecting it failed the whole read
+      .select('name, avatar_url') // no `verified` column: selecting it failed the whole read
       .eq('user_id', user.id)
       .maybeSingle();
 
     if (row) {
       setDisplayName(row.name || '');
       setAvatarUrl(row.avatar_url || null);
-      setContactEmail(row.contact_email || '');
     }
 
     setLoading(false);
@@ -127,34 +123,6 @@ export default function SettingsScreen() {
   useEffect(() => {
     void load();
   }, [load]);
-
-  // Optional: lets Apple Hide-My-Email users share a real address (never required).
-  const onEditContactEmail = () => {
-    if (!userId) return;
-    Alert.prompt(
-      'Contact email',
-      'Optional. A real email so we can reach you directly. Leave blank to keep it private.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Save',
-          onPress: async (value?: string) => {
-            const v = (value ?? '').trim();
-            if (!v || !/^[^s@]+@[^s@]+.[^s@]+$/.test(v)) {
-              showToast('Please enter a valid email address.', { title: 'Invalid email' });
-              return;
-            }
-            const ok = await OnboardingService.updateContactEmail(userId, v);
-            if (ok) setContactEmail(v);
-            else showToast('Please try again.', { title: 'Could not save' });
-          },
-        },
-      ],
-      'plain-text',
-      contactEmail,
-      'email-address'
-    );
-  };
 
   const nameInitial = (displayName || email || 'U').trim().charAt(0).toUpperCase();
 
@@ -438,20 +406,9 @@ export default function SettingsScreen() {
           <AccountNavRow
             icon={Lock}
             label="Security"
-            description="Change password or email address"
+            description="Password, sign-in email, contact email"
             onPress={() => router.push('/settings/security')}
           />
-          {Platform.OS === 'ios' ? (
-            <>
-              <RowDivider />
-              <AccountNavRow
-                icon={Mail}
-                label="Contact email (optional)"
-                description={contactEmail || 'Add a real email for direct updates'}
-                onPress={onEditContactEmail}
-              />
-            </>
-          ) : null}
           <RowDivider />
           <AccountNavRow
             icon={CheckCircle}

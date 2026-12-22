@@ -9,13 +9,15 @@ import {
   ActivityIndicator,
   } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ChevronLeft, AtSign, Key, Info } from 'lucide-react-native';
+import { ChevronLeft, AtSign, Key, Info, Mail } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SynthText } from '../../src/components/SynthText';
 import { SynthTokens } from '../../src/tokens/SynthTokens';
 import { supabase } from '../../src/integrations/supabase/client';
 import { getExpoSiteUrl } from '../../src/utils/siteUrl';
 import { showToast } from '../../src/components/Toast';
+import { CONTACT_EMAIL_COPY, contactEmailError as checkContactEmail, deliveryEmail, requestContactEmailConfirmation } from '@synth/shared';
+import { OnboardingService } from '../../src/services/onboardingService';
 
 const PINK = SynthTokens.colors.brandPink500;
 
@@ -27,14 +29,64 @@ export default function SettingsSecurityScreen() {
   const [newEmail, setNewEmail] = useState('');
   const [changingEmail, setChangingEmail] = useState(false);
   const [resettingPassword, setResettingPassword] = useState(false);
+  // Contact email: saved row + what is being typed. Same copy and rules as web SettingsModal.
+  const [userId, setUserId] = useState<string | null>(null);
+  const [contactRow, setContactRow] = useState<{ contact_email: string | null; contact_email_verified_at: string | null } | null>(null);
+  const [contactInput, setContactInput] = useState('');
+  const [contactError, setContactError] = useState<string | null>(null);
+  const [savingContact, setSavingContact] = useState(false);
 
   useEffect(() => {
     // getSession() reads the local session (no network round-trip) — getUser() can
     // return null on a transient network hiccup and blank the screen.
-    void supabase.auth.getSession().then(({ data: { session } }) => {
+    void supabase.auth.getSession().then(async ({ data: { session } }) => {
       setEmail(session?.user?.email ?? null);
+      if (!session?.user) return;
+      setUserId(session.user.id);
+      const { data } = await supabase
+        .from('users')
+        .select('contact_email, contact_email_verified_at')
+        .eq('user_id', session.user.id)
+        .maybeSingle();
+      if (data) {
+        setContactRow(data);
+        setContactInput(data.contact_email ?? '');
+      }
     });
   }, []);
+
+  const sendContactLink = async (address: string) => {
+    const { data } = await supabase.auth.getSession();
+    const err = data.session
+      ? await requestContactEmailConfirmation(getExpoSiteUrl(), data.session.access_token)
+      : 'Please sign in again.';
+    if (err) setContactError(err);
+    else showToast(CONTACT_EMAIL_COPY.saved(address), { title: 'Confirm your email' });
+  };
+
+  const handleSaveContactEmail = async () => {
+    if (!userId) return;
+    const value = contactInput.trim();
+    const formatError = checkContactEmail(value);
+    setContactError(formatError);
+    if (formatError) return;
+    setSavingContact(true);
+    try {
+      const saved = await OnboardingService.updateContactEmail(userId, value || null);
+      if (!saved) {
+        setContactError('Could not save. Please try again.');
+        return;
+      }
+      setContactRow({ contact_email: value || null, contact_email_verified_at: null });
+      if (value) await sendContactLink(value);
+      else showToast(CONTACT_EMAIL_COPY.cleared, { title: 'Contact email removed' });
+    } finally {
+      setSavingContact(false);
+    }
+  };
+
+  const contactUnchanged = contactInput.trim() === (contactRow?.contact_email ?? '');
+  const contactPending = Boolean(contactRow?.contact_email && !contactRow.contact_email_verified_at);
 
   const handleChangeEmail = async () => {
     const trimmed = newEmail.trim();
@@ -132,6 +184,56 @@ export default function SettingsSecurityScreen() {
               <Text style={styles.actionBtnTxt}>Send confirmation email</Text>
             )}
           </Pressable>
+        </View>
+
+        <View style={styles.divider} />
+
+        {/* Contact email: where Synth emails go */}
+        <View style={styles.card}>
+          <View style={styles.sectionHead}>
+            <View style={[styles.iconBubble, { backgroundColor: SynthTokens.colors.infoBlue050 }]}>
+              <Mail size={18} color={PINK} />
+            </View>
+            <View style={styles.sectionHeadText}>
+              <Text style={styles.sectionTitle}>{CONTACT_EMAIL_COPY.title}</Text>
+              <SynthText variant="meta" color="secondary">
+                Emails go to {deliveryEmail({ email, ...contactRow }) ?? 'your sign-in email'}
+                {contactPending ? ` (${contactRow?.contact_email} not confirmed yet)` : ''}
+              </SynthText>
+            </View>
+          </View>
+          <SynthText variant="meta" color="secondary" style={styles.inputLabel}>{CONTACT_EMAIL_COPY.title}</SynthText>
+          <TextInput
+            value={contactInput}
+            onChangeText={(t) => { setContactInput(t); if (contactError) setContactError(null); }}
+            placeholder="you@example.com"
+            placeholderTextColor={SynthTokens.colors.neutral400}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            editable={!savingContact}
+            accessibilityLabel={CONTACT_EMAIL_COPY.title}
+            style={[styles.input, contactError ? { borderColor: SynthTokens.colors.error } : null]}
+          />
+          <SynthText variant="meta" color="secondary" style={contactError ? { color: SynthTokens.colors.error } : undefined}>
+            {contactError ?? CONTACT_EMAIL_COPY.hint}
+          </SynthText>
+          <Pressable
+            style={[styles.actionBtn, (contactUnchanged || savingContact) && styles.actionBtnDisabled]}
+            onPress={() => void handleSaveContactEmail()}
+            disabled={contactUnchanged || savingContact}
+          >
+            {savingContact ? (
+              <ActivityIndicator color={SynthTokens.colors.onAccent} />
+            ) : (
+              <Text style={styles.actionBtnTxt}>{contactInput.trim() ? 'Save & send link' : 'Remove'}</Text>
+            )}
+          </Pressable>
+          {contactPending && contactUnchanged ? (
+            <Pressable style={styles.outlineBtn} onPress={() => void sendContactLink(contactRow!.contact_email!)}>
+              <Text style={styles.outlineBtnTxt}>Resend link</Text>
+            </Pressable>
+          ) : null}
         </View>
 
         <View style={styles.divider} />

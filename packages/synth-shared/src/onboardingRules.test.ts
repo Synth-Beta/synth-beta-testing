@@ -3,7 +3,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateOnboardingProfile, normalizeBirthday, isPlaceholderName, isPlaceholderUsername } from './onboardingRules.ts';
+import { validateOnboardingProfile, normalizeBirthday, isPlaceholderName, isPlaceholderUsername, ageFromBirthday, ageColumnsFromBirthday, ONBOARDING_UNDER_AGE_ERROR } from './onboardingRules.ts';
 
 const now = new Date('2026-10-24T12:00:00Z');
 const valid = { name: 'Tej', username: 'tej_p', birthday: '1995-05-01', acquisitionSource: 'Instagram' };
@@ -67,4 +67,30 @@ test('isPlaceholderUsername treats signup-trigger usernames as blank', () => {
   assert.equal(isPlaceholderUsername('44zjpry9tb', '44zjpry9tb@privaterelay.appleid.com'), true);
   assert.equal(isPlaceholderUsername('samaracastro', '44zjpry9tb@privaterelay.appleid.com'), false);
   assert.equal(isPlaceholderUsername('tejpatel1510', 'tejpatel1510@gmail.com'), false);
+});
+
+test('age uses the local calendar day, so the 13th birthday counts on the day itself', () => {
+  // Local dates (not UTC): 11:30pm the night before, and 12:05am / 11:59pm on the day.
+  const eve = new Date(2026, 11, 20, 23, 30);
+  const dayStart = new Date(2026, 11, 21, 0, 5);
+  const dayEnd = new Date(2026, 11, 21, 23, 59);
+  assert.equal(ageFromBirthday('2013-12-21', eve), 12);
+  assert.equal(ageFromBirthday('2013-12-21', dayStart), 13);
+  assert.equal(ageFromBirthday('2013-12-21', dayEnd), 13);
+  assert.equal(validateOnboardingProfile({ ...valid, birthday: '2013-12-21' }, eve).errors.birthday, ONBOARDING_UNDER_AGE_ERROR);
+  assert.equal(validateOnboardingProfile({ ...valid, birthday: '2013-12-21' }, dayStart).errors.birthday, undefined);
+  assert.equal(ageFromBirthday('2013-02-30', dayStart), null);
+  assert.equal(ageFromBirthday('12/21/2013', dayStart), 13);
+  // Leap-day birthday: not 13 until March 1 in non-leap years.
+  assert.equal(ageFromBirthday('2012-02-29', new Date(2025, 1, 28)), 12);
+  assert.equal(ageFromBirthday('2012-02-29', new Date(2025, 2, 1)), 13);
+});
+
+test('age columns are the same on web and iOS: self-declared, minors protected', () => {
+  const now = new Date(2026, 11, 21, 12);
+  assert.deepEqual(ageColumnsFromBirthday('1995-05-01', now), { age_verified: false, is_minor: false });
+  assert.deepEqual(ageColumnsFromBirthday('2010-01-01', now), { age_verified: false, is_minor: true, parental_controls_enabled: true, dm_restricted: true });
+  // Turns 18 today: adult.
+  assert.equal(ageColumnsFromBirthday('2008-12-21', now).is_minor, false);
+  assert.equal(ageColumnsFromBirthday('2008-12-22', now).is_minor, true);
 });

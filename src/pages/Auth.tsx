@@ -7,8 +7,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getCanonicalSiteUrl } from '@/utils/canonicalSiteUrl';
 import { EmailVerificationPending, type ResendResult } from '@/components/auth/EmailVerificationPending';
 import {
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_RULES_HINT,
   RESEND_COOLDOWN_SECONDS,
   describeSignupAuthError,
+  signupFormError,
   isEmailNotConfirmedError,
   readEmailLinkErrorFromUrl,
   type EmailLinkError,
@@ -151,9 +154,11 @@ export default function Auth({ onAuthSuccess }: AuthProps) {
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
     setSignupEmailAlreadyRegistered(false);
-    setAuthError(null);
+    const formError = signupFormError(email, password);
+    setAuthError(formError);
+    if (formError) return;
+    setLoading(true);
 
     const signupEmail = email.trim();
     try {
@@ -590,17 +595,26 @@ export default function Auth({ onAuthSuccess }: AuthProps) {
                       id="signup-password"
                       name="signupPassword"
                       type="password"
-                      placeholder="Password (min 6 characters)"
+                      placeholder="Password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      minLength={6}
+                      minLength={PASSWORD_MIN_LENGTH}
+                      aria-describedby="signup-password-hint"
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-[#FF3399] focus:ring-2 focus:ring-[#FF3399]/20 transition"
                       style={{ fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif' }}
                     />
+                    <p
+                      id="signup-password-hint"
+                      className="mt-2 text-[14px] leading-[1.5] text-[var(--neutral-600)]"
+                      style={{ fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif' }}
+                    >
+                      {PASSWORD_RULES_HINT}
+                    </p>
                   </div>
                   {authError && (
                     <p
+                      role="alert"
                       className="text-[15px] font-medium leading-[1.5] text-red-600 text-center bg-red-50 rounded-lg px-3 py-2"
                       style={{ fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif' }}
                     >

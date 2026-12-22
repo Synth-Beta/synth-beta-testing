@@ -15,7 +15,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { SinglePhotoUpload } from '@/components/ui/photo-upload';
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
-import { validateOnboardingProfile, GENDER_OPTIONS } from '@synth/shared';
+import { validateOnboardingProfile, GENDER_OPTIONS, ONBOARDING_UNDER_AGE_ERROR, AGE_GATE_LOCK_KEY, AGE_GATE_LOCKED_ERROR } from '@synth/shared';
 import { useBrowseLocation } from '@/contexts/BrowseLocationContext';
 
 export interface ProfileSetupFormData {
@@ -271,6 +271,9 @@ export const ProfileSetupStep = forwardRef<ProfileSetupStepRef, ProfileSetupStep
     for (const field of ['name', 'birthday', 'bio'] as const) {
       if (shared[field]) newErrors[field] = shared[field] as string;
     }
+    // Neutral age screen: once blocked as under 13, this browser stays blocked.
+    if (shared.birthday === ONBOARDING_UNDER_AGE_ERROR) localStorage.setItem(AGE_GATE_LOCK_KEY, '1');
+    if (localStorage.getItem(AGE_GATE_LOCK_KEY)) newErrors.birthday = AGE_GATE_LOCKED_ERROR;
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
@@ -292,7 +295,10 @@ export const ProfileSetupStep = forwardRef<ProfileSetupStepRef, ProfileSetupStep
     () => ({
       validateAndGetData,
     }),
-    [formData]
+    // user?.id too: useAuth starts null per instance, and a handle built before it loaded
+    // checked the username without the self-exclusion, so a prefilled (resumed) username
+    // read "already taken" on the user's own row and blocked Complete setup.
+    [formData, user?.id]
   );
 
   const handleSubmit = async (e: React.FormEvent) => {

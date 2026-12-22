@@ -18,6 +18,9 @@ import { SynthTokens } from '../src/tokens/SynthTokens';
 import { supabase } from '../src/integrations/supabase/client';
 import { OnboardingService } from '../src/services/onboardingService';
 import { ContactEmailContext } from './_layout';
+import { showToast } from '../src/components/Toast';
+import { getExpoSiteUrl } from '../src/utils/siteUrl';
+import { CONTACT_EMAIL_COPY, requestContactEmailConfirmation } from '@synth/shared';
 
 const PINK = SynthTokens.colors.brandPink500;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -50,6 +53,13 @@ export default function EmailRequiredScreen() {
                 setError('Could not save your email. Please try again.');
                 return;
             }
+            // Same confirm step as Settings: nothing is emailed here until the link is clicked.
+            const { data: { session } } = await supabase.auth.getSession();
+            const sendError = session
+                ? await requestContactEmailConfirmation(getExpoSiteUrl(), session.access_token)
+                : 'Please sign in again.';
+            if (sendError) showToast(sendError, { title: 'Could not send confirmation' });
+            else showToast(CONTACT_EMAIL_COPY.saved(trimmed), { title: 'Confirm your email' });
             markContactEmailSaved(trimmed);
             router.replace('/(tabs)');
         } catch {

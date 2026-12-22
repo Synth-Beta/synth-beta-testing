@@ -35,16 +35,51 @@ export function normalizeBirthday(raw: string): string {
   return s;
 }
 
-function ageOn(birthday: string, now: Date): number | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(normalizeBirthday(birthday));
+/**
+ * Age in whole years from a YYYY-MM-DD birthday, or null if it isn't a real date.
+ * Uses Y/M/D parts and the device's local "today": new Date('YYYY-MM-DD') is UTC
+ * midnight and the UTC calendar flips hours before/after local midnight, so a user
+ * could pass the 13+ gate the evening before their 13th birthday (US) or fail it on
+ * the day (Asia). Web and iOS both use this one function.
+ */
+export function ageFromBirthday(birthday: string | null | undefined, now: Date = new Date()): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(normalizeBirthday(String(birthday ?? '').slice(0, 10)));
   if (!m) return null;
   const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
   const date = new Date(Date.UTC(y, mo - 1, d));
   if (date.getUTCFullYear() !== y || date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return null;
-  let age = now.getUTCFullYear() - y;
-  const beforeBirthday = now.getUTCMonth() < mo - 1 || (now.getUTCMonth() === mo - 1 && now.getUTCDate() < d);
+  let age = now.getFullYear() - y;
+  const beforeBirthday = now.getMonth() < mo - 1 || (now.getMonth() === mo - 1 && now.getDate() < d);
   if (beforeBirthday) age--;
   return age;
+}
+
+export const ONBOARDING_UNDER_AGE_ERROR = `You must be at least ${ONBOARDING_MIN_AGE} years old`;
+
+/**
+ * Neutral age screen (FTC COPPA FAQ D.7/H.3): once someone is blocked for being under 13,
+ * the device remembers it so they can't just go back and type an older birthday.
+ */
+export const AGE_GATE_LOCK_KEY = 'synth_age_gate_blocked';
+export const AGE_GATE_LOCKED_ERROR = "Sorry, you can't create a Synth account right now.";
+
+/**
+ * users.* age columns written when a birthday is saved, same on web and iOS.
+ * age_verified is false: a typed birthday is self-declared, not verified (that would
+ * need Apple's Declared Age Range or an ID/credit-card check). Under-18 accounts get
+ * parental controls and restricted DMs; adults' own settings are left alone.
+ */
+export function ageColumnsFromBirthday(birthday: string, now: Date = new Date()): {
+  age_verified: false;
+  is_minor: boolean;
+  parental_controls_enabled?: true;
+  dm_restricted?: true;
+} {
+  const age = ageFromBirthday(birthday, now);
+  const isMinor = age !== null && age < 18;
+  return isMinor
+    ? { age_verified: false, is_minor: true, parental_controls_enabled: true, dm_restricted: true }
+    : { age_verified: false, is_minor: false };
 }
 
 export function validateOnboardingProfile(
@@ -62,9 +97,9 @@ export function validateOnboardingProfile(
   const birthday = input.birthday?.trim() ?? '';
   if (!birthday) errors.birthday = 'Birthday is required';
   else {
-    const age = ageOn(birthday, now);
+    const age = ageFromBirthday(birthday, now);
     if (age === null) errors.birthday = 'Enter a real date for your birthday';
-    else if (age < ONBOARDING_MIN_AGE) errors.birthday = `You must be at least ${ONBOARDING_MIN_AGE} years old`;
+    else if (age < ONBOARDING_MIN_AGE) errors.birthday = ONBOARDING_UNDER_AGE_ERROR;
     else if (age > 120) errors.birthday = 'Enter a valid birthday';
   }
 

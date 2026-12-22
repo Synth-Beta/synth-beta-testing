@@ -29,10 +29,12 @@ import * as Haptics from 'expo-haptics';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import {
+  PASSWORD_RULES_HINT,
   RESEND_COOLDOWN_SECONDS,
   describeSignupAuthError,
   getAuthRedirectOrigin,
   isEmailNotConfirmedError,
+  signupFormError,
 } from '@synth/shared';
 import { EmailVerificationPending, type ResendResult } from '../../src/components/auth/EmailVerificationPending';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -225,6 +227,12 @@ export default function SignInScreen() {
 
   const onSignUpPassword = async () => {
     if (loading || !ensureConfigured()) return;
+    const formError = signupFormError(email, password);
+    if (formError) {
+      setError(formError);
+      setMessage(null);
+      return;
+    }
     setLoading(true);
     setError(null);
     setMessage(null);
@@ -519,7 +527,7 @@ export default function SignInScreen() {
                   />
                   <TextInput
                     style={[styles.input, { backgroundColor: c.field, borderColor: c.fieldBorder, color: c.text }]}
-                    placeholder={mode === 'signup' ? 'Password (min 6 characters)' : 'Password'}
+                    placeholder="Password"
                     placeholderTextColor={c.placeholder}
                     secureTextEntry
                     autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
@@ -529,6 +537,9 @@ export default function SignInScreen() {
                     returnKeyType="go"
                     onSubmitEditing={mode === 'signin' ? onSignInPassword : onSignUpPassword}
                   />
+                  {mode === 'signup' ? (
+                    <Text style={[styles.hint, { color: c.muted }]}>{PASSWORD_RULES_HINT}</Text>
+                  ) : null}
                 </Animated.View>
 
                 {mode === 'signin' ? (
@@ -633,6 +644,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#121110',
     color: PAPER,
   },
+  hint: { fontSize: 13, lineHeight: 18, marginTop: -4, marginBottom: 8 },
   forgot: { alignSelf: 'flex-end', paddingVertical: 4, marginTop: -4, marginBottom: 4 },
   linkText: { color: MUTED, fontSize: 14, fontWeight: '500' },
   error: { marginTop: 4, marginBottom: 4, fontSize: 14, lineHeight: 20 },

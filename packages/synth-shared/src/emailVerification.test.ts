@@ -9,8 +9,11 @@ import {
   formatCooldown,
   isEmailNotConfirmedError,
   mailboxShortcutForEmail,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_RULES_HINT,
   readEmailLinkErrorFromUrl,
   retryAfterSecondsFromMessage,
+  signupFormError,
 } from './emailVerification.ts';
 
 test('explicit duplicate error says the email is taken', () => {
@@ -43,7 +46,42 @@ test('hook or SMTP failure is an email delivery error', () => {
 test('network, weak password and invalid email', () => {
   assert.equal(describeSignupAuthError(new TypeError('Failed to fetch')).kind, 'network');
   assert.equal(describeSignupAuthError({ code: 'weak_password', status: 422, message: 'Password should be at least 6 characters.' }).kind, 'weak_password');
+  const leaked = describeSignupAuthError({ code: 'weak_password', status: 422, message: 'Password is known to be weak and easy to guess, please choose a different one.' });
+  assert.equal(leaked.kind, 'weak_password');
+  assert.match(leaked.message, /too common/);
   assert.equal(describeSignupAuthError({ code: 'email_address_invalid', status: 400, message: 'Email address "x" is invalid' }).kind, 'invalid_email');
+});
+
+test('weak_password with several reasons names the length first (live Supabase text)', () => {
+  const r = describeSignupAuthError({
+    code: 'weak_password',
+    status: 422,
+    message: 'Password should be at least 6 characters. Password is known to be weak and easy to guess, please choose a different one.',
+  });
+  assert.equal(r.kind, 'weak_password');
+  assert.equal(r.message, 'Your password needs at least 6 characters.');
+  const chars = describeSignupAuthError({
+    code: 'weak_password',
+    status: 422,
+    message: 'Password should contain at least one character of each: abcdefghijklmnopqrstuvwxyz, 0123456789',
+  });
+  assert.match(chars.message, /mix of character types/);
+  assert.equal(describeSignupAuthError({ code: 'validation_failed', status: 400, message: 'Signup requires a valid password' }).kind, 'weak_password');
+});
+
+test('live invalid-format and empty-email errors read as invalid email', () => {
+  assert.equal(describeSignupAuthError({ code: 'validation_failed', status: 400, message: 'Unable to validate email address: invalid format' }).kind, 'invalid_email');
+  assert.equal(describeSignupAuthError({ code: 'anonymous_provider_disabled', status: 422, message: 'Anonymous sign-ins are disabled' }).kind, 'invalid_email');
+});
+
+test('signupFormError catches what Supabase lets through', () => {
+  assert.equal(signupFormError('', 'abcdef'), 'Enter your email address.');
+  assert.match(signupFormError('fan@gmail', 'abcdef') ?? '', /doesn't look right/);
+  assert.match(signupFormError('fan @gmail.com', 'abcdef') ?? '', /doesn't look right/);
+  assert.match(signupFormError('fan@gmail.c', 'abcdef') ?? '', /doesn't look right/);
+  assert.match(signupFormError('fan@gmail.com', 'abc12') ?? '', /at least 6 characters/);
+  assert.equal(signupFormError('  Fan+tag@Mail.co.uk ', 'abcdef'), null);
+  assert.ok(PASSWORD_RULES_HINT.includes(String(PASSWORD_MIN_LENGTH)));
 });
 
 test('unknown errors never leak raw text', () => {
