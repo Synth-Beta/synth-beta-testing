@@ -33,7 +33,7 @@ function secureEquals(a: string, b: string): boolean {
 }
 
 const USER_COLUMNS =
-  'user_id, email, contact_email, created_at, onboarding_completed, onboarding_skipped, account_status, is_bot, newsletter_subscription';
+  'user_id, email, contact_email, delivery_email, created_at, onboarding_completed, onboarding_skipped, account_status, is_bot, newsletter_subscription';
 
 const readAll = async (makeQuery: () => any) => {
   const rows: any[] = [];
@@ -54,6 +54,11 @@ const asReminderRow = (row: any): ReminderRow => ({
   claimed_at: row.claimed_at ?? null,
   attempts: Array.isArray(row.attempts) ? row.attempts : [],
 });
+
+const withEmailConfirmed = async (db: SupabaseClient, user: ReminderUser): Promise<ReminderUser> => {
+  const { data, error } = await db.auth.admin.getUserById(user.user_id);
+  return { ...user, email_confirmed: !error && Boolean(data.user?.email_confirmed_at) };
+};
 
 export const createSupabaseReminderGateway = (
   db: SupabaseClient,
@@ -100,7 +105,10 @@ export const createSupabaseReminderGateway = (
       for (const user of users) {
         const reminder = byUser.get(user.user_id);
         if (reminder && reminder.status !== 'failed' && reminder.status !== 'claimed') continue;
-        due.push(user);
+        // Leave unconfirmed users out of the batch so they can't crowd out confirmed ones.
+        const checked = await withEmailConfirmed(db, user);
+        if (!checked.email_confirmed) continue;
+        due.push(checked);
         if (due.length >= limit) break;
       }
       if (users.length < 200) break;
@@ -115,7 +123,7 @@ export const createSupabaseReminderGateway = (
       .eq('user_id', userId)
       .maybeSingle();
     if (error) throw new Error(error.message);
-    return (data as ReminderUser | null) ?? null;
+    return data ? withEmailConfirmed(db, data as ReminderUser) : null;
   },
 
   async isBlocked(email) {

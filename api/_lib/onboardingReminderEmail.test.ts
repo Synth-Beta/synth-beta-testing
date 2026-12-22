@@ -296,3 +296,13 @@ test('suppressed addresses are not sent', async () => {
   });
   assert.equal(result.sent, 0);
 });
+
+test('reminder goes to delivery_email and skips unconfirmed sign-ups', () => {
+  const base = { now: NOW, startedAt: STARTED_AT, blocked: false, reminder: null };
+  const contact = evaluateReminderEligibility({ ...base, user: user({ delivery_email: 'Real@Example.com', email: 'x@privaterelay.appleid.com' }) });
+  assert.deepEqual(contact, { ok: true, email: 'real@example.com' });
+  const unconfirmedContact = evaluateReminderEligibility({ ...base, user: user({ delivery_email: null, contact_email: 'other@example.com' }) });
+  assert.deepEqual(unconfirmedContact, { ok: true, email: 'fan@example.com' });
+  const unconfirmed = evaluateReminderEligibility({ ...base, user: user({ email_confirmed: false }) });
+  assert.equal(unconfirmed.ok, false);
+});

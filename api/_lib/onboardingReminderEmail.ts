@@ -36,6 +36,10 @@ export type ReminderUser = {
   user_id: string;
   email: string | null;
   contact_email: string | null;
+  /** users.delivery_email: a confirmed contact email, else the auth email. */
+  delivery_email?: string | null;
+  /** From auth.users.email_confirmed_at; the cron fills it in. */
+  email_confirmed?: boolean;
   created_at: string;
   onboarding_completed: boolean | null;
   onboarding_skipped: boolean | null;
@@ -98,12 +102,12 @@ export const normalizeEmail = (value: string | null | undefined): string =>
 export const isValidEmail = (value: string): boolean =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
-/** Auth email is what the existing unsubscribe flow matches. Fall back to contact_email. */
-export const deliveryEmail = (user: Pick<ReminderUser, 'email' | 'contact_email'>): string => {
+/** Same address as every other sender: users.delivery_email, else the auth email. An unconfirmed contact_email is never mailed. */
+export const deliveryEmail = (user: Pick<ReminderUser, 'email' | 'delivery_email'>): string => {
+  const delivery = normalizeEmail(user.delivery_email);
+  if (isValidEmail(delivery)) return delivery;
   const auth = normalizeEmail(user.email);
-  if (isValidEmail(auth)) return auth;
-  const contact = normalizeEmail(user.contact_email);
-  return isValidEmail(contact) ? contact : '';
+  return isValidEmail(auth) ? auth : '';
 };
 
 export const onboardingFinished = (user: Pick<ReminderUser, 'onboarding_completed'>): boolean =>
@@ -145,6 +149,8 @@ export const evaluateReminderEligibility = (input: {
     return { ok: false, reason: 'inactive', permanent: true };
   }
   if (onboardingFinished(user)) return { ok: false, reason: 'completed', permanent: true };
+  // Unconfirmed: they can't sign in to finish, and the address may be a typo or someone else's.
+  if (user.email_confirmed === false) return { ok: false, reason: 'email not confirmed', permanent: false };
 
   const created = Date.parse(user.created_at);
   const started = Date.parse(startedAt);
