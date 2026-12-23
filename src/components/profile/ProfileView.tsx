@@ -3401,6 +3401,8 @@ const { user, sessionExpired } = useAuth();
           onBlockToggled={() => {
             setBlockModalOpen(false);
             setIsUserBlocked(!isUserBlocked);
+            // Their profile is hidden from us now, so leave it.
+            if (!isUserBlocked) onBack();
             }}
         />
       )}

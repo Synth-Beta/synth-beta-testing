@@ -94,3 +94,10 @@ test('age columns are the same on web and iOS: self-declared, minors protected',
   assert.equal(ageColumnsFromBirthday('2008-12-21', now).is_minor, false);
   assert.equal(ageColumnsFromBirthday('2008-12-22', now).is_minor, true);
 });
+
+test('reserved usernames are refused on both platforms', () => {
+  for (const username of ['admin', 'support', 'official']) {
+    assert.equal(validateOnboardingProfile({ ...valid, username }).errors.username, 'This username is reserved and cannot be used');
+  }
+  assert.equal(validateOnboardingProfile({ ...valid, username: 'admin_fan' }).errors.username, undefined);
+});

@@ -30,7 +30,10 @@ export default function ArtistsScreen() {
     const router = useRouter();
     const [searchQuery, setSearchQuery] = useState('');
     const [artists, setArtists] = useState<Artist[]>([]);
-    const [selectedArtistIds, setSelectedArtistIds] = useState<string[]>([]);
+    // Separate from suggestions: a slow suggestions load used to overwrite search results.
+    const [searchResults, setSearchResults] = useState<Artist[] | null>(null);
+    const [selectedArtists, setSelectedArtists] = useState<Artist[]>([]);
+    const selectedArtistIds = selectedArtists.map(a => a.id);
     const [isLoading, setIsLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [loadFailed, setLoadFailed] = useState(false);
@@ -83,23 +86,23 @@ export default function ArtistsScreen() {
                 try {
                     const results = await ArtistService.searchArtists(text);
                     if (seq !== searchSeq.current) return;
-                    setArtists(results);
-                    if (results.length > 0) setLoadFailed(false);
+                    setSearchResults(results);
                 } catch {
                     // Keep the current list; the user can keep typing or pick from it.
                 }
             }, 300);
-        } else if (text.length === 0) {
-            void loadSuggestedArtists();
+        } else {
+            setSearchResults(null);
+            if (text.length === 0 && loadFailed) void loadSuggestedArtists();
         }
     };
 
-    const toggleArtist = (id: string) => {
+    const toggleArtist = (artist: Artist) => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        setSelectedArtistIds(prev =>
-            prev.includes(id)
-                ? prev.filter(artistId => artistId !== id)
-                : [...prev, id]
+        setSelectedArtists(prev =>
+            prev.some(a => a.id === artist.id)
+                ? prev.filter(a => a.id !== artist.id)
+                : [...prev, artist]
         );
     };
 
@@ -109,7 +112,7 @@ export default function ArtistsScreen() {
     // The 3-artist minimum holds whenever the list actually loaded. It is relaxed only
     // when the app itself failed to produce artists to pick from — a weak first feed is
     // recoverable from inside the app, being unable to reach the app at all is not.
-    const canContinue = enoughArtists || loadFailed;
+    const canContinue = enoughArtists || (loadFailed && !searchResults?.length);
 
     const handleContinue = async () => {
         // Require a minimum so the personalized feed has real signal to work with.
@@ -250,7 +253,7 @@ export default function ArtistsScreen() {
             {showPushAsk ? (
                 <PushPrimerSheet
                     reason="onboarding"
-                    title={pushAskTitle(artists.filter(a => selectedArtistIds.includes(a.id)).map(a => a.name))}
+                    title={pushAskTitle(selectedArtists.map(a => a.name))}
                     onEnable={() => {
                         trackPushPrimer('accepted', 'onboarding');
                         setShowPushAsk(false);
@@ -287,14 +290,14 @@ export default function ArtistsScreen() {
             </View>
 
             <FlatList
-                data={artists}
+                data={searchResults ?? artists}
                 keyExtractor={item => item.id}
                 contentContainerStyle={styles.listContent}
                 renderItem={({ item }) => (
                     <ArtistCard
                         artist={item}
                         selected={selectedArtistIds.includes(item.id)}
-                        onPress={() => toggleArtist(item.id)}
+                        onPress={() => toggleArtist(item)}
                     />
                 )}
                 ListHeaderComponent={
@@ -306,7 +309,7 @@ export default function ArtistsScreen() {
                     </View>
                 }
                 ListEmptyComponent={
-                    isLoading ? (<ActivityIndicator style={styles.emptyState} color={SynthTokens.colors.brandPink500} />) : (
+                    isLoading && !searchResults ? (<ActivityIndicator style={styles.emptyState} color={SynthTokens.colors.brandPink500} />) : (
                         <View style={styles.emptyState}>
                             <SynthText variant="meta" color="secondary" style={styles.emptyText}>
                                 {searchQuery.length > 2
@@ -330,7 +333,7 @@ export default function ArtistsScreen() {
                             ? 'Finishing…'
                             : enoughArtists
                                 ? `Follow ${selectedArtistIds.length} Artist${selectedArtistIds.length === 1 ? '' : 's'}`
-                                : loadFailed
+                                : canContinue
                                     ? 'Continue'
                                     : 'Pick at least 1 artist'
                     }

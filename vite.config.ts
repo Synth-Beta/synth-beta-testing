@@ -23,7 +23,12 @@ export default defineConfig(({ mode }) => {
       // Reduce memory usage in dev mode
       watch: {
         usePolling: false,
-        ignored: ['**/node_modules/**', '**/dist/**', '**/.git/**'],
+        ignored: [
+          '**/node_modules/**', '**/dist/**', '**/.git/**',
+          '**/playwright-report/**', '**/test-results/**', '**/tmp/**',
+          '**/graphify-out/**', '**/.agents/**', '**/agent/**',
+          '**/mobile/**', '**/apps/**', '**/supabase/**',
+        ],
       },
       proxy: {
         // REMOVED: /api/jambase proxy - frontend no longer has direct Jambase API access

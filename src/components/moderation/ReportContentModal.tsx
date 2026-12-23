@@ -42,6 +42,7 @@ export function ReportContentModal({
 const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedReason, setSelectedReason] = useState<FlagReason | ''>('');
   const [details, setDetails] = useState('');
+  const [error, setError] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,6 +52,7 @@ const [isSubmitting, setIsSubmitting] = useState(false);
     }
 
     setIsSubmitting(true);
+    setError('');
 
     try {
       await ContentModerationService.reportContent({
@@ -64,6 +66,7 @@ const [isSubmitting, setIsSubmitting] = useState(false);
       handleClose();
     } catch (error) {
       console.error('Error submitting report:', error);
+      setError(error instanceof Error ? error.message : 'Could not send report. Please try again.');
       } finally {
       setIsSubmitting(false);
     }
@@ -100,6 +103,7 @@ const [isSubmitting, setIsSubmitting] = useState(false);
 
         <div className="flex-1 overflow-y-auto min-h-0">
           <form onSubmit={handleSubmit} className="space-y-4">
+          {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
           {/* Reason Selection */}
           <div className="space-y-3">
             <Label>Why are you reporting this? <span className="text-red-500">*</span></Label>

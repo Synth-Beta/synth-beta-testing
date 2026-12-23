@@ -64,6 +64,8 @@ for (const type of ['week1_nudge', 'reengagement']) {
   assert.deepEqual(resolveNotificationExpoPath(type, { step: 3 }), { path: '/(tabs)' });
 }
 
+assert.deepEqual(resolveNotificationExpoPath('friend_request', { request_id: 'r1' }), { path: '/friend-requests' });
+
 console.log('notificationNavigation: day-after review routing OK');
 
 // Merged friend-interest rows (supabase/migrations/20261026150000) drop event_id: open the friend.

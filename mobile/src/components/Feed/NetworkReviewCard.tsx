@@ -261,7 +261,7 @@ export const NetworkReviewCard: React.FC<NetworkReviewCardProps> = ({
                                     </View>
                                 )}
                                 <SynthText variant="meta" color="secondary" style={styles.reviewerName}>
-                                    Reviewed by {review.author.name}
+                                    Reviewed by {review.author.name}{review.friends_only ? ' · Friends only' : ''}
                                 </SynthText>
                             </View>
 

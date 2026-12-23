@@ -316,7 +316,7 @@ export {
   type Pick5Band,
 } from './pick5';
 export { type ProfileSaveError, describeProfileSaveError } from './profileSaveError';
-export { type OnboardingProfileInput, type OnboardingField, ONBOARDING_MIN_AGE, ONBOARDING_BIO_MAX, ONBOARDING_UNDER_AGE_ERROR, AGE_GATE_LOCK_KEY, AGE_GATE_LOCKED_ERROR, ageFromBirthday, ageColumnsFromBirthday, validateOnboardingProfile, normalizeBirthday, isPlaceholderName, isPlaceholderUsername } from './onboardingRules';
+export { type OnboardingProfileInput, type OnboardingField, ONBOARDING_MIN_AGE, ONBOARDING_BIO_MAX, ONBOARDING_UNDER_AGE_ERROR, AGE_GATE_LOCK_KEY, AGE_GATE_LOCKED_ERROR, ageFromBirthday, ageColumnsFromBirthday, RESERVED_USERNAMES, validateOnboardingProfile, normalizeBirthday, isPlaceholderName, isPlaceholderUsername } from './onboardingRules';
 export { isEmptySpotifySync, streamingRowHasData, SPOTIFY_EMPTY_SYNC_MESSAGE } from './spotifySyncGuard';
 export { checkReviewVideo, REVIEW_VIDEO_MAX_SECONDS, REVIEW_VIDEO_MAX_MB } from './reviewVideo';
 export {
@@ -416,3 +416,4 @@ export {
   asOpenerReviewRow,
   withOpenerCategoryRow,
 } from './reviewOpener';
+export { FEED_HORIZON_DAYS } from './feedHorizon';

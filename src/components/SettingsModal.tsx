@@ -5,6 +5,8 @@ import { Separator } from '@/components/ui/separator';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { BlockedUsersList } from '@/components/moderation/BlockedUsersList';
+import { Ban } from 'lucide-react';
 import {
   LogOut, User, Bell, Shield, Mail, Key, AtSign, Eye, EyeOff,
   AlertCircle, CheckCircle, ArrowLeft, Info, ChevronRight, UserX, Lock,
@@ -44,6 +46,7 @@ export type SettingsModalView =
   | 'verification'
   | 'parental-controls'
   | 'connected-apps'
+  | 'blocked-users'
   /** Kept for the /connect/pickfive deep link; shows the Connected Apps page. */
   | 'pickfive'
   | 'delete-account';
@@ -389,6 +392,7 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
     view === 'verification' ? 'Verification' :
     view === 'parental-controls' ? 'Parental Controls' :
     view === 'connected-apps' || view === 'pickfive' ? 'Connected Apps' :
+    view === 'blocked-users' ? 'Blocked users' :
     view === 'delete-account' ? 'Delete Account' : 'Settings';
 
   return (
@@ -555,6 +559,15 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
                 />
                 <RowDivider />
                 <NavRow
+                  icon={Ban}
+                  iconBg="bg-red-100"
+                  iconColor="text-red-500"
+                  label="Blocked users"
+                  description="See and unblock people you blocked"
+                  onClick={() => setView('blocked-users')}
+                />
+                <RowDivider />
+                <NavRow
                   icon={CheckCircle}
                   iconBg="bg-emerald-100"
                   iconColor="text-emerald-500"
@@ -666,6 +679,8 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
               <ParentalControlsSettings />
             </div>
           )}
+
+          {view === 'blocked-users' && <BlockedUsersList />}
 
           {view === 'delete-account' && (
             <div className="px-5 py-6 space-y-5">

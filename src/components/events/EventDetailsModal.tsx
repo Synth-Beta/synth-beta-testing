@@ -625,6 +625,7 @@ export function EventDetailsModal({
         const allReviews: ReviewWithEngagement[] = [];
         const seenReviewIds = new Set<string>();
 
+        // No public filter: RLS also returns friends-only reviews to friends, and the card labels them.
         // Fetch artist reviews if we have artist_id
         if (actualEvent.artist_id) {
           const { data: artistReviews, error: artistReviewsError } = await supabase
@@ -637,7 +638,6 @@ export function EventDetailsModal({
               venue_rating, location_rating, value_rating, "Event_date"
             `)
             .eq('artist_id', actualEvent.artist_id)
-            .eq('is_public', true)
             .eq('is_draft', false)
             .order('created_at', { ascending: false })
             .limit(10);
@@ -672,7 +672,6 @@ export function EventDetailsModal({
               venue_rating, location_rating, value_rating, "Event_date"
             `)
             .eq('venue_id', actualEvent.venue_id)
-            .eq('is_public', true)
             .eq('is_draft', false)
             .order('created_at', { ascending: false })
             .limit(10);
@@ -870,6 +869,8 @@ export function EventDetailsModal({
   }, [actualEvent?.id, currentUserId]);
 
   // Load the caller's own RSVP so the Going control opens in the right state.
+  // A tap on either control wins over a load still in flight.
+  const rsvpTappedFor = useRef<string | null>(null);
   useEffect(() => {
     if (!actualEvent?.id || !currentUserId) return;
     let cancelled = false;
@@ -880,7 +881,7 @@ export function EventDetailsModal({
       .eq('event_id', actualEvent.id)
       .maybeSingle()
       .then(({ data }) => {
-        if (!cancelled) {
+        if (!cancelled && rsvpTappedFor.current !== actualEvent.id) {
           setLocalRsvp((data?.relationship_type as 'interested' | 'going' | 'maybe' | null) ?? null);
         }
       });
@@ -1537,12 +1538,14 @@ export function EventDetailsModal({
                     e.stopPropagation();
 
                     const newInterestState = !localIsInterested;
+                    // The heart never removes 'going' (same as mobile).
+                    if (!newInterestState && localRsvp === 'going') return;
 
                     // Immediate UI feedback
+                    rsvpTappedFor.current = actualEvent.id;
                     setLocalIsInterested(newInterestState);
-                    // Keep the Going control on the same rung: un-hearting clears any
-                    // RSVP including 'going', hearting lands on 'interested'.
-                    setLocalRsvp(newInterestState ? 'interested' : null);
+                    // Keep the Going control on the same rung.
+                    setLocalRsvp(newInterestState ? (localRsvp ?? 'interested') : null);
 
                     // Tracking stays the same
                     try {
@@ -1627,6 +1630,7 @@ export function EventDetailsModal({
                     const next = steppingDown ? 'interested' : 'going';
 
                     const previousRsvp = localRsvp;
+                    rsvpTappedFor.current = actualEvent.id;
                     setLocalRsvp(next);
                     setLocalIsInterested(true);
 
@@ -1826,6 +1830,8 @@ export function EventDetailsModal({
                   } catch (error) {
                     console.error('Error tracking interest removal:', error);
                   }
+                  // Explicit removal: clears 'going' too, which the heart path keeps.
+                  if (currentUserId) await UserEventService.setEventRsvp(currentUserId, actualEvent.id, null);
                   onInterestToggle(actualEvent.id, false);
                 }}
                 style={{
@@ -2053,7 +2059,8 @@ export function EventDetailsModal({
                           </div>
                           {/* Date */}
                           <span style={{ fontSize: 12, color: 'var(--neutral-500)' }}>
-                            {new Date(review.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                            {review.is_public === false && 'Friends only · '}
+                                {new Date(review.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                           </span>
                         </div>
 

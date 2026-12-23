@@ -1517,11 +1517,15 @@ export const UnifiedFeed = ({
     
     // Update in database
     try {
-      await UserEventService.setEventInterest(
+      const saved = await UserEventService.setEventInterest(
         currentUserId,
         item.event_data.id,
         newInterestState
       );
+      if (saved && !newInterestState) {
+        interestedEvents.add(item.event_data.id); // 'going' is kept
+        setInterestedEvents(new Set(interestedEvents));
+      }
     } catch (error) {
       console.error('Error toggling interest:', error);
       // Revert optimistic update

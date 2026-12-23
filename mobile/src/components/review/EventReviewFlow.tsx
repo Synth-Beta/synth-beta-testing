@@ -833,22 +833,22 @@ export function EventReviewFlow({
                     onPress={() => updateFormData({ isPublic: false })}
                 >
                     <SynthText variant="body" style={styles.privacyCardTitle}>
-                        Private
+                        Friends only
                     </SynthText>
                     <SynthText variant="meta" color="secondary">
-                        Only you can see this review. You can always share it later.
+                        You and your friends can see this review.
                     </SynthText>
                 </Pressable>
             </View>
 
-            {formData.isPublic && formData.ticketPricePaid ? (
+            {formData.ticketPricePaid ? (
                 <View style={styles.priceToggleRow}>
                     <View style={{ flex: 1 }}>
                         <SynthText variant="body" style={styles.privacyCardTitle}>
                             Show what I paid (${formData.ticketPricePaid})
                         </SynthText>
                         <SynthText variant="meta" color="secondary">
-                            Off keeps the price private. Your ratings and "worth it" answer stay public.
+                            Off keeps the price private. Your ratings and "worth it" answer stay visible.
                         </SynthText>
                     </View>
                     <Switch
@@ -866,7 +866,7 @@ export function EventReviewFlow({
                 {[
                     'Public reviews help the community discover amazing shows',
                     'You can change the privacy setting any time in your profile',
-                    'Private reviews are only visible to you',
+                    "Friends-only reviews don't count toward artist and venue ratings",
                     "All reviews follow Synth's community guidelines",
                 ].map((line, i) => (
                     <SynthText key={i} variant="meta" color="secondary">• {line}</SynthText>

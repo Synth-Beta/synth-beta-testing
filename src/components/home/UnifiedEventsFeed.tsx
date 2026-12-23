@@ -36,6 +36,7 @@ import { toast } from '@/hooks/use-toast';
 import { LocationService } from '@/services/locationService';
 import { getLastKnownLocation, saveLastKnownLocation } from '@/services/locationCacheService';
 import { isEventUpcomingForFeed } from '@/utils/localYmd';
+import { FEED_HORIZON_DAYS } from '@synth/shared';
 
 interface UnifiedEventItem {
   event_id: string;
@@ -372,7 +373,7 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
     queryFn: async () => {
       const f = filters as any;
       const dateTo = f?.dateRange?.to;
-      const maxDaysAhead = dateTo ? Math.ceil((dateTo.getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : 90;
+      const maxDaysAhead = dateTo ? Math.ceil((dateTo.getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : FEED_HORIZON_DAYS;
       const cached = getLastKnownLocation(LOCATION_CACHE_MAX_AGE_MS);
 
       const baseFilters = {
@@ -499,7 +500,7 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
   useEffect(() => {
     const f = filters as any;
     const dateTo = f?.dateRange?.to;
-    const maxDaysAhead = dateTo ? Math.ceil((dateTo.getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : 90;
+    const maxDaysAhead = dateTo ? Math.ceil((dateTo.getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : FEED_HORIZON_DAYS;
 
     const initFeed = async () => {
       if (!initialLoadCompleteRef.current) {
@@ -602,7 +603,7 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
 
     const f = filters as any;
     const dateTo = f?.dateRange?.to;
-    const maxDaysAhead = dateTo ? Math.ceil((dateTo.getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : 90;
+    const maxDaysAhead = dateTo ? Math.ceil((dateTo.getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : FEED_HORIZON_DAYS;
     const baseFilters = {
       genres: (f?.genres && f.genres.length > 0) ? f.genres : userTopGenres,
       dateRange: f?.dateRange,
@@ -660,7 +661,7 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
       try {
         const f = filters as any;
         const dateTo = f?.dateRange?.to;
-        const maxDaysAhead = dateTo ? Math.ceil((dateTo.getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : 90;
+        const maxDaysAhead = dateTo ? Math.ceil((dateTo.getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : FEED_HORIZON_DAYS;
         const baseFilters = {
           genres: (f?.genres && f.genres.length > 0) ? f.genres : userTopGenres,
           dateRange: f?.dateRange,
@@ -690,7 +691,7 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
   const toFeedFilters = useCallback((): PersonalizedFeedFilters | undefined => {
     const f = filters as any;
     const dateTo = f?.dateRange?.to;
-    const maxDaysAhead = dateTo ? Math.ceil((dateTo.getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : 90;
+    const maxDaysAhead = dateTo ? Math.ceil((dateTo.getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : FEED_HORIZON_DAYS;
     
     const effectiveLat = f?.latitude ?? userLocation?.lat;
     const effectiveLng = f?.longitude ?? userLocation?.lng;
@@ -1052,7 +1053,11 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
     }
 
     try {
-      await UserEventService.setEventInterest(currentUserId, eventId, newInterestedState);
+      const saved = await UserEventService.setEventInterest(currentUserId, eventId, newInterestedState);
+      if (saved !== newInterestedState) {
+        applyInterest(saved); // 'going' is kept: put the heart back
+        return;
+      }
 
       // Interested events leave the feed (they live in saved) so more new shows
       // surface; the short delay lets the user see the tap land.

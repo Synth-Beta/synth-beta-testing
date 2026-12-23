@@ -1,5 +1,4 @@
 # Agent skill files are not app code; they were over half the graph.
 .claude/skills/
-agent/skills/
 .agents/
 temp/

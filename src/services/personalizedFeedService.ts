@@ -6,6 +6,7 @@ import { logger } from '@/utils/logger';
 import { filterContentForMinors } from '@/utils/contentFilter';
 import { resolveStoredImageUrl } from '@/utils/eventImageFallbacks';
 import { isEventUpcomingForFeed } from '@/utils/localYmd';
+import { FEED_HORIZON_DAYS } from '@synth/shared';
 
 function feedRpcShouldFallback(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
@@ -1456,7 +1457,7 @@ export class PersonalizedFeedService {
     const dateEndDate = filters?.dateRange?.to;
     const radiusMiles = filters?.radiusMiles ?? DEFAULT_RADIUS_MILES;
     const includePast = filters?.includePast ?? false;
-    const maxDaysAhead = filters?.maxDaysAhead ?? (dateEndDate ? Math.ceil((dateEndDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : 90);
+    const maxDaysAhead = filters?.maxDaysAhead ?? (dateEndDate ? Math.ceil((dateEndDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : FEED_HORIZON_DAYS);
     const state = filters?.state ?? stateFromCity ?? null;
 
     return {

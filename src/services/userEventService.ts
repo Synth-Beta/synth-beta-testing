@@ -170,14 +170,27 @@ export class UserEventService {
     userId: string, 
     jambaseEventId: string, 
     interested: boolean
-  ): Promise<UserJamBaseEvent> {
+  ): Promise<boolean> {
     try {
       console.log('🔍 setEventInterest called with:', { userId, jambaseEventId, interested });
       
-      // The heart means "saved": hearting ensures a row exists, un-hearting removes
-      // it whatever its type. The unforced 'interested' write leaves a stronger
-      // existing RSVP alone inside the RPC, so no read is needed here to avoid
-      // demoting a 'going' row.
+      // The heart means "saved" and never demotes: un-hearting a 'going' event is a
+      // no-op, same as mobile. Leaving 'going' goes through the Going control.
+      // Returns whether the event is still saved, so callers can revert the heart.
+      if (!interested) {
+        const { eventUuid } = await UserEventService.resolveEventIdentifiers(jambaseEventId);
+        if (eventUuid) {
+          const { data, error } = await supabase
+            .from('user_event_relationships')
+            .select('relationship_type')
+            .eq('user_id', userId)
+            .eq('event_id', eventUuid)
+            .maybeSingle();
+          if (error) throw error;
+          if (data?.relationship_type === 'going') return true;
+        }
+      }
+
       await UserEventService.setEventRsvp(
         userId,
         jambaseEventId,
@@ -185,10 +198,6 @@ export class UserEventService {
       );
 
       console.log('🔍 Relationship write completed:', { userId, jambaseEventId, interested });
-
-      // No read-back and no return value: no caller reads it. Verified with a
-      // repo-wide grep for `= await UserEventService.setEventInterest`.
-      const data: any = null;
 
       // DISABLED: Auto-join event chat feature blocked per user request
       // If interested, automatically join the event's verified chat
@@ -219,7 +228,7 @@ export class UserEventService {
       
       // Analytics are emitted inside setEventRsvp, which is where the resolved
       // event UUID lives now — no second resolve, no duplicate event.
-      return (data as UserJamBaseEvent) || ({} as UserJamBaseEvent);
+      return interested;
     } catch (error) {
       console.error('Error setting event interest:', error);
       throw new Error(`Failed to set event interest: ${error instanceof Error ? error.message : 'Unknown error'}`);

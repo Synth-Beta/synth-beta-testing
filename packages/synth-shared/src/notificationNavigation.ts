@@ -35,7 +35,7 @@ const EVENT_SUMMARY_TYPES = new Set([
 
 /**
  * Returns an Expo Router path when the notification should deep-link; otherwise null (stay on list).
- * friend_request: null here — Expo `NotificationsFeed` marks read then navigates to `/user/:id` or `/friend-requests`.
+ * friend_request: used by push taps. The in-app list handles its own friend-request taps first.
  */
 export function resolveNotificationExpoPath(
   type: string,
@@ -48,7 +48,7 @@ export function resolveNotificationExpoPath(
   const actor = actorFromRow || actorFromData;
 
   if (type === 'friend_request') {
-    return null;
+    return { path: '/friend-requests' };
   }
 
   if (type === 'message' || type === 'chat_message') {

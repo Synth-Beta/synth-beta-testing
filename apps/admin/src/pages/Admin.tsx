@@ -144,7 +144,7 @@ interface NewsItem {
 interface ModerationFlag {
   id: string;
   flagged_by_user_id: string;
-  content_type: 'event' | 'review' | 'artist' | 'venue';
+  content_type: 'event' | 'review' | 'artist' | 'venue' | 'user' | 'message' | 'comment';
   content_id: string;
   flag_reason: string;
   flag_category: 'spam' | 'harassment' | 'inappropriate_content' | 'misinformation' | 'copyright_violation' | 'fake_content' | 'other' | null;
@@ -940,6 +940,21 @@ export default function Admin() {
             content = venueData;
           }
           break;
+        case 'user': {
+          const { data } = await db.from('users').select('*').eq('user_id', flag.content_id).maybeSingle();
+          content = data;
+          break;
+        }
+        case 'message': {
+          const { data } = await db.from('messages').select('*').eq('id', flag.content_id).maybeSingle();
+          content = data;
+          break;
+        }
+        case 'comment': {
+          const { data } = await db.from('comments').select('*').eq('id', flag.content_id).maybeSingle();
+          content = data;
+          break;
+        }
       }
 
       setContentData(content);
@@ -957,9 +972,10 @@ export default function Admin() {
     if (!content) return null;
     
     // Reviews have user_id
-    if (contentType === 'review' && content.user_id) {
+    if (['review', 'comment', 'user'].includes(contentType) && content.user_id) {
       return content.user_id;
     }
+    if (contentType === 'message') return content.sender_id;
     
     // Events, artists, venues might not have direct user_id
     // We'll need to handle this case - for now return null
@@ -3232,6 +3248,9 @@ export default function Admin() {
                         <SelectItem value="review">Review</SelectItem>
                         <SelectItem value="artist">Artist</SelectItem>
                         <SelectItem value="venue">Venue</SelectItem>
+                        <SelectItem value="user">User</SelectItem>
+                        <SelectItem value="message">Message</SelectItem>
+                        <SelectItem value="comment">Comment</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { setPendingDetail } from '@/hooks/useGlobalDetailModal';
 
 function isUuid(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
@@ -80,11 +81,7 @@ export default function VenuePage() {
 
   useEffect(() => {
     if (!loading && resolvedVenueId && resolvedVenueName) {
-      window.dispatchEvent(
-        new CustomEvent('open-venue-card', {
-          detail: { venueId: resolvedVenueId, venueName: resolvedVenueName },
-        })
-      );
+      setPendingDetail('open-venue-card', { venueId: resolvedVenueId, venueName: resolvedVenueName });
       navigate('/', { replace: true });
     } else if (!loading && decodedParam && !resolvedVenueId) {
       navigate('/not-found', { replace: true });

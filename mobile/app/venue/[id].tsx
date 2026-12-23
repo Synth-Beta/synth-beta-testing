@@ -258,20 +258,21 @@ export default function VenueDetailScreen() {
           ...pastData.map((e: any) => e.id as string),
         ];
         const reviewsSelect = `
-          id, user_id, rating, review_text, created_at, event_id, photos, likes_count, comments_count,
+          id, user_id, rating, review_text, created_at, event_id, photos, likes_count, comments_count, is_public,
           artist_performance_rating, production_rating, venue_rating, location_rating, value_rating,
           users:user_id (name, avatar_url),
           Event_date, artists:artist_id (name), venues:venue_id (name)
         `;
+        // No public filter: RLS also returns friends-only reviews to friends, and the card labels them.
         const [directRes, eventLinkedRes] = await Promise.all([
           supabase.from('reviews').select(reviewsSelect)
             .in('venue_id', venueUuidsToSearch)
-            .eq('is_public', true).eq('is_draft', false)
+            .eq('is_draft', false)
             .order('created_at', { ascending: false }).limit(20),
           allEventIds.length > 0
             ? supabase.from('reviews').select(reviewsSelect)
                 .in('event_id', allEventIds)
-                .eq('is_public', true).eq('is_draft', false)
+                .eq('is_draft', false)
                 .order('created_at', { ascending: false }).limit(20)
             : Promise.resolve({ data: [] as any[] }),
         ]);
@@ -294,6 +295,7 @@ export default function VenueDetailScreen() {
             avatar_url: rv.users?.avatar_url ?? undefined,
           },
           created_at: String(rv.created_at),
+          friends_only: (rv as any).is_public === false,
           rating: rv.rating != null ? Number(rv.rating) : undefined,
           content: rv.review_text || undefined,
           photos: Array.isArray(rv.photos) ? rv.photos : undefined,
@@ -348,7 +350,7 @@ export default function VenueDetailScreen() {
         }
         const ratings = ratingById.size > 0
           ? [...ratingById.values()]
-          : reviewRows.map(r => r.rating).filter((r): r is number => typeof r === 'number');
+          : reviewRows.filter((r: any) => r.is_public !== false).map(r => r.rating).filter((r): r is number => typeof r === 'number');
         setAvgRating(ratings.length > 0 ? ratings.reduce((a, b) => a + b, 0) / ratings.length : null);
 
         // Follower count (only meaningful for canonical venues)

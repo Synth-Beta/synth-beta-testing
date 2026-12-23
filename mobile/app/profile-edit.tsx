@@ -20,6 +20,7 @@ import { SynthTokens } from '../src/tokens/SynthTokens';
 import { supabase } from '../src/integrations/supabase/client';
 import { launchChatImagePicker } from '../src/utils/launchChatImagePicker';
 import { uploadProfileAvatarFromUri } from '../src/services/profileAvatarUpload';
+import { validateOnboardingProfile } from '@synth/shared';
 import { showToast } from '../src/components/Toast';
 
 const PINK = SynthTokens.colors.brandPink500;
@@ -48,6 +49,7 @@ export default function ProfileEditScreen() {
   // Profile fields
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
+  const [savedUsername, setSavedUsername] = useState('');
   const [locationCity, setLocationCity] = useState('');
   const [bio, setBio] = useState('');
   const [instagramHandle, setInstagramHandle] = useState('');
@@ -88,6 +90,7 @@ export default function ProfileEditScreen() {
         const d = profileResult.data as any;
         setName(d.name || '');
         setUsername(d.username || '');
+        setSavedUsername(d.username || '');
         setLocationCity(d.location_city || '');
         setBio(d.bio || '');
         setInstagramHandle(d.instagram_handle || '');
@@ -197,6 +200,13 @@ export default function ProfileEditScreen() {
     // Username is the unique handle (tags, search); never let an edit blank it.
     if (!username.trim()) {
       showToast('Pick a username so friends can find and tag you.', { title: 'Username required' });
+      return;
+    }
+    // Only a new pick is checked, so an older account's handle never blocks other edits.
+    const usernameError =
+      username.trim() !== savedUsername && validateOnboardingProfile({ username }).errors.username;
+    if (usernameError) {
+      showToast(usernameError, { title: 'Check your username' });
       return;
     }
     setSaving(true);

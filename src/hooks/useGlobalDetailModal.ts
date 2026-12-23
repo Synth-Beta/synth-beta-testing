@@ -9,6 +9,17 @@ export type GlobalDetailModalState =
   | { open: true; type: 'venue'; venueId: string; venueName: string }
   | { open: true; type: 'profile'; userId: string; userName: string };
 
+const PENDING_KEY = 'synth:openDetail';
+
+/** For /artist/:id and /venue/:id links: the main app opens this once it is loaded and signed in. */
+export function setPendingDetail(event: 'open-artist-card' | 'open-venue-card', detail: Record<string, string>) {
+  try {
+    sessionStorage.setItem(PENDING_KEY, JSON.stringify({ event, detail }));
+  } catch {
+    // Storage blocked: the link lands on Home.
+  }
+}
+
 export function useGlobalDetailModal(
   userId: string | undefined,
   handleEventClickFromVenue: (eventId: string) => void,
@@ -134,6 +145,19 @@ export function useGlobalDetailModal(
     window.addEventListener('event-details-open', handleEventDetailsOpen as EventListener);
     window.addEventListener('event-details-close', handleEventDetailsClose as EventListener);
     window.addEventListener('open-event-details', handleOpenEventDetails as EventListener);
+
+    if (userId) {
+      try {
+        const pending = sessionStorage.getItem(PENDING_KEY);
+        sessionStorage.removeItem(PENDING_KEY);
+        if (pending) {
+          const { event, detail } = JSON.parse(pending);
+          window.dispatchEvent(new CustomEvent(event, { detail }));
+        }
+      } catch {
+        // Nothing pending, or storage blocked.
+      }
+    }
     return () => {
       window.removeEventListener('open-artist-card', openArtist as EventListener);
       window.removeEventListener('open-venue-card', openVenue as EventListener);

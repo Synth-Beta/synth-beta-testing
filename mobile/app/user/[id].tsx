@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { View, StyleSheet, ScrollView, Pressable, ActivityIndicator, Alert } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronLeft, MessageCircle, UserPlus, UserCheck, UserX } from 'lucide-react-native';
+import { ChevronLeft, MessageCircle, MoreVertical, UserPlus, UserCheck, UserX } from 'lucide-react-native';
 import { SynthText } from '../../src/components/SynthText';
 import { SynthTokens } from '../../src/tokens/SynthTokens';
 import { supabase } from '../../src/integrations/supabase/client';
@@ -18,6 +18,8 @@ import { EventService } from '../../src/services/eventService';
 import { NotificationService } from '../../src/services/notificationService';
 import { createFriendRequest } from '@synth/shared';
 import { showToast } from '../../src/components/Toast';
+import { leaveAfterBlock } from '../../src/components/leaveAfterBlock';
+import { promptReportUser } from '../../src/components/promptReportUser';
 
 type FriendStatus = 'none' | 'pending_sent' | 'pending_received' | 'friends';
 
@@ -41,6 +43,7 @@ export default function PublicUserProfileScreen() {
   const [friendStatus, setFriendStatus] = useState<FriendStatus>('none');
   const [friendLoading, setFriendLoading] = useState(false);
   const [pendingRequestId, setPendingRequestId] = useState<string | null>(null);
+  const [isBlocked, setIsBlocked] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -49,6 +52,7 @@ export default function PublicUserProfileScreen() {
       setProfileStats(null);
       setFriendStatus('none');
       setPendingRequestId(null);
+      setIsBlocked(false);
       const {
         data: { session },
       } = await supabase.auth.getSession();
@@ -92,6 +96,13 @@ export default function PublicUserProfileScreen() {
 
       // Friendship status (only relevant when viewing someone else's profile)
       if (user?.id && user.id !== id) {
+        const { data: blocked, error: blockedError } = await supabase.rpc('is_user_blocked', {
+          p_user_id: id,
+          p_by_user_id: user.id,
+        });
+        if (blockedError) console.warn('[publicProfile] block status', blockedError.message);
+        setIsBlocked(blocked === true);
+
         const { data: relRows } = await supabase
           .from('user_relationships')
           .select('id, user_id, related_user_id, status')
@@ -285,6 +296,45 @@ export default function PublicUserProfileScreen() {
     }
   }, [id, selfId, friendStatus, pendingRequestId, confirmAndUnfriend, confirmAndCancelRequest]);
 
+  const setBlocked = async (block: boolean) => {
+    // supabase-js returns errors instead of throwing.
+    const { error } = block
+      ? await supabase.rpc('block_user', { p_blocked_user_id: id, p_block_reason: null })
+      : await supabase.rpc('unblock_user', { p_blocked_user_id: id });
+    if (error) {
+      console.warn('[publicProfile] block toggle', error.message);
+      showToast('Please try again.', { title: block ? 'Could not block user' : 'Could not unblock user' });
+      return;
+    }
+    if (block) {
+      leaveAfterBlock(router);
+      return;
+    }
+    showToast(displayName, { title: 'User unblocked' });
+    await load();
+  };
+
+  const confirmBlockToggle = () => {
+    const verb = isBlocked ? 'Unblock' : 'Block';
+    Alert.alert(`${verb} user`, `${verb} ${displayName}?`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: verb, style: isBlocked ? 'default' : 'destructive', onPress: () => void setBlocked(!isBlocked) },
+    ]);
+  };
+
+  const openProfileMenu = () => {
+    Alert.alert(
+      displayName,
+      undefined,
+      [
+        { text: isBlocked ? 'Unblock user' : 'Block user', onPress: confirmBlockToggle },
+        { text: 'Report user', onPress: () => promptReportUser(String(id)) },
+        { text: 'Cancel', style: 'cancel' },
+      ],
+      { cancelable: true }
+    );
+  };
+
   const isOwnProfile = !!selfId && !!id && id === selfId;
   // Matches web ProfileView `canViewInterested` and the rule
   // UserEventService.getUserInterestedEvents enforces: self, friends, or a public
@@ -303,10 +353,15 @@ export default function PublicUserProfileScreen() {
           <SynthText variant="h2" numberOfLines={1} style={{ flex: 1 }}>
             Profile
           </SynthText>
-          {id && selfId && id !== selfId ? (
-            <Pressable onPress={() => void openChat()} style={styles.iconBtn} accessibilityLabel="Message">
-              <MessageCircle size={24} color={SynthTokens.colors.brandPink500} />
-            </Pressable>
+          {id && selfId && id !== selfId && profile ? (
+            <>
+              <Pressable onPress={() => void openChat()} style={styles.iconBtn} accessibilityLabel="Message">
+                <MessageCircle size={24} color={SynthTokens.colors.brandPink500} />
+              </Pressable>
+              <Pressable onPress={openProfileMenu} style={styles.iconBtn} accessibilityLabel="More options">
+                <MoreVertical size={24} color={SynthTokens.colors.neutral900} />
+              </Pressable>
+            </>
           ) : (
             <View style={styles.iconBtn} />
           )}
@@ -316,7 +371,7 @@ export default function PublicUserProfileScreen() {
         ) : !profile ? (
           <View style={styles.centered}>
             <SynthText variant="body" color="secondary">
-              User not found.
+              This profile is not available.
             </SynthText>
           </View>
         ) : (

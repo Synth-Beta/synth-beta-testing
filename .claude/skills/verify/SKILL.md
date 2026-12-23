@@ -18,15 +18,29 @@ Run `git status --short` and match the touched paths:
 | `backend/**` | `node -e "require('./backend/<changed file>')"` loads; start `npm run backend:dev` if a route changed |
 | `apps/admin/**` | `npm run admin:build` |
 | `mobile/**` | mobile typecheck, `npm run test:e2e:mobile`, `npm run mobile:bundle:ios` (section 3) |
-| `supabase/migrations/**` | SQL test in a rolled-back transaction (section 4) |
+| `supabase/migrations/**` | add the file to `PENDING_MIGRATIONS` in `db-tests/core-rules.test.mjs`, then `npm run test:db`; SQL test in a rolled-back transaction (section 4) |
 | `vercel.json`, headers, `.gitignore` | `npm run security:audit`; after deploy, load the live page |
 | any | `npm run security:audit` |
+
+Core features and where they are proven (web and mobile must both have it):
+
+| Feature | Rules | Browser tests |
+|---|---|---|
+| Signup, onboarding | `packages/synth-shared/src/onboardingRules.test.ts` | `onboarding` |
+| Friends, blocking, reports, review privacy | `db-tests/core-rules.test.mjs` | `blocked-users` |
+| RSVP | `db-tests/core-rules.test.mjs` | `rsvp` |
+| Reviews | `db-tests/core-rules.test.mjs` | `review-edit`, `review-draft` (web), `review-opener` |
+| Feed | none yet | `signed-in` (web), `tabs` (mobile) |
+| Calendar | none yet | `calendar` (web only) |
+| Artist and venue pages | none yet | `search` (web), `review-opener` |
+| Chat | block rules only | none yet |
 
 ## 2. Commands
 
 - Web typecheck: `npx tsc --noEmit -p tsconfig.app.json` — compare to the baseline count of pre-existing errors; only new errors in touched files matter.
 - Mobile typecheck: `cd mobile && npx tsc --noEmit` — known pre-existing: typed-route errors in `app/_layout.tsx`, `/entity-followers`, tabPress.
-- Unit tests: `npm test` (node test runner, ~111 tests).
+- Unit tests: `npm test` (node test runner).
+- Database rules: `npm run test:db` (~25 s). Rebuilds the live schema in memory and checks every reachable friend/block state, every RSVP change and every review viewer against the real SQL. New rule about who can see or do what: add it here. Refresh `db-tests/live-schema.sql` with `export-schema.sql` after the user runs migrations.
 - E2E (web): `npm run test:e2e`. Starts Vite on :5174 (or reuses a running one). `e2e/smoke.spec.ts` needs no account. `e2e/signed-in.spec.ts` and `e2e/onboarding.spec.ts` run only with `E2E_EMAIL` / `E2E_PASSWORD` in `.env.local` (the dedicated test account — never a real user's). `onboarding.spec.ts` resets that account's onboarding flags, walks profile, genre, artist follow, all 7 tour steps and each tab, and checks the genre signal landed in `user_preference_signals`. `search.spec.ts` searches "phish" from the Home search bar, checks a result-tab switch does not re-run the search, and opens the artist page. Against a deploy: `E2E_BASE_URL=https://join.getsynth.app npm run test:e2e`.
 - If Chromium is missing: `npx playwright install chromium`.
 - Add an E2E test in `e2e/` for any new user flow you build (onboarding step, form, modal). Use `getByPlaceholder` / `getByRole`, assert visible results, collect `pageerror`.

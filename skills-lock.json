@@ -7,20 +7,6 @@
       "source": "coreyhaines31/marketingskills",
       "sourceType": "github"
     },
-    "ad-creative": {
-      "commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
-      "computedHash": "d5938e4e53e60fc935906faf8288ba17c455632efd1b4b8b95eb99fcee2a268b",
-      "skillPath": "skills/ad-creative/SKILL.md",
-      "source": "coreyhaines31/marketingskills",
-      "sourceType": "github"
-    },
-    "ads": {
-      "commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
-      "computedHash": "65bf5640f50f409358bc6f1a16faa33d00e822138b4dffd8d044833f53a35209",
-      "skillPath": "skills/ads/SKILL.md",
-      "source": "coreyhaines31/marketingskills",
-      "sourceType": "github"
-    },
     "ai-seo": {
       "commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
       "computedHash": "aef248b22656dbf33c8c08fc8eb07f735abf297b9b58fe5b190363f4d48fe024",
@@ -133,24 +119,10 @@
       "source": "iart-ai/data-animation-skills",
       "sourceType": "github"
     },
-    "churn-prevention": {
-      "commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
-      "computedHash": "f5d4416eade7b82e2e4061adff8a7907feb9f8b66978e5600cf142eb7b5bc60f",
-      "skillPath": "skills/churn-prevention/SKILL.md",
-      "source": "coreyhaines31/marketingskills",
-      "sourceType": "github"
-    },
     "co-marketing": {
       "commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
       "computedHash": "0d51144f2e9595dd033b44c0e84c6aeae3db4d7ccf9ab1ac7792990d8e72116f",
       "skillPath": "skills/co-marketing/SKILL.md",
-      "source": "coreyhaines31/marketingskills",
-      "sourceType": "github"
-    },
-    "cold-email": {
-      "commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
-      "computedHash": "c7275ab1b1dcaeffb8a0948fa1e7b63e6528cae1b30c304a8770aefb0b96138c",
-      "skillPath": "skills/cold-email/SKILL.md",
       "source": "coreyhaines31/marketingskills",
       "sourceType": "github"
     },
@@ -329,24 +301,10 @@
       "source": "coreyhaines31/marketingskills",
       "sourceType": "github"
     },
-    "offers": {
-      "commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
-      "computedHash": "3641ad9980f4cfb0e5b8810b0cfecd7f724b9e0076152930c06de8884d1ad791",
-      "skillPath": "skills/offers/SKILL.md",
-      "source": "coreyhaines31/marketingskills",
-      "sourceType": "github"
-    },
     "onboarding": {
       "commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
       "computedHash": "636870109a5d02e639511650b36cfd78a930d95a29665d7bcb3d6415ce7edfef",
       "skillPath": "skills/onboarding/SKILL.md",
-      "source": "coreyhaines31/marketingskills",
-      "sourceType": "github"
-    },
-    "paywalls": {
-      "commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
-      "computedHash": "43b19f7b8ccc79b7566cebc75c96fbe8d74de5c1e183c9b6884e6e5741d2ef0e",
-      "skillPath": "skills/paywalls/SKILL.md",
       "source": "coreyhaines31/marketingskills",
       "sourceType": "github"
     },
@@ -364,13 +322,6 @@
       "source": "iart-ai/data-animation-skills",
       "sourceType": "github"
     },
-    "pricing": {
-      "commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
-      "computedHash": "067870b996acc8f6d52b34c35e70e76c2ceb83dcdaad3ee1e1ef22910d2cd130",
-      "skillPath": "skills/pricing/SKILL.md",
-      "source": "coreyhaines31/marketingskills",
-      "sourceType": "github"
-    },
     "product-marketing": {
       "commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
       "computedHash": "c1106720e3d801e9b731110ef22e7b1b055f65a4de32136762683307a74707bc",
@@ -382,13 +333,6 @@
       "commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
       "computedHash": "f37db3caa28d6e8e7d4bc0b73e65db26cae7dfb15b53d97f58a0f2330bca545b",
       "skillPath": "skills/programmatic-seo/SKILL.md",
-      "source": "coreyhaines31/marketingskills",
-      "sourceType": "github"
-    },
-    "prospecting": {
-      "commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
-      "computedHash": "0aab2afa564362a52fc2b6d5d0ea2bf68e94784ec42de2f86121cdcd74ca75bf",
-      "skillPath": "skills/prospecting/SKILL.md",
       "source": "coreyhaines31/marketingskills",
       "sourceType": "github"
     },
@@ -410,20 +354,6 @@
       "commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
       "computedHash": "fefe16a4bc1c232976fb49bc03be46c9d4d566a7b9991494cfcef651c3ab8f9a",
       "skillPath": "skills/reverse-engineer-marketing/SKILL.md",
-      "source": "coreyhaines31/marketingskills",
-      "sourceType": "github"
-    },
-    "revops": {
-      "commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
-      "computedHash": "22b6c10c8ddced24867b96c1637597783a5b303cbd6967b2e8b8908052fe212e",
-      "skillPath": "skills/revops/SKILL.md",
-      "source": "coreyhaines31/marketingskills",
-      "sourceType": "github"
-    },
-    "sales-enablement": {
-      "commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
-      "computedHash": "cf09cfa3179d67287af53514cd24abee9c7e685cb122f2cd6de5750471eb932e",
-      "skillPath": "skills/sales-enablement/SKILL.md",
       "source": "coreyhaines31/marketingskills",
       "sourceType": "github"
     },
@@ -459,13 +389,6 @@
       "commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
       "computedHash": "b705d5e242192822cdb1aa2efb48f3efc1fe10cdb97f444066c37a5fd629db88",
       "skillPath": "skills/site-architecture/SKILL.md",
-      "source": "coreyhaines31/marketingskills",
-      "sourceType": "github"
-    },
-    "sms": {
-      "commit": "90606af73c0848bc7d86e011a2e305c83961e0b3",
-      "computedHash": "79d0a5a76437afcd2fcc8c049dbcef7392de767a7b14899037039c495939e706",
-      "skillPath": "skills/sms/SKILL.md",
       "source": "coreyhaines31/marketingskills",
       "sourceType": "github"
     },

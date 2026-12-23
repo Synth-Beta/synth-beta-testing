@@ -39,9 +39,11 @@ export function BlockUserModal({
 }: BlockUserModalProps) {
 const [isSubmitting, setIsSubmitting] = useState(false);
   const [blockReason, setBlockReason] = useState('');
+  const [error, setError] = useState('');
 
   const handleToggleBlock = async () => {
     setIsSubmitting(true);
+    setError('');
 
     try {
       if (isBlocked) {
@@ -61,6 +63,7 @@ const [isSubmitting, setIsSubmitting] = useState(false);
       handleClose();
     } catch (error) {
       console.error('Error toggling block:', error);
+      setError(isBlocked ? 'Could not unblock user. Please try again.' : 'Could not block user. Please try again.');
       } finally {
       setIsSubmitting(false);
     }
@@ -144,7 +147,7 @@ const [isSubmitting, setIsSubmitting] = useState(false);
                   <li>You won't see their events, reviews, or comments</li>
                   <li>They won't be able to see your content</li>
                   <li>They won't be notified that you blocked them</li>
-                  <li>You can unblock them at any time</li>
+                  <li>You can unblock them in Settings</li>
                 </ul>
               </div>
             </div>
@@ -164,6 +167,8 @@ const [isSubmitting, setIsSubmitting] = useState(false);
             </div>
           </div>
         )}
+
+        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
         <DialogFooter>
           <Button

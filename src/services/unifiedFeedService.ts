@@ -211,7 +211,7 @@ export class UnifiedFeedService {
           id: `review-${review.id}`,
           type: 'review' as const,
           review_id: review.id,
-          title: eventData?.title || event?.title || (review.is_public ? 'Your Public Review' : 'Your Private Review'),
+          title: eventData?.title || event?.title || (review.is_public ? 'Your Public Review' : 'Your Friends-Only Review'),
           content: review.review_text || '',
           author: {
             id: userId,

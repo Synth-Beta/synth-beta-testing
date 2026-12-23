@@ -1,36 +1,8 @@
+import { RESERVED_USERNAMES } from '@synth/shared';
+
 /**
  * Username utility functions for generation, validation, and sanitization
  */
-
-// Reserved usernames that cannot be used
-const RESERVED_USERNAMES = [
-  'admin',
-  'administrator',
-  'support',
-  'help',
-  'root',
-  'system',
-  'api',
-  'www',
-  'mail',
-  'email',
-  'postmaster',
-  'noreply',
-  'no-reply',
-  'test',
-  'testing',
-  'null',
-  'undefined',
-  'delete',
-  'remove',
-  'moderator',
-  'mod',
-  'staff',
-  'team',
-  'official',
-  'verify',
-  'verified',
-];
 
 /**
  * Sanitize a username by converting to lowercase, trimming, and removing invalid characters

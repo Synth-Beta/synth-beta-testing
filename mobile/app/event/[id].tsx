@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { ShareToChatModal } from '../../src/components/share/ShareToChatModal';
 import { useInterested } from '../../src/contexts/InterestedContext';
-import { StyleSheet, View, ScrollView, Dimensions, Pressable, Linking, Text, ActivityIndicator } from 'react-native';
+import { StyleSheet, View, ScrollView, Modal, Dimensions, Pressable, Linking, Text, ActivityIndicator } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { SafeImage } from '../../src/components/SafeImage';
@@ -46,6 +46,8 @@ import {
 import { buildGoogleCalendarUrl } from '@synth/shared';
 import { getExpoSiteUrl } from '../../src/utils/siteUrl';
 import { showToast } from '../../src/components/Toast';
+import { reportContent, REPORT_REASONS, type ReportReason } from '../../src/services/reportContentService';
+import { overlaySheetBottomPadding } from '../../src/components/navigation/SynthTabBar';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const HERO_HEIGHT = SCREEN_HEIGHT * 0.38;
@@ -77,6 +79,7 @@ export default function EventDetailScreen() {
     const eventRouteId = useMemo(() => firstRouteSegment(id), [id]);
     const router = useRouter();
     const insets = useSafeAreaInsets();
+    const [reportOpen, setReportOpen] = useState(false);
 
     const { isInterested: isInterestedCtx, toggle: toggleInterested, rsvpOf, setRsvp } = useInterested();
 
@@ -209,6 +212,7 @@ export default function EventDetailScreen() {
               likes_count,
               comments_count,
               shares_count,
+              is_public,
               created_at,
               artist_performance_rating,
               production_rating,
@@ -226,9 +230,8 @@ export default function EventDetailScreen() {
                     .from('reviews')
                     .select(reviewFields)
                     .eq('event_id', eventUuid)
-                    // Same public-only filter as the artist/venue pages: drafts and friends-only
-                    // reviews the viewer can read under RLS don't belong on a public event page.
-                    .eq('is_public', true).eq('is_draft', false)
+                    // No public filter: RLS also returns friends-only reviews to friends, and the card labels them.
+                    .eq('is_draft', false)
                     .order('created_at', { ascending: false })
                     .limit(10);
 
@@ -239,7 +242,7 @@ export default function EventDetailScreen() {
                         .from('reviews')
                         .select(reviewFields)
                         .eq('artist_id', eventInfo.artist_id)
-                        .eq('is_public', true).eq('is_draft', false)
+                        .eq('is_draft', false)
                         .order('created_at', { ascending: false })
                         .limit(10);
                     if (artistRows) artistReviewsData.push(...artistRows);
@@ -318,6 +321,7 @@ export default function EventDetailScreen() {
                             avatar_url: rv.users?.avatar_url || undefined,
                         },
                         created_at: String(rv.created_at),
+                        friends_only: rv.is_public === false,
                         rating: rv.rating != null ? Number(rv.rating) : undefined,
                         content: rv.review_text || undefined,
                         photos: Array.isArray(rv.photos) ? rv.photos : undefined,
@@ -460,15 +464,19 @@ export default function EventDetailScreen() {
         if (ok) await Linking.openURL(url);
     };
 
-    const reportEvent = async () => {
+    const submitReport = async (reason: ReportReason) => {
         if (!event) return;
-        const subject = encodeURIComponent(`Report event ${event.id}`);
-        const body = encodeURIComponent(
-            `Please describe the issue.\n\nEvent:\n- id: ${event.id}\n- artist: ${event.artist_name}\n- venue: ${event.venue_name}\n- date: ${event.event_date}\n`
-        );
-        const url = `mailto:support@synth.app?subject=${subject}&body=${body}`;
-        const ok = await Linking.canOpenURL(url);
-        if (ok) await Linking.openURL(url);
+        setReportOpen(false);
+        try {
+            const outcome = await reportContent({ contentType: 'event', contentId: event.id, reason });
+            showToast(
+                outcome === 'already_reported' ? 'You have already reported this event.' : 'Thank you. We will review it.',
+                { title: outcome === 'already_reported' ? 'Already reported' : 'Reported' }
+            );
+        } catch (err) {
+            console.warn('Report event failed:', err);
+            showToast('Please sign in, check your connection and try again.', { title: 'Could not report' });
+        }
     };
 
     // Tab content slides in from the side of the tab you moved to; opening from closed just fades.
@@ -613,7 +621,7 @@ export default function EventDetailScreen() {
                             </Pressable>
                         ) : null}
                         <Pressable
-                            onPress={() => void reportEvent()}
+                            onPress={() => setReportOpen(true)}
                             style={styles.outlineAction}
                             accessibilityRole="button"
                             accessibilityLabel="Report event"
@@ -999,11 +1007,29 @@ export default function EventDetailScreen() {
                     googleCalendarUrl={googleCalendarUrl}
                 />
             ) : null}
+
+            <Modal visible={reportOpen} transparent animationType="slide" onRequestClose={() => setReportOpen(false)}>
+                <Pressable style={styles.reportOverlay} onPress={() => setReportOpen(false)} accessibilityLabel="Close report" />
+                <View style={[styles.reportSheet, { paddingBottom: overlaySheetBottomPadding(insets.bottom) }]}>
+                    <SynthText variant="h2">Why are you reporting this event?</SynthText>
+                    {REPORT_REASONS.map((r) => (
+                        <Pressable key={r.value} accessibilityRole="button" onPress={() => void submitReport(r.value)} style={styles.reportRow}>
+                            <SynthText variant="body">{r.label}</SynthText>
+                        </Pressable>
+                    ))}
+                </View>
+            </Modal>
         </View>
     );
 }
 
 const styles = StyleSheet.create({
+    reportOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },
+    reportSheet: {
+        position: 'absolute', bottom: 0, left: 0, right: 0, padding: 16,
+        backgroundColor: SynthTokens.colors.neutral50, borderTopLeftRadius: 16, borderTopRightRadius: 16,
+    },
+    reportRow: { paddingVertical: 12 },
     container: {
         flex: 1,
         backgroundColor: SynthTokens.colors.neutral50,

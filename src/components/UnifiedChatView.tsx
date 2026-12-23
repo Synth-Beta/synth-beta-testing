@@ -50,6 +50,7 @@ import { SynthSLogo } from '@/components/SynthSLogo';
 import { EventMessageCard } from '@/components/chat/EventMessageCard';
 import { ReviewMessageCard } from '@/components/chat/ReviewMessageCard';
 import { ReportContentModal } from '@/components/moderation/ReportContentModal';
+import { BlockUserModal } from '@/components/moderation/BlockUserModal';
 import {
   AiGuideMessageBubble,
   AiSceneGuideRoomNotice,
@@ -410,6 +411,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
   const [messageActionMenu, setMessageActionMenu] = useState<MessageActionMenuState | null>(null);
   const [selectedMessageActionKey, setSelectedMessageActionKey] = useState<string | null>(null);
   const [copyFeedbackActive, setCopyFeedbackActive] = useState(false);
+  const [blockTarget, setBlockTarget] = useState<{ id: string; name: string } | null>(null);
   const [reportMessageTarget, setReportMessageTarget] = useState<{ id: string; title: string } | null>(null);
 
   // Auto-scroll ref for messages
@@ -1799,19 +1801,6 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
     window.dispatchEvent(event);
   };
 
-  const handleBlockUser = async (userId: string) => {
-    if (!currentUserId || !userId) return;
-    try {
-      await ContentModerationService.blockUser({
-        blocked_user_id: userId,
-        block_reason: 'Blocked from chat',
-      });
-      setSelectedChat(null);
-    } catch (error) {
-      console.error('Error blocking user:', error);
-    }
-  };
-
   const handleMuteNotifications = async () => {
     if (!selectedChat) return;
     const next = !isMuted;
@@ -1986,7 +1975,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
                 <span>View Profile</span>
               </DropdownMenuItem>
 
-              <DropdownMenuItem onClick={() => handleBlockUser(getOtherUserId(selectedChat))}>
+              <DropdownMenuItem onClick={() => setBlockTarget({ id: getOtherUserId(selectedChat), name: selectedChat.display_name || selectedChat.chat_name })}>
                 <UserX className="mr-2 h-4 w-4" />
                 <span>Block User</span>
               </DropdownMenuItem>
@@ -3497,6 +3486,19 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
             </button>
           </div>
         </div>
+      )}
+
+      {blockTarget && (
+        <BlockUserModal
+          open
+          onClose={() => setBlockTarget(null)}
+          user={blockTarget}
+          onBlockToggled={() => {
+            setBlockTarget(null);
+            setSelectedChat(null);
+            void fetchChats();
+          }}
+        />
       )}
 
       <ReportContentModal

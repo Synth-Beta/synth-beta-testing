@@ -82,6 +82,35 @@ export function ageColumnsFromBirthday(birthday: string, now: Date = new Date())
     : { age_verified: false, is_minor: false };
 }
 
+export const RESERVED_USERNAMES: readonly string[] = [
+  'admin',
+  'administrator',
+  'support',
+  'help',
+  'root',
+  'system',
+  'api',
+  'www',
+  'mail',
+  'email',
+  'postmaster',
+  'noreply',
+  'no-reply',
+  'test',
+  'testing',
+  'null',
+  'undefined',
+  'delete',
+  'remove',
+  'moderator',
+  'mod',
+  'staff',
+  'team',
+  'official',
+  'verify',
+  'verified',
+];
+
 export function validateOnboardingProfile(
   input: OnboardingProfileInput,
   now: Date = new Date()
@@ -93,6 +122,7 @@ export function validateOnboardingProfile(
   const username = input.username?.trim() ?? '';
   if (!username) errors.username = 'Username is required';
   else if (!USERNAME_RE.test(username)) errors.username = 'Use 3-30 lowercase letters, numbers, _ or .';
+  else if (RESERVED_USERNAMES.includes(username)) errors.username = 'This username is reserved and cannot be used';
 
   const birthday = input.birthday?.trim() ?? '';
   if (!birthday) errors.birthday = 'Birthday is required';

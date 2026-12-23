@@ -23,6 +23,7 @@ import {
   Lock,
   Shield,
   UserX,
+  Ban,
   LogOut,
   ChevronRight,
   MessageCircle,
@@ -445,6 +446,16 @@ export default function SettingsScreen() {
               router.dismissTo('/(tabs)');
               startTour();
             }}
+          />
+        </View>
+
+        <SettingsSection title="Safety" />
+        <View style={styles.card}>
+          <AccountNavRow
+            icon={Ban}
+            label="Blocked users"
+            description="See and unblock people you blocked"
+            onPress={() => router.push('/settings/blocked' as any)}
           />
         </View>
 

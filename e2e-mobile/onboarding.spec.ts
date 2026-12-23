@@ -51,6 +51,12 @@ test('new account finishes onboarding and lands on a loaded feed', async ({ page
     .eq('user_id', data.user.id);
   if (resetErr) throw new Error(`reset failed: ${resetErr.message}`);
 
+  // Slow suggestions, as on a cold database: they must not replace search results.
+  await page.route('**/rpc/onboarding_suggested_artists', async (route) => {
+    await new Promise((r) => setTimeout(r, 4000));
+    await route.continue();
+  });
+
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
@@ -73,10 +79,21 @@ test('new account finishes onboarding and lands on a loaded feed', async ({ page
   await page.getByText('Skip for now').click();
 
   await expect(page.getByText('Follow your favorites')).toBeVisible();
-  // Suggestions must load: the button only says this when there are artists to pick.
-  await expect(page.getByText('Pick at least 1 artist')).toBeVisible({ timeout: 20_000 });
-  await page.getByPlaceholder('Search artists...').fill('Phoebe Bridgers');
-  await page.getByText('Phoebe Bridgers', { exact: true }).first().click();
+  const suggested = page.waitForResponse('**/rpc/onboarding_suggested_artists');
+  const search = page.getByPlaceholder('Search artists...');
+  const cards = page.getByText('Artist', { exact: true });
+  const phoebe = page.getByText('Phoebe Bridgers', { exact: true }).first();
+  await search.fill('Phoebe Bridgers');
+  await expect(phoebe).toBeVisible({ timeout: 20_000 });
+  await suggested;
+  await page.waitForTimeout(500);
+  await expect(phoebe).toBeVisible();
+  // Clearing the search shows the suggestions, so they did load.
+  await search.fill('');
+  await expect(phoebe).toBeHidden();
+  await expect(cards.nth(3)).toBeVisible({ timeout: 20_000 });
+  await search.fill('Phoebe Bridgers');
+  await phoebe.click();
   await page.getByText('Follow 1 Artist', { exact: true }).click();
 
   await page.addLocatorHandler(page.getByText('Not now', { exact: true }), (b) => b.click());

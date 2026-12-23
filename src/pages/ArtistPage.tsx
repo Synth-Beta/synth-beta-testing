@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { setPendingDetail } from '@/hooks/useGlobalDetailModal';
 
 function isUuid(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
@@ -81,14 +82,9 @@ export default function ArtistPage() {
   }, [decodedParam]);
 
   useEffect(() => {
-    // Once we have an artist, dispatch the same event the main app listens for
-    // so the existing shell (header/footer + UnifiedFeed) opens the detail modal.
+    // The main app is not mounted on this route, so leave the artist for it to open once it is.
     if (!loading && resolvedArtistId && resolvedArtistName) {
-      window.dispatchEvent(
-        new CustomEvent('open-artist-card', {
-          detail: { artistId: resolvedArtistId, artistName: resolvedArtistName },
-        })
-      );
+      setPendingDetail('open-artist-card', { artistId: resolvedArtistId, artistName: resolvedArtistName });
       navigate('/', { replace: true });
     } else if (!loading && decodedParam && !resolvedArtistId) {
       navigate('/not-found', { replace: true });
@@ -96,7 +92,7 @@ export default function ArtistPage() {
   }, [decodedParam, loading, navigate, resolvedArtistId, resolvedArtistName]);
 
   // While resolving the artist, render nothing – user will be routed into "/"
-  // with the standard layout as soon as the event is dispatched.
+  // with the standard layout, which opens the artist.
   if (!currentUserId) {
     if (!loading) {
       navigate('/', { replace: true });

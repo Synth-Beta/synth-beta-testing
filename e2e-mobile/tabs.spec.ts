@@ -93,6 +93,17 @@ test('Home with location on only asks for local events', async ({ page }) => {
   expect(lats).not.toContain(null);
 });
 
+test('Home shows nearby shows when the personalized feed is down', async ({ page }) => {
+  await page.route(/rpc\/get_\w*feed_v5/, (route) => route.fulfill({ status: 500, json: { code: 'XX000', message: 'down' } }));
+  const backups: string[] = [];
+  page.on('request', (r) => {
+    if (/\/rest\/v1\/events\?.*event_date=gte/.test(r.url())) backups.push(r.url());
+  });
+  await signIn(page);
+  await expect(page.getByText("I'm interested").first()).toBeVisible({ timeout: 60_000 });
+  expect(backups[0]).toContain('latitude=gte');
+});
+
 test.describe('location denied', () => {
   test.use({ permissions: [], geolocation: undefined });
 

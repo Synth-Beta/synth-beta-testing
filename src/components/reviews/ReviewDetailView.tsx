@@ -11,8 +11,8 @@ import { ReviewService, type ReviewWithEngagement } from '@/services/reviewServi
 import { ReviewCommentsModal } from './ReviewCommentsModal';
 import { ReviewShareModal } from './ReviewShareModal';
 import { ReportContentModal } from '@/components/moderation/ReportContentModal';
+import { BlockUserModal } from '@/components/moderation/BlockUserModal';
 import { useToast } from '@/hooks/use-toast';
-import { ContentModerationService } from '@/services/contentModerationService';
 
 interface ReviewDetailViewProps {
   reviewId: string;
@@ -91,6 +91,7 @@ export function ReviewDetailView({
   const [focusCommentId, setFocusCommentId] = useState<string | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [blockModalOpen, setBlockModalOpen] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const [commentsCount, setCommentsCount] = useState(0);
   const [optionsMenuOpen, setOptionsMenuOpen] = useState(false);
@@ -143,6 +144,7 @@ export function ReviewDetailView({
             videos,
             ticket_price_paid,
             recommend_at_price,
+            is_public,
             created_at,
             artist_performance_rating,
             production_rating,
@@ -412,21 +414,7 @@ export function ReviewDetailView({
       return;
     }
 
-    try {
-      await ContentModerationService.blockUser({ blocked_user_id: reviewData.user_id });
-      toast({
-        title: 'User blocked',
-        description: 'You will no longer see their content.',
-      });
-      onBack();
-    } catch (error) {
-      console.error('Error blocking user:', error);
-      toast({
-        title: 'Error',
-        description: 'Failed to block user',
-        variant: 'destructive',
-      });
-    }
+    setBlockModalOpen(true);
   };
 
   const closeDeleteModal = () => {
@@ -601,6 +589,9 @@ export function ReviewDetailView({
             <span className="truncate" style={{ fontSize: 16, fontWeight: 600, lineHeight: '20px', color: 'var(--neutral-900)' }}>
               {reviewData.author?.name || 'User'}
             </span>
+            {(reviewData as any).is_public === false && (
+              <span className="shrink-0" style={{ fontSize: 13, color: 'var(--neutral-600)' }}>Friends only</span>
+            )}
           </button>
 
           {/* Options menu */}
@@ -887,7 +878,7 @@ export function ReviewDetailView({
             event_id: (reviewData as any).event_id || '',
             rating: reviewData.rating || 0,
             review_text: reviewData.review_text || '',
-            is_public: true,
+            is_public: (reviewData as any).is_public !== false,
             created_at: reviewData.created_at,
             updated_at: reviewData.created_at,
             likes_count: likesCount,
@@ -908,6 +899,15 @@ export function ReviewDetailView({
           currentUserId={currentUserId || ''}
           isOpen={shareModalOpen}
           onClose={() => setShareModalOpen(false)}
+        />
+      )}
+
+      {blockModalOpen && reviewData && (
+        <BlockUserModal
+          open
+          onClose={() => setBlockModalOpen(false)}
+          user={{ id: reviewData.user_id, name: reviewData.author?.name || 'this user' }}
+          onBlockToggled={onBack}
         />
       )}
 

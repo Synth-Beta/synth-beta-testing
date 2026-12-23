@@ -46,7 +46,11 @@ export const FollowArtistsModal = ({
 }: FollowArtistsModalProps) => {
   const MIN_FOLLOWS = OnboardingService.MIN_ARTIST_FOLLOWS;
 
-  const [visibleArtists, setVisibleArtists] = useState<FollowArtistOption[]>(artists);
+  const [suggestedArtists, setSuggestedArtists] = useState<FollowArtistOption[]>(artists);
+  // Separate from suggestions: a slow suggestions load used to overwrite search results.
+  const [searchResults, setSearchResults] = useState<FollowArtistOption[] | null>(null);
+  const visibleArtists = searchResults ?? suggestedArtists;
+  const searchSeq = useRef(0);
   // Select, then save on Done (same model as the iOS artist step). Never auto-check
   // taste/suggestion rows — only artists the user already named (music tags) or taps here.
   const [selected, setSelected] = useState<Map<string, FollowArtistOption>>(new Map());
@@ -92,7 +96,7 @@ export const FollowArtistsModal = ({
           seen.add(artist.id);
           merged.push({ id: artist.id, name: artist.name, image_url: artist.image_url ?? undefined });
         }
-        setVisibleArtists(merged);
+        setSuggestedArtists(merged);
         // Only pre-check artists the user already named in music tags — never suggestion/
         // taste rows. Signup follows must match what they chose, not a ranked fallback list.
         if (!seededOnce.current) {
@@ -107,7 +111,7 @@ export const FollowArtistsModal = ({
       } catch (error) {
         if (cancelled) return;
         console.warn('FollowArtistsModal: could not load suggested artists:', error);
-        setVisibleArtists(artists);
+        setSuggestedArtists(artists);
         // Same rule as the mobile artist step: a minimum may never become a wall when the
         // app itself cannot offer anything to pick from.
         setLoadFailed(artists.length === 0);
@@ -121,10 +125,16 @@ export const FollowArtistsModal = ({
 
   const handleSearch = async (value: string) => {
     setSearchQuery(value);
-    if (value.trim().length < 2) return;
+    // Only the latest search may update the list.
+    const seq = ++searchSeq.current;
+    if (value.trim().length < 2) {
+      setSearchResults(null);
+      return;
+    }
     try {
       const results = await OnboardingService.searchArtists(value.trim());
-      setVisibleArtists(
+      if (seq !== searchSeq.current) return;
+      setSearchResults(
         results.map((artist) => ({
           id: artist.id,
           name: artist.name,

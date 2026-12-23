@@ -144,7 +144,11 @@ const feedRef = useRef<HTMLDivElement>(null);
     });
 
     try {
-      await UserEventService.setEventInterest(userId, eventId, newInterestState);
+      const saved = await UserEventService.setEventInterest(userId, eventId, newInterestState);
+      if (saved !== newInterestState) {
+        setInterestedEvents(prev => new Set(prev).add(eventId)); // 'going' is kept
+        return;
+      }
       
       // Update user_is_interested flag (interested_count from database excludes current user)
       // Display logic will add 1 when user is interested

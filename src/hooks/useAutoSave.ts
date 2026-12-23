@@ -178,16 +178,8 @@ export function useAutoSave({
       // prefer the provided eventId, otherwise fall back to "new".
       const storageEventId = eventId ?? 'new';
       const storageKey = `review_draft_${userId}_${storageEventId}`;
-      let stored = localStorage.getItem(storageKey);
-
-      // Backwards compatibility: also check legacy "new" key if nothing found
-      if (!stored && storageEventId !== 'new') {
-        const legacyKey = `review_draft_${userId}_new`;
-        stored = localStorage.getItem(legacyKey);
-        if (stored) {
-          console.log('📂 Loaded draft from legacy localStorage key:', legacyKey);
-        }
-      }
+      // No fallback to the "new" key: that would put an unrelated draft over an event's own prefill.
+      const stored = localStorage.getItem(storageKey);
 
       if (stored) {
         const parsed = JSON.parse(stored);

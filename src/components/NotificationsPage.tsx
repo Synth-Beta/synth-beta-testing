@@ -357,9 +357,10 @@ export const NotificationsPage = ({
         return <Users className="w-4 h-4" />;
       case 'event_interest':
         return <Heart className="w-4 h-4" />;
-      case 'review_like':
+      case 'review_liked':
         return <Star className="w-4 h-4" />;
-      case 'review_comment':
+      case 'review_commented':
+      case 'comment_replied':
         return <MessageCircle className="w-4 h-4" />;
       case 'event_reminder':
       case 'event_reminder_1_week':
@@ -385,9 +386,10 @@ export const NotificationsPage = ({
         return 'text-blue-600';
       case 'event_interest':
         return 'text-red-600';
-      case 'review_like':
+      case 'review_liked':
         return 'text-yellow-600';
-      case 'review_comment':
+      case 'review_commented':
+      case 'comment_replied':
         return 'text-green-600';
       case 'event_reminder':
       case 'event_reminder_1_week':
@@ -545,6 +547,7 @@ export const NotificationsPage = ({
         }
         break;
 
+      case 'message':
       case 'chat_message':
         // Navigate to chat
         if (data?.chat_id && onNavigateToChat) {

@@ -49,9 +49,11 @@ import {
 } from '@synth/shared';
 import { SynthText } from '../../src/components/SynthText';
 import { SynthTokens } from '../../src/tokens/SynthTokens';
+import { leaveAfterBlock } from '../../src/components/leaveAfterBlock';
 import { supabase } from '../../src/integrations/supabase/client';
 import { EventService } from '../../src/services/eventService';
 import { ReviewEngagementService } from '../../src/services/reviewEngagementService';
+import { reportContent, REPORT_REASONS, type ReportReason } from '../../src/services/reportContentService';
 
 /*
  * Review detail (Expo) — behavioral parity with web `ReviewDetailView` as of 2026-05-01:
@@ -804,6 +806,8 @@ export default function ReviewDetailScreen() {
         typeof commentId === 'string' ? commentId : null
     );
     const [shareToChatOpen, setShareToChatOpen] = useState(false);
+    const [reportOpen, setReportOpen] = useState(false);
+    const [reporting, setReporting] = useState(false);
     const [lastError, setLastError] = useState<{ code?: string; message?: string } | null>(null);
 
     useEffect(() => {
@@ -1070,6 +1074,26 @@ export default function ReviewDetailScreen() {
         }
     };
 
+    // Success is shown only after the flag row is written.
+    const submitReport = async (reason: ReportReason) => {
+        if (!review) return;
+        setReporting(true);
+        try {
+            const outcome = await reportContent({ contentType: 'review', contentId: review.id, reason });
+            setReportOpen(false);
+            showToast(
+                outcome === 'already_reported' ? 'You have already reported this review.' : 'Thank you. We will review it shortly.',
+                { title: outcome === 'already_reported' ? 'Already reported' : 'Reported' }
+            );
+        } catch (err) {
+            console.warn('Report review failed:', err);
+            setReportOpen(false);
+            showToast('Please try again.', { title: 'Could not send report' });
+        } finally {
+            setReporting(false);
+        }
+    };
+
     const onOptions = () => {
         if (!review || !sessionUserId) return;
         const isOwner = review.user_id === sessionUserId;
@@ -1116,7 +1140,7 @@ export default function ReviewDetailScreen() {
                 [
                     {
                         text: 'Report review',
-                        onPress: () => Alert.alert('Reported', 'Thank you for your report. We will review it shortly.'),
+                        onPress: () => setReportOpen(true),
                     },
                     {
                         text: 'Block user',
@@ -1135,7 +1159,7 @@ export default function ReviewDetailScreen() {
                                                 p_block_reason: null,
                                             });
                                             if (error) throw error;
-                                            router.back();
+                                            leaveAfterBlock(router);
                                         } catch (err) {
                                             console.error('Block failed:', err);
                                             Alert.alert('Could not block user', 'Please try again.');
@@ -1176,7 +1200,7 @@ export default function ReviewDetailScreen() {
                     </View>
                     <View style={styles.centered}>
                         <SynthText variant="h2" style={{ marginBottom: 8 }}>
-                            {forbidden ? 'Private review' : 'Review not found'}
+                            {forbidden ? 'Friends-only review' : 'Review not found'}
                         </SynthText>
                         <SynthText variant="body" color="secondary" style={{ textAlign: 'center' }}>
                             {forbidden
@@ -1291,6 +1315,7 @@ export default function ReviewDetailScreen() {
                         <Text style={styles.headerAuthorName} numberOfLines={1}>
                             {review.author?.name || 'User'}
                         </Text>
+                        {!review.is_public ? <Text style={cmtStyles.cmtTime}>Friends only</Text> : null}
                     </Pressable>
                     {isOwner ? (
                         <Pressable
@@ -1501,6 +1526,24 @@ export default function ReviewDetailScreen() {
                 focusCommentId={focusCommentId}
             />
 
+            <Modal visible={reportOpen} transparent animationType="slide" onRequestClose={() => setReportOpen(false)}>
+                <Pressable style={cmtStyles.overlay} onPress={() => setReportOpen(false)} accessibilityLabel="Close report" />
+                <View style={[cmtStyles.sheetWrapper, styles.reportSheet, { paddingBottom: overlaySheetBottomPadding(insets.bottom) }]}>
+                    <SynthText variant="h2">Why are you reporting this review?</SynthText>
+                    {REPORT_REASONS.map((r) => (
+                        <Pressable
+                            key={r.value}
+                            accessibilityRole="button"
+                            disabled={reporting}
+                            onPress={() => void submitReport(r.value)}
+                            style={styles.reportRow}
+                        >
+                            <SynthText variant="body">{r.label}</SynthText>
+                        </Pressable>
+                    ))}
+                </View>
+            </Modal>
+
             {/* Share to Chat */}
             {sessionUserId ? (
                 <ShareToChatModal
@@ -1519,6 +1562,8 @@ export default function ReviewDetailScreen() {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
+    reportSheet: { backgroundColor: SynthTokens.colors.neutral50, padding: 16, borderTopLeftRadius: 16, borderTopRightRadius: 16 },
+    reportRow: { paddingVertical: 12 },
     root: { flex: 1, backgroundColor: SynthTokens.colors.neutral50 },
     centered: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
     topBar: {

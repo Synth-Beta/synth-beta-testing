@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { StyleSheet, View, FlatList, TextInput, Pressable, KeyboardAvoidingView, Platform, Text, ActivityIndicator, Alert, Keyboard, InteractionManager, DeviceEventEmitter, Modal, useColorScheme } from 'react-native';
 import { CHAT_READ_EVENT } from '../../src/hooks/useUnreadMessageCount';
-import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
+import { useLocalSearchParams, useRouter, useFocusEffect, Stack } from 'expo-router';
 import { ChevronLeft, Send, Image as ImageIcon, Star, MapPin, Calendar, Music, FileText, MoreVertical, Heart } from 'lucide-react-native';
 import { Image } from 'expo-image';
 import * as Clipboard from 'expo-clipboard';
@@ -17,6 +17,8 @@ import { launchChatImagePicker, type ChatImagePickerSource } from '../../src/uti
 import { SynthTokens } from '../../src/tokens/SynthTokens';
 import { ChatService, Message } from '../../src/services/chatService';
 import { reportAppIssue } from '../../src/services/clientIssueReporter';
+import { leaveAfterBlock } from '../../src/components/leaveAfterBlock';
+import { promptReportUser } from '../../src/components/promptReportUser';
 import {
     MessageActionsSheet,
     MessageReactions,
@@ -170,6 +172,7 @@ export default function ChatThreadScreen() {
     const copyFeedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const router = useRouter();
     const insets = useSafeAreaInsets();
+    const [unavailable, setUnavailable] = useState(false);
     const isDark = useColorScheme() === 'dark';
     const flatListRef = useRef<FlatList>(null);
     const stickToBottomRef = useRef(true);
@@ -312,8 +315,10 @@ export default function ChatThreadScreen() {
             .select('is_group_chat, entity_type, entity_id')
             .eq('id', id)
             .maybeSingle()
-            .then(({ data }) => {
+            .then(({ data, error }) => {
                 if (!cancelled) {
+                    // No row and no error: the chat is hidden from us (block) or gone.
+                    setUnavailable(!data && !error);
                     setIsGroupChat(!!data?.is_group_chat);
                     setEntityType(data?.entity_type ?? null);
                     setEntityId(data?.entity_id ?? null);
@@ -671,15 +676,6 @@ export default function ChatThreadScreen() {
         ]);
     };
 
-    const handleReportChat = () => {
-        Alert.alert(
-            'Report',
-            isGroupChat
-                ? 'Thanks for reporting this chat. Our team will review it shortly.'
-                : 'Thanks for reporting this conversation. Our team will review it shortly.'
-        );
-    };
-
     const handleBlockUser = () => {
         if (!otherParticipant || !userId) return;
         Alert.alert('Block user', `Block ${otherParticipant.name}?`, [
@@ -695,7 +691,7 @@ export default function ChatThreadScreen() {
                             p_block_reason: null,
                         });
                         if (error) throw error;
-                        router.replace('/(tabs)/chat');
+                        leaveAfterBlock(router);
                     } catch (err) {
                         console.error('[chat] block user failed:', err);
                         Alert.alert('Could not block user', 'Please try again.');
@@ -771,11 +767,14 @@ export default function ChatThreadScreen() {
             label: muted ? 'Unmute Notifications' : 'Mute Notifications',
             onPress: toggleMuted,
         });
-        actions.push({
-            key: 'report',
-            label: 'Report',
-            onPress: handleReportChat,
-        });
+        // Direct chats only: moderation_flags has no group type (group messages are reported one by one).
+        if (!isGroupChat && otherParticipant) {
+            actions.push({
+                key: 'report',
+                label: 'Report',
+                onPress: () => promptReportUser(otherParticipant.user_id),
+            });
+        }
         actions.push({
             key: 'remove-chat',
             label: 'Remove chat',
@@ -880,7 +879,8 @@ export default function ChatThreadScreen() {
             { text: 'Harassment', onPress: () => void submit('harassment') },
             { text: 'Inappropriate', onPress: () => void submit('inappropriate_content') },
             { text: 'Cancel', style: 'cancel' },
-        ]);
+        // Android shows only three buttons, so Cancel is dropped there.
+        ], { cancelable: true });
     }, [selectedMessage]);
 
     const messageMenuActions = useMemo<MessageAction[]>(() => {
@@ -1232,6 +1232,18 @@ export default function ChatThreadScreen() {
             </Pressable>
         );
     };
+
+    if (unavailable) {
+        return (
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingTop: insets.top }}>
+                <Stack.Screen options={{ headerShown: false }} />
+                <Text>This chat is not available.</Text>
+                <Pressable onPress={() => router.replace('/(tabs)/chat')} accessibilityRole="button">
+                    <Text>Back to chats</Text>
+                </Pressable>
+            </View>
+        );
+    }
 
     return (
         <View style={styles.screenRoot}>

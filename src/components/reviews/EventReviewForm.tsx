@@ -222,9 +222,9 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
     updateFormData({ customSetlists: setlists as any });
   };
 
-  // Draft key based on artist+venue - event_id is not used for review submission
-  const draftKey = formData.selectedArtist && formData.selectedVenue
-    ? `artist_${(formData.selectedArtist as any)?.id || formData.selectedArtist?.name || 'x'}_venue_${(formData.selectedVenue as any)?.id || formData.selectedVenue?.name || 'x'}`
+  // Keyed on what the form was opened with, not on the picks: reopening can only know the former.
+  const draftKey = (event as any)?.artist_name || (event as any)?.artist_id
+    ? `artist_${(event as any).artist_id || (event as any).artist_name || 'x'}_venue_${(event as any).venue_id || (event as any).venue_name || 'x'}`
     : 'new';
   
   // Auto-save functionality - uses localStorage with draftKey (event_id not used)
@@ -450,19 +450,6 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
           if (hidden) review = { ...(review as any), ticket_price_paid: hidden.ticket_price_paid };
         }
 
-        // Load draft data from localStorage if no existing review
-        if (!review) {
-          // Draft key based on artist+venue from event (event_id not used)
-          const loadDraftKey = (event as any)?.artist_name || (event as any)?.artist_id
-            ? `artist_${(event as any).artist_id || (event as any).artist_name || 'x'}_venue_${(event as any).venue_id || (event as any).venue_name || 'x'}`
-            : 'new';
-          const draftData = loadDraft(loadDraftKey);
-          if (draftData) {
-            logger.debug('📂 Loaded draft from localStorage for event:', event.id);
-            setFormData(normalizeReviewFormImages(draftData as any) as any);
-          }
-        }
-
         if (review) {
           setExistingReview(review);
           
@@ -623,6 +610,13 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
             });
           } catch {
             setFormData({ reviewType: 'event' });
+          }
+
+          // After the reset and prefill, so the user's own draft wins over both.
+          const draftData = loadDraft(draftKey);
+          if (draftData) {
+            logger.debug('📂 Loaded draft from localStorage for event:', event.id);
+            setFormData(normalizeReviewFormImages(draftData as any) as any);
           }
         }
       } catch (e) {

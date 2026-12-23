@@ -48,6 +48,12 @@ test('test account completes web onboarding and reaches the app', async ({ page 
     if (m) { const b = r.request().postDataJSON() ?? {}; feedCalls.push({ fn: m[1], lat: b.p_city_lat, status: r.status(), section: b.p_section, limit: b.p_limit, city: b.p_city_filter, at: Date.now() % 100000 } as any); }
   });
 
+  // Slow suggestions, as on a cold database: they must not replace search results.
+  await page.route('**/rpc/onboarding_suggested_artists', async (route) => {
+    await new Promise((r) => setTimeout(r, 4000));
+    await route.continue();
+  });
+
   await page.goto('/');
   const email = page.getByPlaceholder('Email');
   if (!(await email.isVisible().catch(() => false))) {
@@ -75,6 +81,16 @@ test('test account completes web onboarding and reaches the app', async ({ page 
 
   // Screen 2: follow artists (minimum may already be met by earlier runs).
   await expect(page.getByText('Follow your Favorite Artists')).toBeVisible({ timeout: 30_000 });
+  const suggested = page.waitForResponse('**/rpc/onboarding_suggested_artists');
+  const search = page.getByPlaceholder('Search artists...');
+  const phoebe = page.getByText('Phoebe Bridgers', { exact: true }).first();
+  await search.fill('Phoebe Bridgers');
+  await expect(phoebe).toBeVisible({ timeout: 20_000 });
+  await suggested;
+  await page.waitForTimeout(500);
+  await expect(phoebe).toBeVisible();
+  await search.fill('');
+  await expect(phoebe).toBeHidden();
   const done = page.getByRole('button', { name: 'Done' });
   // Footer reads "Pick N more" until the minimum is met, then "Done".
   if ((await page.getByRole('button', { name: /^Pick \d+ more$/ }).count()) > 0) {

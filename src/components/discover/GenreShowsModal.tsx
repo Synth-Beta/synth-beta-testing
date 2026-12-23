@@ -73,7 +73,8 @@ export const GenreShowsModal: React.FC<GenreShowsModalProps> = ({
       return next;
     });
     try {
-      await UserEventService.setEventInterest(currentUserId, event.id, newState);
+      const saved = await UserEventService.setEventInterest(currentUserId, event.id, newState);
+      if (saved && !newState) setInterestedIds((prev) => new Set(prev).add(event.id)); // 'going' is kept
     } catch (error) {
       console.error('Error toggling interest from genre shows modal:', error);
       // Revert on failure

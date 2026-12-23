@@ -191,12 +191,14 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
       // Wave 1: upcoming events, past events, venue details, direct reviews in parallel.
       // Upcoming is queried separately so a large past-events backlog cannot
       // push far-future dates past PostgREST's default row cap.
+      // No public filter on reviews: RLS also returns friends-only ones to friends, and the card labels them.
+      // They stay out of the average and the count.
       const todayYmd = todayLocalYmd();
       const [upcomingRes, pastRes, venueRes, directReviewsRes] = await Promise.all([
         supabase.from('events').select('*').eq('venue_id', venueId).gte('event_date', todayYmd).order('event_date', { ascending: true }).limit(UPCOMING_PAGE_SIZE),
         supabase.from('events').select('*').eq('venue_id', venueId).lt('event_date', todayYmd).order('event_date', { ascending: false }),
         supabase.from('venues').select('id, name, state, latitude, longitude, street_address, zip, country').eq('id', venueId).maybeSingle(),
-        supabase.from('reviews').select(reviewSelect).eq('venue_id', venueId).eq('is_public', true).eq('is_draft', false).order('created_at', { ascending: false })
+        supabase.from('reviews').select(reviewSelect).eq('venue_id', venueId).eq('is_draft', false).order('created_at', { ascending: false })
       ]);
 
       const upcomingData = upcomingRes.data || [];
@@ -232,7 +234,6 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
           .from('reviews')
           .select(reviewSelect)
           .in('event_id', eventIds)
-          .eq('is_public', true)
           .eq('is_draft', false)
           .order('created_at', { ascending: false });
         eventLinkedReviews = eventReviews || [];
@@ -246,12 +247,13 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
         return true;
       });
 
-      if (uniqueReviews.length > 0) {
-        const ratings = uniqueReviews
+      const publicReviews = uniqueReviews.filter(r => r.is_public !== false);
+      if (publicReviews.length > 0) {
+        const ratings = publicReviews
           .map(r => r.venue_rating || r.rating)
           .filter((r): r is number => typeof r === 'number' && !isNaN(r) && r > 0);
         if (ratings.length > 0) setAverageRating(ratings.reduce((sum, r) => sum + r, 0) / ratings.length);
-        setTotalReviews(uniqueReviews.length);
+        setTotalReviews(publicReviews.length);
       }
 
       const userIds = [...new Set(uniqueReviews.map(r => r.user_id).filter(Boolean))];
@@ -658,6 +660,7 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
                                 )}
                               </div>
                               <span style={{ ...textStyles.caption, color: 'var(--neutral-500)' }}>
+                                {review.is_public === false && 'Friends only · '}
                                 {new Date(review.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                               </span>
                             </div>

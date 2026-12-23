@@ -1,4 +1,4 @@
-import { getSimilarUsersToFriend, rankFriendSuggestionsForRail, getEventsFromRankedArtists, JUST_ANNOUNCED_LABEL } from '@synth/shared';
+import { getSimilarUsersToFriend, rankFriendSuggestionsForRail, getEventsFromRankedArtists, JUST_ANNOUNCED_LABEL, FEED_HORIZON_DAYS } from '@synth/shared';
 import { supabase } from '../integrations/supabase/client';
 import { BucketListService } from './bucketListService';
 import { ReviewEngagementService } from './reviewEngagementService';
@@ -39,6 +39,7 @@ export type ReviewThumbnailCrop = {
 
 export interface NetworkReview {
     id: string;
+    friends_only?: boolean;
     event_id?: string;
     artist_id?: string;
     venue_id?: string;
@@ -321,6 +322,9 @@ export class HomeFeedService {
             cityLng,
             radiusMiles,
         };
+        const near = cityLat != null && cityLng != null && Number.isFinite(cityLat) && Number.isFinite(cityLng)
+            ? { lat: cityLat, lng: cityLng, radiusMiles }
+            : null;
         try {
             const rpcPayload = {
                 p_user_id: userId,
@@ -333,23 +337,17 @@ export class HomeFeedService {
                 p_include_past: false,
                 p_city_filter: null as null,
                 p_state_filter: null as null,
-                p_max_days_ahead: 180,
+                p_max_days_ahead: FEED_HORIZON_DAYS,
             };
 
             let { rows, error } = await this.fetchPersonalizedFeedV5Rows(rpcPayload);
 
             if (error) {
                 console.warn('[homeFeed] personalized feed v5:', error.message ?? error);
-                return await this.getFallbackUpcomingEvents(limit);
+                return await this.getFallbackUpcomingEvents(limit, near);
             }
 
-            if (
-                rows.length === 0 &&
-                cityLat != null &&
-                cityLng != null &&
-                Number.isFinite(cityLat) &&
-                Number.isFinite(cityLng)
-            ) {
+            if (rows.length === 0 && near) {
                 const retry = await this.fetchPersonalizedFeedV5Rows({
                     ...rpcPayload,
                     p_city_lat: null,
@@ -377,7 +375,7 @@ export class HomeFeedService {
             }));
 
             if (mapped.length === 0) {
-                const fallback = await this.getFallbackUpcomingEvents(limit);
+                const fallback = await this.getFallbackUpcomingEvents(limit, near);
                 if (fallback.length === 0) {
                     console.warn('[homeFeed] v5 returned 0 rows and fallback also returned 0', debug);
                 }
@@ -387,7 +385,7 @@ export class HomeFeedService {
             return mapped;
         } catch (e) {
             console.error('[homeFeed] getUnifiedPersonalizedEvents', e);
-            const fallback = await this.getFallbackUpcomingEvents(limit);
+            const fallback = await this.getFallbackUpcomingEvents(limit, near);
             if (fallback.length === 0) {
                 console.warn('[homeFeed] exception and fallback returned 0', debug);
             }
@@ -395,16 +393,30 @@ export class HomeFeedService {
         }
     }
 
-    private static async getFallbackUpcomingEvents(limit: number): Promise<UnifiedPersonalizedEvent[]> {
+    private static async getFallbackUpcomingEvents(
+        limit: number,
+        near: { lat: number; lng: number; radiusMiles: number } | null
+    ): Promise<UnifiedPersonalizedEvent[]> {
         // Match other mobile filters: local calendar day, not UTC from toISOString().
         const today = todayLocalYmd();
         // events table is normalized — no artist_name/venue_name columns
-        const { data, error } = await supabase
+        let query = supabase
             .from('events')
             .select('id, title, artist_id, venue_id, venue_city, venue_state, event_date, images, ticket_urls')
-            .gte('event_date', today)
-            .order('event_date', { ascending: true })
-            .limit(limit);
+            .gte('event_date', today);
+        if (near) {
+            const dLat = near.radiusMiles / 69;
+            const dLng = dLat / Math.max(0.1, Math.cos((near.lat * Math.PI) / 180));
+            query = query
+                .gte('latitude', near.lat - dLat)
+                .lte('latitude', near.lat + dLat)
+                .gte('longitude', near.lng - dLng)
+                .lte('longitude', near.lng + dLng);
+        }
+        const { data, error } = await query.order('event_date', { ascending: true }).limit(limit);
+
+        // Nothing nearby (or that search failed): show shows anywhere rather than an empty feed.
+        if (near && (error || !data?.length)) return await this.getFallbackUpcomingEvents(limit, null);
 
         if (error) {
             console.error('[homeFeed] fallback events', error);

@@ -3,6 +3,7 @@
  * Handles content reporting, user blocking, and moderation workflows
  */
 
+import { cacheService } from '@/services/cacheService';
 import { supabase } from '@/integrations/supabase/client';
 
 export type ContentType = 'event' | 'review' | 'comment' | 'profile' | 'message';
@@ -169,6 +170,7 @@ export class ContentModerationService {
       });
 
       if (error) throw error;
+      cacheService.clear();
       return data; // Returns block_id
     } catch (error) {
       console.error('Error blocking user:', error);
@@ -186,6 +188,7 @@ export class ContentModerationService {
       });
 
       if (error) throw error;
+      cacheService.clear();
     } catch (error) {
       console.error('Error unblocking user:', error);
       throw error;

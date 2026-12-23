@@ -203,6 +203,8 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
       // Upcoming is queried separately so a large past-events backlog cannot
       // push far-future dates past PostgREST's default row cap (the same events
       // still appear in Tour Tracker, which only fetches upcoming rows).
+      // No public filter on reviews: RLS also returns friends-only ones to friends, and the card labels them.
+      // They stay out of the average and the count.
       const todayYmd = todayLocalYmd();
       const [artistRes, upcomingRes, pastRes, directReviewsRes, openerReviewsRes] = await Promise.all([
         supabase.from('artists').select('id, name, image_url, external_identifiers').eq('id', artistId).maybeSingle(),
@@ -210,10 +212,10 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
         // Capped: artists with long histories returned thousands of rows here, and every id
         // then went into the event-linked reviews query below.
         supabase.from('events').select('*, venues:venue_id(name)').eq('artist_id', artistId).lt('event_date', todayYmd).order('event_date', { ascending: false }).limit(PAST_EVENTS_LIMIT),
-        supabase.from('reviews').select(reviewSelect).eq('artist_id', artistId).eq('is_public', true).eq('is_draft', false).order('created_at', { ascending: false }),
+        supabase.from('reviews').select(reviewSelect).eq('artist_id', artistId).eq('is_draft', false).order('created_at', { ascending: false }),
         // Shows where this artist opened: their score is the opener rating, not the night's (same as mobile).
         supabase.from('reviews').select(`${reviewSelect}, opener_rating, opener_feedback, artists:artist_id(name)`)
-          .eq('opener_artist_id', artistId).eq('is_public', true).eq('is_draft', false).not('opener_rating', 'is', null)
+          .eq('opener_artist_id', artistId).eq('is_draft', false).not('opener_rating', 'is', null)
           .order('created_at', { ascending: false }).limit(50),
       ]);
 
@@ -237,7 +239,6 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
           .from('reviews')
           .select(reviewSelect)
           .in('event_id', eventIds)
-          .eq('is_public', true)
           .eq('is_draft', false)
           .order('created_at', { ascending: false });
         eventLinkedReviews = eventReviews || [];
@@ -253,13 +254,14 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
       }).sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
       // Calculate average rating
-      if (uniqueReviews.length > 0) {
-        const validRatings = uniqueReviews.filter(r => r.rating && r.rating > 0);
+      const publicReviews = uniqueReviews.filter(r => r.is_public !== false);
+      if (publicReviews.length > 0) {
+        const validRatings = publicReviews.filter(r => r.rating && r.rating > 0);
         if (validRatings.length > 0) {
           const avgRating = validRatings.reduce((sum, r) => sum + r.rating, 0) / validRatings.length;
           setAverageRating(avgRating);
         }
-        setTotalReviews(uniqueReviews.length);
+        setTotalReviews(publicReviews.length);
       }
 
       const userIds = [...new Set(uniqueReviews.map(r => r.user_id).filter(Boolean))];
@@ -658,6 +660,7 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
                                 </div>
                               </div>
                               <span style={{ ...textStyles.caption, color: 'var(--neutral-500)' }}>
+                                {review.is_public === false && 'Friends only · '}
                                 {new Date(review.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                               </span>
                             </div>

@@ -315,10 +315,10 @@ export function PrivacySubmitStep({
               <div className="flex-1">
                 <div className="flex items-center space-x-2">
                   <Lock className="w-5 h-5 var(--neutral-600)" />
-                  <span className="font-medium text-gray-900">Private</span>
+                  <span className="font-medium text-gray-900">Friends only</span>
                 </div>
                 <p className="text-sm var(--neutral-600) mt-1">
-                  Only you can see this review. You can always share it later.
+                  You and your friends can see this review.
                 </p>
               </div>
             </label>
@@ -326,12 +326,12 @@ export function PrivacySubmitStep({
         </div>
       </div>
 
-      {formData.isPublic && ticketPriceDisplay && (
+      {ticketPriceDisplay && (
         <div className="flex items-center justify-between gap-4 rounded-lg border border-gray-200 p-4">
           <Label htmlFor="showTicketPrice" className="cursor-pointer">
             <span className="font-medium text-gray-900">Show what I paid (${ticketPriceDisplay})</span>
             <span className="block text-sm text-gray-500 mt-1">
-              Off keeps the price private. Your ratings and "worth it" answer stay public.
+              Off keeps the price private. Your ratings and "worth it" answer stay visible.
             </span>
           </Label>
           <Switch
@@ -350,7 +350,7 @@ export function PrivacySubmitStep({
             <ul className="space-y-1 text-xs">
               <li>• Public reviews help the community discover amazing shows</li>
               <li>• You can change the privacy setting any time in your profile</li>
-              <li>• Private reviews are only visible to you</li>
+              <li>• Friends-only reviews don’t count toward artist and venue ratings</li>
               <li>• All reviews follow Synth’s community guidelines</li>
             </ul>
           </div>

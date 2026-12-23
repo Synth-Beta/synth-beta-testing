@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { PersonalizedEvent } from './personalizedFeedService';
+import { FEED_HORIZON_DAYS } from '@synth/shared';
 
 export interface PreferencesV4FeedFilters {
   city?: string;
@@ -75,7 +76,7 @@ export class PreferencesV4FeedService {
         p_include_past: filters?.includePast ?? false,
         p_city_filter: cityFilter,
         p_state_filter: filters?.state ?? null,
-        p_max_days_ahead: filters?.maxDaysAhead ?? 90,
+        p_max_days_ahead: filters?.maxDaysAhead ?? FEED_HORIZON_DAYS,
         p_skip_following: skipFollowing,
         p_radius_miles: filters?.radiusMiles ?? null,
       });
