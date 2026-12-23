@@ -45,6 +45,7 @@ import {
     extractMentionedUserIds,
     reviewCategoryRows,
     reviewOverallScore,
+    withOpenerCategoryRow,
 } from '@synth/shared';
 import { SynthText } from '../../src/components/SynthText';
 import { SynthTokens } from '../../src/tokens/SynthTokens';
@@ -87,6 +88,9 @@ const REVIEW_SELECT_WEB_PARITY = `
             venue_feedback,
             location_feedback,
             value_feedback,
+            opener_artist_id,
+            opener_rating,
+            opener_feedback,
             setlist,
             Event_date,
             likes_count,
@@ -157,6 +161,10 @@ type ReviewRow = {
     venue_feedback: string | null;
     location_feedback: string | null;
     value_feedback: string | null;
+    // Optional opening act, scored separately from the headliner
+    opener_rating?: number | null;
+    opener_feedback?: string | null;
+    opener_name?: string | null;
     // Direct artist/venue FKs on the review itself
     artist_id?: string | null;
     venue_id?: string | null;
@@ -953,6 +961,13 @@ export default function ReviewDetailScreen() {
                         if (v?.name) resolvedVenueName = v.name;
                     } catch { /* non-fatal */ }
                 }
+                let openerName: string | null = null;
+                if (row.opener_artist_id) {
+                    try {
+                        const { data: o } = await supabase.from('artists').select('name').eq('id', String(row.opener_artist_id)).maybeSingle();
+                        openerName = o?.name ?? null;
+                    } catch { /* non-fatal */ }
+                }
                 // Most reviews have no event_id; the show date lives on the review itself.
                 const reviewShowDate = row.Event_date != null ? String(row.Event_date) : null;
                 // Inject resolved names back into evOne so existing render code uses them
@@ -987,6 +1002,9 @@ export default function ReviewDetailScreen() {
                     venue_feedback: row.venue_feedback != null ? String(row.venue_feedback) : null,
                     location_feedback: row.location_feedback != null ? String(row.location_feedback) : null,
                     value_feedback: row.value_feedback != null ? String(row.value_feedback) : null,
+                    opener_rating: row.opener_rating != null ? Number(row.opener_rating) : null,
+                    opener_feedback: row.opener_feedback != null ? String(row.opener_feedback) : null,
+                    opener_name: openerName,
                     author,
                     events: evOne,
                     likes_count: typeof row.likes_count === 'number' ? row.likes_count : 0,
@@ -1199,7 +1217,12 @@ export default function ReviewDetailScreen() {
         ev?.images?.[0]?.url ||
         null;
 
-    const categoryRows = reviewCategoryRows(review as unknown as Record<string, unknown>);
+    // The opener sits right under the headliner's row (same as web).
+    const categoryRows = withOpenerCategoryRow(reviewCategoryRows(review as unknown as Record<string, unknown>), {
+        name: review.opener_name,
+        rating: review.opener_rating,
+        feedback: review.opener_feedback,
+    });
     const overallScore = reviewOverallScore(review as unknown as Record<string, unknown>);
     const reviewText = review.review_text && review.review_text !== 'ATTENDANCE_ONLY' ? review.review_text : null;
     const price = review.ticket_price_paid != null && review.ticket_price_paid > 0 ? review.ticket_price_paid : null;

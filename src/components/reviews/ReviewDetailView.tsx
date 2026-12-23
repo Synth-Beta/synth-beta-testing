@@ -4,7 +4,7 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { reviewCategoryRows, reviewOverallScore } from '@synth/shared';
+import { reviewCategoryRows, reviewOverallScore, withOpenerCategoryRow } from '@synth/shared';
 import { SetlistDisplay } from './SetlistDisplay';
 import { supabase } from '@/integrations/supabase/client';
 import { ReviewService, type ReviewWithEngagement } from '@/services/reviewService';
@@ -162,7 +162,10 @@ export function ReviewDetailView({
             event_id,
             artist_id,
             venue_id,
-            attendees
+            attendees,
+            opener_artist_id,
+            opener_rating,
+            opener_feedback
           `)
           .eq('id', reviewId)
           .maybeSingle();
@@ -225,6 +228,14 @@ export function ReviewDetailView({
         }
         eventInfo.event_date ??= (review as any).Event_date ?? undefined;
 
+        let openerName: string | null = null;
+        if ((review as any).opener_artist_id) {
+          try {
+            const { data: o } = await supabase.from('artists').select('name').eq('id', (review as any).opener_artist_id).maybeSingle();
+            openerName = o?.name ?? null;
+          } catch { /* non-fatal */ }
+        }
+
         const finalReviewData = {
           ...review,
           artist_id: artistId || review.artist_id || null,
@@ -235,6 +246,7 @@ export function ReviewDetailView({
             avatar_url: author.avatar_url,
           } : undefined,
           event_info: eventInfo,
+          opener_name: openerName,
         };
         
         setReviewData(finalReviewData);
@@ -448,7 +460,7 @@ export function ReviewDetailView({
 
   if (loading) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ backgroundColor: 'var(--neutral-50)' }}>
+      <div role="dialog" aria-label="Review" className="fixed inset-0 z-50 flex items-center justify-center" style={{ backgroundColor: 'var(--neutral-50)' }}>
         <div className="text-center">
           <p className="text-lg" style={{ color: 'var(--neutral-600)' }}>Loading review...</p>
         </div>
@@ -458,7 +470,7 @@ export function ReviewDetailView({
 
   if (notFound || !reviewData) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ backgroundColor: 'var(--neutral-50)' }}>
+      <div role="dialog" aria-label="Review" className="fixed inset-0 z-50 flex items-center justify-center" style={{ backgroundColor: 'var(--neutral-50)' }}>
         <div className="text-center" style={{ padding: '32px' }}>
           <p className="text-lg font-semibold" style={{ color: 'var(--neutral-800)', marginBottom: '8px' }}>Review not found</p>
           <p className="text-sm" style={{ color: 'var(--neutral-500)', marginBottom: '24px' }}>This review may have been deleted or is unavailable.</p>
@@ -482,7 +494,12 @@ export function ReviewDetailView({
     );
   }
 
-  const categoryRows = reviewCategoryRows(reviewData as unknown as Record<string, unknown>);
+  // The opener sits right under the headliner's row (same as mobile).
+  const categoryRows = withOpenerCategoryRow(reviewCategoryRows(reviewData as unknown as Record<string, unknown>), {
+    name: (reviewData as any).opener_name,
+    rating: (reviewData as any).opener_rating,
+    feedback: (reviewData as any).opener_feedback,
+  });
   const overallScore = reviewOverallScore(reviewData as unknown as Record<string, unknown>);
   const eventDateRaw = reviewData.event_info?.event_date;
   const eventDate = eventDateRaw && !Number.isNaN(new Date(eventDateRaw).getTime()) ? new Date(eventDateRaw) : null;
@@ -539,6 +556,9 @@ export function ReviewDetailView({
   return (
     <div
       data-review-detail
+      // role=dialog puts it in the global [role=dialog] layer (index.css), so it opens above artist/venue modals.
+      role="dialog"
+      aria-label="Review"
       className="fixed inset-0 z-50 overflow-y-auto"
       style={{
         backgroundColor: 'var(--neutral-50)',

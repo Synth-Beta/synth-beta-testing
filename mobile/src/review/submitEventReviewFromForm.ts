@@ -6,6 +6,7 @@ import {
     type UserReview,
 } from '../services/eventReviewSubmitService';
 import type { ReviewFormData } from '../hooks/useReviewForm';
+import { openerReviewFields } from '@synth/shared';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -228,7 +229,18 @@ export async function submitEventReviewFromForm(
         const review = await EventReviewSubmitService.setEventReview(
             userId,
             undefined,
-            { ...reviewData, Event_date: eventDateForReview },
+            {
+                ...reviewData,
+                // Same rules as web: 3/5 min only, catalog artist, never the headliner the review saves.
+                ...openerReviewFields({
+                    reviewDuration: formData.reviewDuration,
+                    openerId: formData.selectedOpener?.id,
+                    headlinerId: safeArtistId ?? formData.selectedArtist?.id,
+                    rating: formData.openerRating,
+                    feedback: formData.openerFeedback,
+                }),
+                Event_date: eventDateForReview,
+            },
             safeVenueId,
             safeArtistId,
             userCreatedArtistId,

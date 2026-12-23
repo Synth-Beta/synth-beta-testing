@@ -50,6 +50,10 @@ export interface ReviewData {
   videos?: string[]; // Array of video URLs from storage
   attendees?: Array<{ type: 'user'; user_id: string; name: string; avatar_url?: string } | { type: 'phone'; phone: string; name?: string }>; // People who attended
   met_on_synth?: boolean; // Track if users met/planned on Synth
+  /** Opening act (artists.id) with its own score; null clears it on edit. Built by openerReviewFields. */
+  opener_artist_id?: string | null;
+  opener_rating?: number | null;
+  opener_feedback?: string | null;
   is_public?: boolean;
   venue_tags?: string[]; // Venue-specific tags
   artist_tags?: string[]; // Artist-specific tags
@@ -615,6 +619,9 @@ export class ReviewService {
           // setlist is JSONB - store the object directly (Supabase will handle JSONB conversion)
           setlist: reviewData.setlist !== undefined ? reviewData.setlist : (existingReviewData?.setlist || null),
           // custom_setlist omitted: column may not exist on all deployments (e.g. reviews without 20260131100000)
+          opener_artist_id: reviewData.opener_artist_id ?? null,
+          opener_rating: reviewData.opener_rating ?? null,
+          opener_feedback: reviewData.opener_feedback ?? null,
           attendees: attendeesForDb, // Add attendees field
           was_there: true, // If someone writes a review, they obviously attended
           updated_at: new Date().toISOString()
@@ -824,6 +831,9 @@ export class ReviewService {
         photos: reviewData.photos, // Add photos field
         videos: reviewData.videos,
         setlist: reviewData.setlist || null, // Add setlist field (JSONB - Supabase handles conversion)
+        opener_artist_id: reviewData.opener_artist_id ?? null,
+        opener_rating: reviewData.opener_rating ?? null,
+        opener_feedback: reviewData.opener_feedback ?? null,
         attendees: attendeesForDb, // Add attendees field
         was_there: true // If someone writes a review, they obviously attended
       } as any;

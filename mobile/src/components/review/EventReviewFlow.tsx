@@ -1,6 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { mobileReviewDraftStorageKey, searchPastEventsForReview } from '@synth/shared';
+import {
+    mobileReviewDraftStorageKey,
+    searchPastEventsForReview,
+    withOpenerStepLabel,
+    OPENER_SUGGESTIONS,
+    OPENER_FEEDBACK_MAX,
+} from '@synth/shared';
 import {
     View,
     StyleSheet,
@@ -24,6 +30,7 @@ import {
     useReviewForm,
     REVIEW_FORM_INITIAL_DATA,
     reviewRowToFormData,
+    toBaseStep,
     type CategoryRatingKey,
     type ReviewFormData,
     type ReviewArtist,
@@ -54,6 +61,7 @@ type CategoryConfig = {
         | 'venueRating'
         | 'locationRating'
         | 'valueRating'
+        | 'openerRating'
     >;
     feedbackKey: keyof Pick<
         ReviewFormData,
@@ -62,6 +70,7 @@ type CategoryConfig = {
         | 'venueFeedback'
         | 'locationFeedback'
         | 'valueFeedback'
+        | 'openerFeedback'
     >;
     suggestions: Array<{ id: string; label: string; description?: string }>;
 };
@@ -97,7 +106,7 @@ const VALUE_SUGGESTIONS = [
     { id: 'val4', label: 'Too many fees', description: 'Fees and merch prices added up fast.' },
 ];
 
-function getStepLabels(flow: Flow): string[] {
+function baseStepLabels(flow: Flow): string[] {
     if (!flow) return ['Review length'];
     switch (flow) {
         case 'quick':
@@ -276,6 +285,8 @@ export function EventReviewFlow({
     const [eventSearching, setEventSearching] = useState(false);
     const [artistQ, setArtistQ] = useState('');
     const [artistRows, setArtistRows] = useState<ReviewArtist[]>([]);
+    const [openerQ, setOpenerQ] = useState('');
+    const [openerRows, setOpenerRows] = useState<ReviewArtist[]>([]);
     const [venueQ, setVenueQ] = useState('');
     const [venueRows, setVenueRows] = useState<ReviewVenue[]>([]);
     const [cropperVisible, setCropperVisible] = useState(false);
@@ -293,6 +304,16 @@ export function EventReviewFlow({
 
     const clearArtist = useCallback(() => {
         updateFormData({ selectedArtist: null });
+    }, [updateFormData]);
+
+    const selectOpener = useCallback((a: ReviewArtist) => {
+        updateFormData({ selectedOpener: a });
+        setOpenerQ('');
+        setOpenerRows([]);
+    }, [updateFormData]);
+
+    const clearOpener = useCallback(() => {
+        updateFormData({ selectedOpener: null, openerRating: 0, openerFeedback: '' });
     }, [updateFormData]);
 
     const selectVenue = useCallback((v: ReviewVenue) => {
@@ -349,6 +370,8 @@ export function EventReviewFlow({
             };
             let artist: ReviewArtist | null = null;
             let venue: ReviewVenue | null = null;
+            const openerName = await nameOf('artists', r.opener_artist_id);
+            if (openerName) r.opener = { name: openerName };
             const artistName = await nameOf('artists', r.artist_id);
             if (artistName) artist = { id: r.artist_id, name: artistName, is_from_database: true };
             else {
@@ -565,6 +588,23 @@ export function EventReviewFlow({
     }, [artistQ]);
 
     useEffect(() => {
+        if (!openerQ.trim()) {
+            setOpenerRows([]);
+            return;
+        }
+        let cancelled = false;
+        const t = setTimeout(() => {
+            void SearchService.searchArtists(openerQ, 25)
+                .then((rows) => {
+                    if (cancelled) return;
+                    setOpenerRows(rows.map((r) => ({ id: r.id, name: r.name, is_from_database: true })));
+                })
+                .catch((err) => console.warn('[EventReviewFlow] opener search failed', err));
+        }, 200);
+        return () => { cancelled = true; clearTimeout(t); };
+    }, [openerQ]);
+
+    useEffect(() => {
         let cancelled = false;
         const t = setTimeout(() => {
             void SearchService.searchVenues(venueQ, 25)
@@ -630,6 +670,16 @@ export function EventReviewFlow({
         return m;
     }, [formData.selectedArtist?.name, formData.selectedVenue?.name]);
 
+    const openerConfig: CategoryConfig = {
+        title: 'Opener',
+        subtitle: formData.selectedOpener?.name
+            ? `How was ${formData.selectedOpener.name}?`
+            : 'How was the opener?',
+        ratingKey: 'openerRating',
+        feedbackKey: 'openerFeedback',
+        suggestions: OPENER_SUGGESTIONS,
+    };
+
     const applyPastEvent = async (ev: any) => {
         const eventDate = ev?.event_date ? String(ev.event_date).split('T')[0] : '';
         const artistName = ev?.artist_name_normalized || ev?.artist_name;
@@ -671,7 +721,7 @@ export function EventReviewFlow({
     };
 
     const flow = currentFlow || 'detailed';
-    const stepLabels = getStepLabels(currentFlow);
+    const stepLabels = withOpenerStepLabel(baseStepLabels(currentFlow), formData);
 
     const averageRatingForSummary = useMemo(() => {
         if (flow === 'quick') return formData.rating;
@@ -693,15 +743,21 @@ export function EventReviewFlow({
     }, [flow, formData]);
 
     const categoryBreakdown = useMemo(() => {
+        const opener =
+            formData.selectedOpener && formData.openerRating > 0
+                ? [{ label: 'Opener', rating: formData.openerRating }]
+                : [];
         if (flow === 'standard') {
             return [
                 { label: 'Artist', rating: formData.artistPerformanceRating },
+                ...opener,
                 { label: 'Venue', rating: formData.venueRating },
             ];
         }
         if (flow === 'detailed') {
             return [
                 { label: 'Artist', rating: formData.artistPerformanceRating },
+                ...opener,
                 { label: 'Production', rating: formData.productionRating },
                 { label: 'Venue', rating: formData.venueRating },
                 { label: 'Location', rating: formData.locationRating },
@@ -984,6 +1040,48 @@ export function EventReviewFlow({
                 </>
             )}
 
+            {flow !== 'quick' ? (
+                <>
+                    <SynthText variant="meta" style={styles.mt12}>Opener (optional)</SynthText>
+                    {formData.selectedOpener ? (
+                        <View style={styles.selectedChip}>
+                            <SynthText variant="body" style={styles.selectedChipText} numberOfLines={1}>
+                                {formData.selectedOpener.name}
+                            </SynthText>
+                            <Pressable
+                                onPress={clearOpener}
+                                style={styles.selectedChipClear}
+                                hitSlop={8}
+                                accessibilityLabel="Remove opener"
+                            >
+                                <X size={14} color={SynthTokens.colors.neutral600} />
+                            </Pressable>
+                        </View>
+                    ) : (
+                        <>
+                            <TextInput
+                                style={styles.input}
+                                value={openerQ}
+                                onChangeText={setOpenerQ}
+                                placeholder="Who opened? Search artist…"
+                                placeholderTextColor={SynthTokens.colors.neutral600}
+                                accessibilityLabel="Search opener"
+                            />
+                            {openerRows
+                                .filter((a) => a.id !== formData.selectedArtist?.id)
+                                .slice(0, 6)
+                                .map((a) => (
+                                    <Pressable key={a.id} style={styles.listRow} onPress={() => selectOpener(a)}>
+                                        <SynthText variant="meta" style={styles.rowTitle} numberOfLines={1}>
+                                            {a.name}
+                                        </SynthText>
+                                    </Pressable>
+                                ))}
+                        </>
+                    )}
+                </>
+            ) : null}
+
             <SynthText variant="meta" style={styles.mt12}>Venue</SynthText>
             {formData.selectedVenue ? (
                 <View style={styles.selectedChip}>
@@ -1099,6 +1197,8 @@ export function EventReviewFlow({
                         scrollEnabled={false}
                         value={fbVal}
                         onChangeText={(t) => updateFormData({ [config.feedbackKey]: t } as any)}
+                        // reviews_opener_check caps opener_feedback at 500 characters.
+                        maxLength={config.feedbackKey === 'openerFeedback' ? OPENER_FEEDBACK_MAX : undefined}
                         accessibilityLabel={`${config.title} notes`}
                     />
                 ) : null}
@@ -1244,14 +1344,17 @@ export function EventReviewFlow({
                 break;
         }
 
+        const baseStep = toBaseStep(currentStep, formData);
+        if (baseStep === 'opener') return renderCategory(openerConfig);
+
         if (flow === 'standard') {
-            if (currentStep === 2) {
+            if (baseStep === 2) {
                 return renderEventDetailsStep();
             }
-            if (currentStep === 3) return renderCategory(categoryConfigs[2]!);
-            if (currentStep === 4)
+            if (baseStep === 3) return renderCategory(categoryConfigs[2]!);
+            if (baseStep === 4)
                 return renderCategory(categoryConfigs[4]!, previousVenueReview ? undefined : undefined);
-            if (currentStep === 5) {
+            if (baseStep === 5) {
                 const max = 400;
                 return (
                     <View style={styles.section}>
@@ -1290,21 +1393,21 @@ export function EventReviewFlow({
                     </View>
                 );
             }
-            if (currentStep === 6) {
+            if (baseStep === 6) {
                 return renderPrivacySubmitSection();
             }
         }
 
         if (flow === 'detailed') {
-            if (currentStep === 2) {
+            if (baseStep === 2) {
                 return renderEventDetailsStep();
             }
-            if (currentStep === 3) return renderCategory(categoryConfigs[2]!);
-            if (currentStep === 4) return renderCategory(categoryConfigs[3]!);
-            if (currentStep === 5) return renderCategory(categoryConfigs[4]!);
-            if (currentStep === 6) return renderCategory(categoryConfigs[5]!);
-            if (currentStep === 7) return renderCategory(categoryConfigs[6]!);
-            if (currentStep === 8) {
+            if (baseStep === 3) return renderCategory(categoryConfigs[2]!);
+            if (baseStep === 4) return renderCategory(categoryConfigs[3]!);
+            if (baseStep === 5) return renderCategory(categoryConfigs[4]!);
+            if (baseStep === 6) return renderCategory(categoryConfigs[5]!);
+            if (baseStep === 7) return renderCategory(categoryConfigs[6]!);
+            if (baseStep === 8) {
                 const max = 500;
                 return (
                     <View style={styles.section}>
@@ -1378,7 +1481,7 @@ export function EventReviewFlow({
                     </View>
                 );
             }
-            if (currentStep === 9) {
+            if (baseStep === 9) {
                 return renderPrivacySubmitSection();
             }
         }
@@ -1399,18 +1502,9 @@ export function EventReviewFlow({
         else prevStep();
     };
 
-    const showContinue =
-        !editLoading &&
-        currentStep > 1 &&
-        !(flow === 'quick' && currentStep === 4) &&
-        !(flow === 'standard' && currentStep === 6) &&
-        !(flow === 'detailed' && currentStep === 9);
-
-    const showSubmit =
-        !editLoading &&
-        ((flow === 'quick' && currentStep === 4) ||
-            (flow === 'standard' && currentStep === 6) ||
-            (flow === 'detailed' && currentStep === 9));
+    const onLastStep = !!currentFlow && currentStep === totalSteps;
+    const showContinue = !editLoading && currentStep > 1 && !onLastStep;
+    const showSubmit = !editLoading && onLastStep;
 
     const hasFooterAction = showContinue || showSubmit;
     const footerBottomPad = reserveTabBar ? 12 : insets.bottom + 12;

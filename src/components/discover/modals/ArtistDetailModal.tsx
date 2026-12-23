@@ -13,7 +13,7 @@ import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { useModalHeaderTitle } from '@/hooks/useModalHeaderTitle';
 import { useDetailModalLayout, DETAIL_MODAL_Z } from '@/hooks/useDetailModalLayout';
 import { todayLocalYmd } from '@/utils/localYmd';
-import { sortEventsNearestFirst, spotifyArtistUrl, type LatLng } from '@synth/shared';
+import { sortEventsNearestFirst, spotifyArtistUrl, asOpenerReviewRow, openedForLabel, type LatLng } from '@synth/shared';
 import { getViewerLocationQuiet } from '@/lib/viewerLocation';
 import {
   iosModalBackdrop,
@@ -204,13 +204,17 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
       // push far-future dates past PostgREST's default row cap (the same events
       // still appear in Tour Tracker, which only fetches upcoming rows).
       const todayYmd = todayLocalYmd();
-      const [artistRes, upcomingRes, pastRes, directReviewsRes] = await Promise.all([
+      const [artistRes, upcomingRes, pastRes, directReviewsRes, openerReviewsRes] = await Promise.all([
         supabase.from('artists').select('id, name, image_url, external_identifiers').eq('id', artistId).maybeSingle(),
         supabase.from('events').select('*, venues:venue_id(name, latitude, longitude)').eq('artist_id', artistId).gte('event_date', todayYmd).order('event_date', { ascending: true }).limit(UPCOMING_PAGE_SIZE),
         // Capped: artists with long histories returned thousands of rows here, and every id
         // then went into the event-linked reviews query below.
         supabase.from('events').select('*, venues:venue_id(name)').eq('artist_id', artistId).lt('event_date', todayYmd).order('event_date', { ascending: false }).limit(PAST_EVENTS_LIMIT),
-        supabase.from('reviews').select(reviewSelect).eq('artist_id', artistId).eq('is_public', true).eq('is_draft', false).order('created_at', { ascending: false })
+        supabase.from('reviews').select(reviewSelect).eq('artist_id', artistId).eq('is_public', true).eq('is_draft', false).order('created_at', { ascending: false }),
+        // Shows where this artist opened: their score is the opener rating, not the night's (same as mobile).
+        supabase.from('reviews').select(`${reviewSelect}, opener_rating, opener_feedback, artists:artist_id(name)`)
+          .eq('opener_artist_id', artistId).eq('is_public', true).eq('is_draft', false).not('opener_rating', 'is', null)
+          .order('created_at', { ascending: false }).limit(50),
       ]);
 
       const artistData = artistRes.data;
@@ -239,13 +243,14 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
         eventLinkedReviews = eventReviews || [];
       }
 
-      const allReviewsRaw = [...directReviews, ...eventLinkedReviews];
+      const openerReviews = ((openerReviewsRes.data || []) as any[]).map((r) => asOpenerReviewRow(r, r.artists?.name));
+      const allReviewsRaw: any[] = [...directReviews, ...eventLinkedReviews, ...openerReviews];
       const uniqueReviewIds = new Set<string>();
       const uniqueReviews = allReviewsRaw.filter(r => {
         if (uniqueReviewIds.has(r.id)) return false;
         uniqueReviewIds.add(r.id);
         return true;
-      });
+      }).sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
       // Calculate average rating
       if (uniqueReviews.length > 0) {
@@ -311,7 +316,8 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
           mood_tags: r.mood_tags || [],
           genre_tags: r.genre_tags || [],
           context_tags: r.context_tags || [],
-          artist_name: artistName,
+          artist_name: openedForLabel(artistName, r.opened_for),
+          opened_for: r.opened_for ?? null,
           venue_name: venue?.name || event?.venue_name || '',
           Event_date: r.Event_date || event?.event_date,
           artist_performance_rating: r.artist_performance_rating,
@@ -656,6 +662,13 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
                               </span>
                             </div>
                             
+                            {/* Opening set: score above is the opener score */}
+                            {(review as any).opened_for && (
+                              <p style={{ ...textStyles.caption, color: 'var(--neutral-600)', margin: '4px 0 0' }}>
+                                {openedForLabel(artistName, (review as any).opened_for)}
+                              </p>
+                            )}
+
                             {/* Review Text */}
                             {review.review_text && (
                               <p style={{

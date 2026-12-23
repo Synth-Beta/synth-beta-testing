@@ -17,7 +17,7 @@ Run `git status --short` and match the touched paths:
 | `api/**`, `packages/synth-shared/**` | `npm test`, web typecheck |
 | `backend/**` | `node -e "require('./backend/<changed file>')"` loads; start `npm run backend:dev` if a route changed |
 | `apps/admin/**` | `npm run admin:build` |
-| `mobile/**` | mobile typecheck; device/simulator run (section 3) |
+| `mobile/**` | mobile typecheck, `npm run test:e2e:mobile`, `npm run mobile:bundle:ios` (section 3) |
 | `supabase/migrations/**` | SQL test in a rolled-back transaction (section 4) |
 | `vercel.json`, headers, `.gitignore` | `npm run security:audit`; after deploy, load the live page |
 | any | `npm run security:audit` |
@@ -33,7 +33,13 @@ Run `git status --short` and match the touched paths:
 
 ## 3. Mobile (Expo)
 
-No automated device run exists yet. Use the Expo MCP tools when available (`simulator_start`, `automation_tap`, `automation_take_screenshot`). Otherwise give the user exact device steps (what to tap, what they should see) and mark the change "not device-verified".
+Runs on Windows, no Mac needed:
+
+- `npm run test:e2e:mobile`: drives the real Expo app through react-native-web at iPhone size (port 8090) with the test account. Specs are in `e2e-mobile/`; screenshots land in `test-results/mobile/`. Look at them. For a changed screen, add or extend a spec that opens it and asserts loaded content, not skeletons.
+- `npm run mobile:bundle:ios`: compiles the real iOS JavaScript bundle. Catches bad imports and syntax that the web build can miss (`Platform.OS === 'ios'`, `.ios.tsx` files).
+- The first Metro compile takes minutes. Run both commands in the background, one after the other: together they starve the CPU. A dev server left running on :8090 is reused and makes later runs much faster.
+
+These do NOT run native iOS code. `Alert.alert` does nothing on web, and maps, push, Apple sign-in, contacts, camera, haptics, keyboard avoidance and safe areas are stubbed or different. If the change touches those, or `mobile/ios/**`, `app.json` or a native dependency, mark it "not device-verified" and give the user exact TestFlight steps (what to tap, what they should see). If `npx eas-cli simulator:availability --json` (run in `mobile/`) says `available: true`, use a cloud iOS simulator instead (skill `expo:eas-simulator`).
 
 ## 4. SQL / migrations
 

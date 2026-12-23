@@ -81,9 +81,25 @@ export function useEventReviewModals(userId: string | undefined, loading: boolea
           .select('*, events(*)')
           .eq('id', reviewId)
           .single();
-        if (error || !reviewData?.events) return;
-        const event = reviewData.events as Record<string, unknown>;
+        if (error || !reviewData) return;
         const review = reviewData;
+        // Most reviews have no event_id: build the prefill from the review's own artist, venue and date.
+        let event = reviewData.events as Record<string, unknown> | null;
+        if (!event) {
+          const [artistRes, venueRes] = await Promise.all([
+            review.artist_id ? supabase.from('artists').select('name').eq('id', review.artist_id).maybeSingle() : null,
+            review.venue_id ? supabase.from('venues').select('name').eq('id', review.venue_id).maybeSingle() : null,
+          ]);
+          event = {
+            id: review.id,
+            title: 'Concert Review',
+            artist_name: artistRes?.data?.name,
+            artist_id: review.artist_id,
+            venue_name: venueRes?.data?.name,
+            venue_id: review.venue_id,
+            event_date: (review as any).Event_date ?? review.created_at,
+          };
+        }
         setEventReviewPrefill({
           id: String(event.id),
           jambase_event_id: (event as any).jambase_event_id,

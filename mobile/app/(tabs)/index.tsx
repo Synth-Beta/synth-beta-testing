@@ -73,8 +73,10 @@ export default function FeedScreen() {
   const [viewerUserId, setViewerUserId] = useState<string | null>(null);
   const [highlights, setHighlights] = useState<ReviewHighlights>(EMPTY_REVIEW_HIGHLIGHTS);
   const retryAttemptRef = useRef(0);
+  const fetchSeqRef = useRef(0);
   const { seedFromFeed } = useInterested();
-  const { coords: browseCoords, radiusMiles: browseRadiusMiles } = useBrowseLocation();
+  const { coords: browseCoords, radiusMiles: browseRadiusMiles, loading: browseLoading } = useBrowseLocation();
+  const locationReady = browseCoords != null || !browseLoading;
 
   // Save the browse location server-side so "just announced" alerts match the area the
   // user actually browses. Rounded to ~1km: enough for a radius match, avoids storing
@@ -181,6 +183,9 @@ export default function FeedScreen() {
   ).current;
 
   const fetchFeed = useCallback(async () => {
+    // Only the newest fetch may write: a slow no-location load must not replace the local feed.
+    const seq = ++fetchSeqRef.current;
+    const isStale = () => seq !== fetchSeqRef.current;
     try {
       // Use getSession() (local storage, no network) so the feed loads even on
       // spotty first-launch connectivity. getUser() validates the JWT remotely
@@ -192,6 +197,7 @@ export default function FeedScreen() {
       // A failed token refresh (slow network) is an error, not "signed out": throw so
       // the catch below keeps the last-loaded feed instead of wiping it.
       if (sessionError) throw sessionError;
+      if (isStale()) return;
       const loc = browseCoords;
       const user = session?.user ?? null;
       if (!user) {
@@ -230,6 +236,7 @@ export default function FeedScreen() {
           HomeFeedService.getNetworkEvents(user.id, 20),
           HomeFeedService.getNetworkReviews(user.id, 20),
         ]);
+        if (isStale()) return;
         setNotificationCount(unread);
         setFriendSuggestions(suggestions);
         setBucketListEvents(bucketEvents);
@@ -281,6 +288,7 @@ export default function FeedScreen() {
         });
 
         const enriched = await HomeFeedService.enrichUnifiedEventsWithArtistImages(merged);
+        if (isStale()) return;
         const upcomingOnly = enriched.filter((e) => isEventUpcomingForFeed(e.event_date));
         setEvents(upcomingOnly);
         seedFromFeed(upcomingOnly);
@@ -288,6 +296,7 @@ export default function FeedScreen() {
       setFeedError(false);
       retryAttemptRef.current = 0;
     } catch (error) {
+      if (isStale()) return;
       // Deliberately NOT clearing events/reviews/viewerUserId here:
       // a transient backend failure (e.g. an RPC timeout) must never present as
       // "no events" by wiping out whatever was last successfully loaded. Only
@@ -297,17 +306,26 @@ export default function FeedScreen() {
       console.error('Error fetching feed:', error);
       setFeedError(true);
     } finally {
-      setRefreshing(false);
-      setFeedLoading(false);
+      if (!isStale()) {
+        setRefreshing(false);
+        setFeedLoading(false);
+      }
     }
     // browseCoords in deps: refetch whenever the active browse location
     // changes (picked in Discover, or reset back to live GPS) - this is
     // what makes Home actually reflect a manually chosen location.
   }, [browseCoords?.latitude, browseCoords?.longitude, browseRadiusMiles]);
 
+  // Give location a moment to resolve so the first load is local, but never hold the feed
+  // behind an unanswered permission prompt.
   useEffect(() => {
-    void fetchFeed();
-  }, [fetchFeed]);
+    if (locationReady) {
+      void fetchFeed();
+      return;
+    }
+    const timer = setTimeout(() => void fetchFeed(), 3000);
+    return () => clearTimeout(timer);
+  }, [fetchFeed, locationReady]);
 
   const refreshNotificationBadge = useCallback(async () => {
     const {

@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import type { Artist } from '@/types/concertSearch';
 import type { VenueSearchResult } from '@/services/unifiedVenueSearchService';
 import type { CustomSetlistSong } from '@/services/reviewService';
+import { reviewTotalSteps, reviewTotalStepsFor, toBaseStep, openerRatingError } from '@synth/shared';
 
 export interface ReviewCustomSetlist {
   id: string;
@@ -46,6 +47,10 @@ export interface ReviewFormData {
   
   // Step 1: Event Details
   selectedArtist: Artist | null;
+  /** Optional opening act (3 and 5 minute reviews). Adds an Opener step after Artist performance. */
+  selectedOpener: Artist | null;
+  openerRating: number;
+  openerFeedback: string;
   selectedVenue: VenueSearchResult | null;
   eventDate: string;
   selectedSetlist: any | null; // SetlistData from setlistService (API verified)
@@ -105,20 +110,17 @@ export interface ReviewFormState {
 }
 
 // Dynamic step calculation based on review duration
-export const getTotalSteps = (duration: '1min' | '3min' | '5min' | null): number => {
-  switch(duration) {
-    case '1min': return 4; // Time selection, Event details, Quick review (rating + text + optional setlist), Submit
-    case '3min': return 6; // Time selection, Event details, Categories (2), Review content (text + optional photos + optional setlist), Submit
-    case '5min': return 9; // Time selection, Event details, All 5 categories, Review content (text + optional media + optional setlist), Submit
-    default: return 1; // Just time selection
-  }
-};
+// 1 min: 4 steps; 3 min: 6 (7 with an opener); 5 min: 9 (10 with an opener). Shared with mobile.
+export const getTotalSteps = reviewTotalSteps;
 
 export const REVIEW_FORM_TOTAL_STEPS = 8; // Legacy constant for backward compatibility
 
 const initialFormData: ReviewFormData = {
   reviewDuration: null,
   selectedArtist: null,
+  selectedOpener: null,
+  openerRating: 0,
+  openerFeedback: '',
   selectedVenue: null,
   eventDate: '',
   selectedSetlist: null,
@@ -169,23 +171,30 @@ export function useReviewForm() {
     }
   };
 
-  // Get total steps based on duration
-  const getTotalStepsForDuration = (duration: '1min' | '3min' | '5min' | null): number => {
-    return getTotalSteps(duration);
-  };
+  // Total steps for the current length, plus the Opener page when an opener is picked.
+  const totalStepsFor = reviewTotalStepsFor;
 
-  const validateStep = useCallback((step: number, data: ReviewFormData, editing = false): Record<string, string> => {
+  const validateStep = useCallback((screenStep: number, data: ReviewFormData, editing = false): Record<string, string> => {
     const errors: Record<string, string> = {};
     // Old reviews may lack some category scores; while editing an empty score is allowed, never invented.
     const ratingMissing = (value: number) => !editing && (!value || value < 0.5 || value > 5.0);
     const flow = getCurrentFlow(data.reviewDuration);
-    const totalSteps = getTotalStepsForDuration(data.reviewDuration);
 
     // Step 0: Time selection (always first step)
-    if (step === 1 && !data.reviewDuration) {
+    if (screenStep === 1 && !data.reviewDuration) {
       errors.reviewDuration = 'Please select how much time you want to spend';
       return errors;
     }
+
+    // The Opener page shifts later steps by one; map back so the checks below stay per base step.
+    const base = toBaseStep(screenStep, data);
+    if (base === 'opener') {
+      // A picked opener always needs a score, editing too (same as mobile).
+      const openerError = openerRatingError(data.openerRating);
+      if (openerError) errors.openerRating = openerError;
+      return errors;
+    }
+    const step = base;
 
     // Map steps based on flow
     // 1min flow: Step 1 (time), Step 2 (event details), Step 3 (quick review), Step 4 (submit)
@@ -347,7 +356,7 @@ export function useReviewForm() {
         updates.reviewDuration &&
         updates.reviewDuration !== prev.formData.reviewDuration
       ) {
-        const totalForNewDuration = getTotalStepsForDuration(updates.reviewDuration);
+        const totalForNewDuration = totalStepsFor(newFormData);
         const maxForNewDuration = totalForNewDuration > 0 ? totalForNewDuration : REVIEW_FORM_TOTAL_STEPS;
         const clampedCurrent = Math.min(prev.currentStep, maxForNewDuration);
         newMaxStepReached = clampedCurrent;
@@ -381,7 +390,7 @@ export function useReviewForm() {
         };
       }
 
-      const totalSteps = getTotalStepsForDuration(prev.formData.reviewDuration);
+      const totalSteps = totalStepsFor(prev.formData);
       const maxStep = totalSteps > 0 ? totalSteps : REVIEW_FORM_TOTAL_STEPS;
       const nextStepNumber = Math.min(prev.currentStep + 1, maxStep);
       return {
@@ -405,7 +414,7 @@ export function useReviewForm() {
 
   const setStep = useCallback((step: number) => {
     setState(prev => {
-      const totalSteps = getTotalStepsForDuration(prev.formData.reviewDuration);
+      const totalSteps = totalStepsFor(prev.formData);
       const maxStep = totalSteps > 0 ? totalSteps : REVIEW_FORM_TOTAL_STEPS;
       return {
         ...prev,
@@ -448,7 +457,7 @@ export function useReviewForm() {
         errors,
         isLoading: false,
         isValid: Object.keys(errors).length === 0,
-        maxStepReached: getTotalStepsForDuration('5min'),
+        maxStepReached: totalStepsFor(formData),
         isEditMode: true,
       };
     });
@@ -473,7 +482,7 @@ export function useReviewForm() {
         data.reviewDuration &&
         data.reviewDuration !== prev.formData.reviewDuration
       ) {
-        const totalForNewDuration = getTotalStepsForDuration(data.reviewDuration);
+        const totalForNewDuration = totalStepsFor(newFormData as ReviewFormData);
         const maxForNewDuration = totalForNewDuration > 0 ? totalForNewDuration : REVIEW_FORM_TOTAL_STEPS;
         const clampedCurrent = Math.min(prev.currentStep, maxForNewDuration);
         newMaxStepReached = clampedCurrent;
@@ -492,7 +501,7 @@ export function useReviewForm() {
     });
   }, [validateStep, calculateOverallRating]);
 
-  const totalSteps = getTotalStepsForDuration(state.formData.reviewDuration);
+  const totalSteps = totalStepsFor(state.formData);
   const maxStep = totalSteps > 0 ? totalSteps : REVIEW_FORM_TOTAL_STEPS;
 
   return {

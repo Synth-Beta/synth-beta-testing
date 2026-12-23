@@ -305,6 +305,36 @@ export function EventDetailsStep({ formData, errors, onUpdateFormData, onClose }
         </div>
       </div>
 
+      {/* Optional opener (3 and 5 minute reviews), same as mobile: adds an Opener page after Artist performance. */}
+      {formData.reviewDuration !== '1min' && (
+        <div className="space-y-2 md:max-w-sm">
+          <Label className="text-sm font-medium">Opener (optional)</Label>
+          {formData.selectedOpener ? (
+            <div className="flex items-center justify-between p-3 rounded-lg" style={{ background: 'var(--neutral-0)', border: '1px solid var(--neutral-200)' }}>
+              <p className="text-sm font-medium" style={{ color: 'var(--neutral-900)' }}>{formData.selectedOpener.name}</p>
+              <button
+                type="button"
+                className="text-base leading-none px-1" style={{ color: 'var(--neutral-600)' }}
+                onClick={() => onUpdateFormData({ selectedOpener: null, openerRating: 0, openerFeedback: '' })}
+                aria-label="Clear opener"
+              >
+                ×
+              </button>
+            </div>
+          ) : (
+            <ArtistSearchBox
+              onArtistSelect={(artist) => {
+                // The headliner can't also be the opener (reviews_opener_check).
+                if (artist.id && artist.id === formData.selectedArtist?.id) return;
+                onUpdateFormData({ selectedOpener: artist });
+              }}
+              placeholder="Who opened?"
+              className="w-full"
+            />
+          )}
+        </div>
+      )}
+
       {/* Summary */}
       {formData.selectedArtist && formData.selectedVenue && formData.eventDate && (
         <div className="mt-6 p-4 rounded-lg" style={{ background: 'var(--neutral-0)', border: '1px solid var(--neutral-200)' }}>

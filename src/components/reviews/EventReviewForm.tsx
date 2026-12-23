@@ -27,6 +27,7 @@ import { AttendeeSelector } from '@/components/reviews/AttendeeSelector';
 import { useAuth } from '@/hooks/useAuth';
 import { logger } from '@/utils/logger';
 import { showTicketStub } from '@/components/passport/TicketStub';
+import { toBaseStep, withOpenerStepLabel, openerReviewFields, OPENER_SUGGESTIONS } from '@synth/shared';
 
 const ARTIST_SUGGESTIONS: CategoryConfig['suggestions'] = [
   { id: 'artist-electric', label: 'Electric energy', description: 'The band fed off the crowd with nonstop energy.', sentiment: 'positive' },
@@ -292,6 +293,16 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
     };
   }, [formData.selectedArtist?.name, formData.selectedVenue?.name]);
 
+  // Opener page (3 and 5 minute reviews with an opener picked), same as mobile.
+  const openerConfig: CategoryConfig = {
+    title: 'Opener',
+    subtitle: formData.selectedOpener?.name ? `How was ${formData.selectedOpener.name}?` : 'How was the opener?',
+    ratingKey: 'openerRating',
+    feedbackKey: 'openerFeedback',
+    helperText: 'Rate the opening set on its own. It does not change your overall score.',
+    suggestions: OPENER_SUGGESTIONS,
+  };
+
   // Note: Events are NOT created during form filling - they must exist in the database first
   // The review will be linked to an event when submitted, but we don't create events here
   // Disabled event creation useEffect - events must exist in DB before review submission
@@ -493,6 +504,17 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
                 : ((review as any).attendees as any[]))
             : [];
 
+          // The opener's name lives on artists; no embed (a second reviews->artists FK would break embeds).
+          let selectedOpener: { id: string; name: string } | null = null;
+          if ((review as any).opener_artist_id) {
+            try {
+              const { data: o } = await supabase.from('artists').select('id, name').eq('id', (review as any).opener_artist_id).maybeSingle();
+              if (o?.name) selectedOpener = { id: o.id, name: o.name };
+            } catch {
+              /* non-fatal: the opener just isn't prefilled */
+            }
+          }
+
           // Prefill only the scores this review really has; missing ones stay empty (0) and save as null.
           startEditing({
             selectedArtist: null,
@@ -522,6 +544,9 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
             // Preserve tagged attendees + met_on_synth flag when editing
             attendees,
             metOnSynth: (review as any).met_on_synth ?? false,
+            selectedOpener,
+            openerRating: selectedOpener ? Number((review as any).opener_rating) || 0 : 0,
+            openerFeedback: selectedOpener ? (review as any).opener_feedback || '' : '',
           } as any);
           
           // Pre-populate selected artist and venue from event details
@@ -1094,6 +1119,14 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
       
       const reviewDataWithEventDate = {
         ...reviewData,
+        // Same rules as mobile: 3/5 min only, catalog artist, never the headliner the review saves.
+        ...openerReviewFields({
+          reviewDuration: formData.reviewDuration,
+          openerId: formData.selectedOpener?.id,
+          headlinerId: safeArtistId,
+          rating: formData.openerRating,
+          feedback: formData.openerFeedback,
+        }),
         Event_date: eventDateForReview,
       };
       
@@ -1308,8 +1341,13 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
     100,
     Math.max(0, Math.round((currentStep / effectiveTotalSteps) * 100))
   );
-  const stepLabels = getStepLabels(currentFlow || 'detailed');
+  const stepLabels = withOpenerStepLabel(getStepLabels(currentFlow || 'detailed'), formData);
   const nextStepLabel = currentStep < effectiveTotalSteps && stepLabels[currentStep] ? stepLabels[currentStep] : null;
+
+  const openerBreakdown =
+    formData.selectedOpener && formData.openerRating > 0
+      ? [{ label: 'Opener', rating: formData.openerRating, annotation: formData.openerFeedback }]
+      : [];
 
   const categoryBreakdown = [
     {
@@ -1317,6 +1355,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
       rating: formData.artistPerformanceRating,
       annotation: formData.artistPerformanceFeedback
     },
+    ...openerBreakdown,
     {
       label: 'Production quality',
       rating: formData.productionRating,
@@ -1558,7 +1597,11 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
 
   const renderStepContent = () => {
     const flow = currentFlow || 'detailed'; // Default to detailed for backward compatibility
-    const stepLabels = getStepLabels(flow);
+    // Screen step -> step without the Opener page, so the per-flow numbers below stay as they were.
+    const baseStep = toBaseStep(currentStep, formData);
+    if (baseStep === 'opener') {
+      return <CategoryStep config={openerConfig} formData={formData} errors={errors} onUpdateFormData={updateFormData} />;
+    }
 
     // Step 1: Time selection (always first)
     if (currentStep === 1) {
@@ -1578,11 +1621,11 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
     switch (flow) {
       case 'quick': // 1-minute flow
         // Step 2: Event details
-        if (currentStep === 2) {
+        if (baseStep === 2) {
         return <EventDetailsStep formData={formData} errors={errors} onUpdateFormData={updateFormData} />;
         }
         // Step 3: Quick review (rating + text + optional setlist)
-        if (currentStep === 3) {
+        if (baseStep === 3) {
           return (
             <QuickReviewStep
               formData={formData}
@@ -1596,7 +1639,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
           );
         }
         // Step 4: Submit
-        if (currentStep === 4) {
+        if (baseStep === 4) {
           return (
             <PrivacySubmitStep
               formData={formData}
@@ -1614,11 +1657,11 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
 
       case 'standard': // 3-minute flow
         // Step 2: Event details
-        if (currentStep === 2) {
+        if (baseStep === 2) {
           return <EventDetailsStep formData={formData} errors={errors} onUpdateFormData={updateFormData} />;
         }
         // Step 3: Artist Performance
-        if (currentStep === 3) {
+        if (baseStep === 3) {
         return (
           <CategoryStep
             config={categoryConfigs[2]}
@@ -1631,7 +1674,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
         );
         }
         // Step 4: Venue
-        if (currentStep === 4) {
+        if (baseStep === 4) {
           return (
             <CategoryStep
               config={categoryConfigs[4]}
@@ -1643,7 +1686,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
           );
         }
         // Step 5: Review content (with setlist)
-        if (currentStep === 5) {
+        if (baseStep === 5) {
           return (
             <>
               <ReviewContentStep 
@@ -1662,7 +1705,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
           );
         }
         // Step 6: Submit
-        if (currentStep === 6) {
+        if (baseStep === 6) {
           const avgRating = formData.artistPerformanceRating > 0 && formData.venueRating > 0
             ? (formData.artistPerformanceRating + formData.venueRating) / 2
             : formData.rating;
@@ -1676,6 +1719,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
               averageRating={avgRating}
               categoryBreakdown={[
                 { label: 'Artist Performance', rating: formData.artistPerformanceRating },
+                ...openerBreakdown,
                 { label: 'Venue', rating: formData.venueRating },
               ]}
               submitLabel={existingReview ? 'Save changes' : 'Submit Review'}
@@ -1686,11 +1730,11 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
 
       case 'detailed': // 5-minute flow (original flow)
         // Step 2: Event details
-        if (currentStep === 2) {
+        if (baseStep === 2) {
           return <EventDetailsStep formData={formData} errors={errors} onUpdateFormData={updateFormData} />;
         }
         // Step 3: Artist Performance
-        if (currentStep === 3) {
+        if (baseStep === 3) {
           return (
             <CategoryStep
               config={categoryConfigs[2]}
@@ -1703,7 +1747,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
           );
         }
         // Step 4: Production
-        if (currentStep === 4) {
+        if (baseStep === 4) {
         return (
           <CategoryStep
             config={categoryConfigs[3]}
@@ -1714,7 +1758,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
         );
         }
         // Step 5: Venue
-        if (currentStep === 5) {
+        if (baseStep === 5) {
         return (
           <CategoryStep
             config={categoryConfigs[4]}
@@ -1726,7 +1770,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
         );
         }
         // Step 6: Location
-        if (currentStep === 6) {
+        if (baseStep === 6) {
         return (
           <CategoryStep
             config={categoryConfigs[5]}
@@ -1738,7 +1782,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
         );
         }
         // Step 7: Value
-        if (currentStep === 7) {
+        if (baseStep === 7) {
         return (
           <CategoryStep
             config={categoryConfigs[6]}
@@ -1749,7 +1793,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
         );
         }
         // Step 8: Review content (with setlist)
-        if (currentStep === 8) {
+        if (baseStep === 8) {
           return (
             <>
               <ReviewContentStep 
@@ -1769,7 +1813,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
           );
         }
         // Step 9: Submit
-        if (currentStep === 9) {
+        if (baseStep === 9) {
         return (
           <PrivacySubmitStep
             formData={formData}
@@ -1837,7 +1881,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
                     {!existingReview ? ' · saved as you go' : ''}
                   </p>
                   <h3 className="text-base sm:text-lg font-semibold mt-1 break-words" style={{ color: 'var(--neutral-900)' }}>
-                    {getStepLabels(currentFlow || 'detailed')[currentStep - 1] || 'Review'}
+                    {stepLabels[currentStep - 1] || 'Review'}
                   </h3>
                 </div>
                 <div

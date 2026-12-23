@@ -28,7 +28,13 @@ import { pickFeedImageUrlFromPayload, resolveFeedImageUri } from '../../src/util
 import { SafeImage } from '../../src/components/SafeImage';
 import { getCompliantEventLinkFromPayload } from '../../src/utils/eventTicketUrl';
 import { localYmdToStartOfDayIso, todayLocalYmd } from '../../src/utils/localYmd';
-import { fetchArtistUpcomingEvents, spotifyArtistUrl, type LatLng } from '@synth/shared';
+import {
+  fetchArtistUpcomingEvents,
+  spotifyArtistUrl,
+  asOpenerReviewRow,
+  openedForLabel,
+  type LatLng,
+} from '@synth/shared';
 import { resolveApproxUserLocationQuiet } from '../../src/hooks/useApproxUserLocation';
 import { showToast } from '../../src/components/Toast';
 
@@ -282,7 +288,7 @@ export default function ArtistDetailScreen() {
           users:user_id (name, avatar_url),
           Event_date, artists:artist_id (name), venues:venue_id (name)
         `;
-        const [directRes, eventLinkedRes] = await Promise.all([
+        const [directRes, eventLinkedRes, openerRes] = await Promise.all([
           supabase.from('reviews').select(reviewsSelect)
             .in('artist_id', artistUuidsToSearch)
             .eq('is_public', true).eq('is_draft', false)
@@ -293,9 +299,15 @@ export default function ArtistDetailScreen() {
                 .eq('is_public', true).eq('is_draft', false)
                 .order('created_at', { ascending: false }).limit(20)
             : Promise.resolve({ data: [] as any[] }),
+          // Shows where this artist opened: their score is the opener rating, not the night's.
+          supabase.from('reviews').select(`${reviewsSelect}, opener_rating, opener_feedback`)
+            .in('opener_artist_id', artistUuidsToSearch)
+            .eq('is_public', true).eq('is_draft', false).not('opener_rating', 'is', null)
+            .order('created_at', { ascending: false }).limit(20),
         ]);
+        const openerRows = ((openerRes as any).data || []).map((r: any) => asOpenerReviewRow(r, r.artists?.name));
         const seen = new Set<string>();
-        const combined = [...(directRes.data || []), ...((eventLinkedRes as any).data || [])]
+        const combined = [...(directRes.data || []), ...((eventLinkedRes as any).data || []), ...openerRows]
           .filter((r: any) => { if (seen.has(r.id)) return false; seen.add(r.id); return true; })
           .sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
           .slice(0, 15);
@@ -327,7 +339,7 @@ export default function ArtistDetailScreen() {
           is_liked_by_user: likedIds.has(String(rv.id)),
           connection_degree: 1,
           event_info: {
-            artist_name: artistName,
+            artist_name: openedForLabel(artistName, (rv as any).opened_for),
             venue_name: rv.venues?.name ?? undefined,
             event_date: rv.Event_date ?? undefined,
           },
@@ -357,10 +369,21 @@ export default function ArtistDetailScreen() {
         }
         const ratingById = new Map<string, number>();
         try {
-          for (const res of await Promise.all(ratingQueries)) {
-            for (const r of (res.data ?? []) as Array<{ id: string; rating: number | null }>) {
-              if (typeof r.rating === 'number') ratingById.set(String(r.id), r.rating);
-            }
+          const [, openerRatings] = await Promise.all([
+            Promise.all(ratingQueries).then((all) => {
+              for (const res of all) {
+                for (const r of (res.data ?? []) as Array<{ id: string; rating: number | null }>) {
+                  if (typeof r.rating === 'number') ratingById.set(String(r.id), r.rating);
+                }
+              }
+            }),
+            supabase.from('reviews').select('id, opener_rating')
+              .in('opener_artist_id', artistUuidsToSearch)
+              .eq('is_public', true).eq('is_draft', false).not('opener_rating', 'is', null).limit(1000),
+          ]);
+          // Opening sets count toward this artist's average too.
+          for (const r of ((openerRatings as any).data ?? []) as Array<{ id: string; opener_rating: number | null }>) {
+            if (r.opener_rating != null) ratingById.set(`opener:${r.id}`, Number(r.opener_rating));
           }
         } catch {
           // Fall back to the loaded cards below.

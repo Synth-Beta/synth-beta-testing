@@ -35,6 +35,8 @@
     "infra:setup": "node scripts/infra-setup.mjs",
     "push:test": "node backend/test-apns-connection.js",
     "test:e2e": "playwright test",
+    "test:e2e:mobile": "playwright test -c playwright.mobile.config.ts",
+    "mobile:bundle:ios": "cd mobile && npx expo export --platform ios --output-dir ../tmp/ios-bundle",
     "ai-guides:install": "npm --prefix ai-scene-guides install",
     "ai-guides:seed": "npm --prefix ai-scene-guides run seed --",
     "ai-guides:seed-sample": "npm --prefix ai-scene-guides run seed-sample --",

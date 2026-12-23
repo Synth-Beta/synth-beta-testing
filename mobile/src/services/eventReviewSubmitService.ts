@@ -31,6 +31,10 @@ export interface ReviewData {
   venue_feedback?: string;
   location_feedback?: string;
   value_feedback?: string;
+  /** Opening act (artists.id) with its own score; null clears it on edit. */
+  opener_artist_id?: string | null;
+  opener_rating?: number | null;
+  opener_feedback?: string | null;
   ticket_price_paid?: number;
   recommend_at_price?: boolean;
   show_ticket_price?: boolean;
@@ -447,6 +451,9 @@ export class EventReviewSubmitService {
           // Columns added by 20261109120000; if a DB lacks them the 42703 retry below drops them.
           custom_setlist: reviewData.custom_setlist,
           met_on_synth: reviewData.met_on_synth,
+          opener_artist_id: reviewData.opener_artist_id ?? null,
+          opener_rating: reviewData.opener_rating ?? null,
+          opener_feedback: reviewData.opener_feedback ?? null,
           attendees: attendeesForDb, // Add attendees field
           was_there: true, // If someone writes a review, they obviously attended
           updated_at: new Date().toISOString()
@@ -676,6 +683,9 @@ export class EventReviewSubmitService {
         setlist: reviewData.setlist || null, // Add setlist field (JSONB - Supabase handles conversion)
         custom_setlist: reviewData.custom_setlist,
         met_on_synth: reviewData.met_on_synth,
+        opener_artist_id: reviewData.opener_artist_id ?? null,
+        opener_rating: reviewData.opener_rating ?? null,
+        opener_feedback: reviewData.opener_feedback ?? null,
         attendees: attendeesForDb, // Add attendees field
         was_there: true // If someone writes a review, they obviously attended
       } as any;

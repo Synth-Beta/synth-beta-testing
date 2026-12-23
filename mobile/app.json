@@ -2,7 +2,7 @@
   "expo": {
     "name": "Synth",
     "slug": "synth",
-    "version": "1.5.9",
+    "version": "1.5.10",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "synth",
@@ -32,7 +32,7 @@
         "NSContactsUsageDescription": "Synth uses your contacts so you can text friends an invite to Synth. Contacts stay on your phone.",
         "NSPhotoLibraryUsageDescription": "Synth uses photos you choose to send in chats and attach to concert reviews."
       },
-      "runtimeVersion": "1.5.9"
+      "runtimeVersion": "1.5.10"
     },
     "android": {
       "package": "com.tejpatel.synth",

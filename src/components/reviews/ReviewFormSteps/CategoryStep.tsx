@@ -3,20 +3,23 @@ import { Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ReviewFormData } from '@/hooks/useReviewForm';
 import type { UserReview } from '@/services/reviewService';
+import { OPENER_FEEDBACK_MAX } from '@synth/shared';
 
 type RatingKey =
   | 'artistPerformanceRating'
   | 'productionRating'
   | 'venueRating'
   | 'locationRating'
-  | 'valueRating';
+  | 'valueRating'
+  | 'openerRating';
 
 type FeedbackKey =
   | 'artistPerformanceFeedback'
   | 'productionFeedback'
   | 'venueFeedback'
   | 'locationFeedback'
-  | 'valueFeedback';
+  | 'valueFeedback'
+  | 'openerFeedback';
 
 export interface CategoryConfig {
   title: string;
@@ -211,6 +214,8 @@ export function CategoryStep({ config, formData, errors, onUpdateFormData, child
             aria-label={`${config.title} notes`}
             value={currentFeedback}
             onChange={(e) => onUpdateFormData({ [config.feedbackKey]: e.target.value } as Partial<ReviewFormData>)}
+            // reviews_opener_check caps opener_feedback at 500 characters.
+            maxLength={config.feedbackKey === 'openerFeedback' ? OPENER_FEEDBACK_MAX : undefined}
             rows={3}
             className="w-full rounded-lg px-3 py-2 text-sm resize-none"
             style={{ border: '1px solid var(--neutral-200)', background: 'var(--neutral-0)', color: 'var(--neutral-900)' }}
