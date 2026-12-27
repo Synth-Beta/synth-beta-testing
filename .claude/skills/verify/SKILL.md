@@ -26,7 +26,7 @@ Core features and where they are proven (web and mobile must both have it):
 
 | Feature | Rules | Browser tests |
 |---|---|---|
-| Signup, onboarding | `packages/synth-shared/src/onboardingRules.test.ts` | `onboarding` |
+| Signup, onboarding | `packages/synth-shared/src/onboardingRules.test.ts`, `db-tests/username-rule.test.mjs` | `onboarding`, `signup-username` (web and mobile, no account needed) |
 | Friends, blocking, reports, review privacy | `db-tests/core-rules.test.mjs` | `blocked-users` |
 | RSVP | `db-tests/core-rules.test.mjs` | `rsvp` |
 | Reviews | `db-tests/core-rules.test.mjs` | `review-edit`, `review-draft` (web), `review-opener` |

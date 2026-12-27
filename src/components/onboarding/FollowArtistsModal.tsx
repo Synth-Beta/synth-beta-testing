@@ -107,7 +107,8 @@ export const FollowArtistsModal = ({
               : new Map(artists.map((a) => [getArtistKey(a), a]))
           );
         }
-        setLoadFailed(false);
+        // Nothing to offer is the same dead end as a failed load: never demand a pick.
+        setLoadFailed(merged.length === 0);
       } catch (error) {
         if (cancelled) return;
         console.warn('FollowArtistsModal: could not load suggested artists:', error);
@@ -260,6 +261,10 @@ export const FollowArtistsModal = ({
                 />
               </div>
             )}
+
+            {searchResults?.length === 0 ? (
+              <p role="status" className="text-center text-sm text-muted-foreground">No artists matched that search.</p>
+            ) : null}
 
             <ScrollArea className="w-full">
               <div className="flex justify-center space-x-4 pb-4 pt-1">

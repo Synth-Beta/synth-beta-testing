@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { logger } from '@/utils/logger';
+import { USERNAME_RULE_HINT, cleanUsernameInput } from '@synth/shared';
 
 interface UsernameRequiredModalProps {
   currentUsername: string;
@@ -63,11 +64,7 @@ export function UsernameRequiredModal({ currentUsername, onComplete }: UsernameR
   }, [value, user?.id]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let v = e.target.value.toLowerCase();
-    v = v.replace(/[^a-z0-9_.]/g, '');
-    v = v.replace(/^[_.]+/, '');
-    v = v.replace(/[_.]{2,}/g, (m) => m[0]);
-    setValue(v);
+    setValue(cleanUsernameInput(e.target.value));
   };
 
   const handleSave = async () => {
@@ -143,7 +140,7 @@ export function UsernameRequiredModal({ currentUsername, onComplete }: UsernameR
           )}
           {checkState === 'idle' && !value && (
             <p className="text-xs text-muted-foreground">
-              3–30 chars · lowercase letters, numbers, underscores, periods
+              {USERNAME_RULE_HINT}
             </p>
           )}
         </div>

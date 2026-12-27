@@ -20,6 +20,11 @@ test('check constraint names the field', () => {
   assert.match(r.message, /gender/i);
 });
 
+test('a username the database refuses names the username', () => {
+  const message = 'new row for relation "users" violates check constraint "valid_username_format"';
+  assert.match(describeProfileSaveError({ code: '23514', message }).message, /username/i);
+});
+
 test('missing required column names the field', () => {
   const r = describeProfileSaveError({ code: '23502', message: 'null value in column "location_city" of relation "users" violates not-null constraint' });
   assert.match(r.message, /city/i);
