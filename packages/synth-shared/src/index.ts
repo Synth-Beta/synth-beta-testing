@@ -255,6 +255,7 @@ export {
   seededRandom,
   dailySeed,
 } from './naturalWeave';
+export { shareInFlight, withDeadline } from './shareInFlight';
 export { type ReviewMatch, reviewEventMatch, reviewQuoteFor } from './reviewMatch';
 export {
   weaveJustAnnouncedIntoFeed,

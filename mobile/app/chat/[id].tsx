@@ -258,9 +258,7 @@ export default function ChatThreadScreen() {
         stickToBottomRef.current = true;
     }, [id]);
 
-    useEffect(() => {
-        void loadMessages();
-    }, [loadMessages]);
+    // The focus effect below does the first load.
 
     // Realtime events arrive in bursts (hearts, busy rooms); each used to trigger a full
     // refetch + decrypt of the thread. Coalesce a burst into a single trailing reload.

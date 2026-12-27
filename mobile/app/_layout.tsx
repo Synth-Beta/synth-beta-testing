@@ -558,7 +558,9 @@ function RootLayout() {
         /* best-effort */
       }
     })();
-  }, [session]);
+    // By person, not session object: that changes on every token refresh and twice at launch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.user?.id]);
 
   // Re-register the push token whenever the app returns to the foreground. This is
   // the main lever for token COVERAGE: it catches users who enabled notifications

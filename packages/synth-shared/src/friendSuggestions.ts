@@ -40,9 +40,10 @@ async function getExcludedUserIds(
 export async function getRecommendedFriendsFallback(
   client: SynthSupabaseClient,
   userId: string,
-  limit: number
+  limit: number,
+  excluded?: Set<string>
 ): Promise<SharedFriendSuggestion[]> {
-  const excludedUserIds = await getExcludedUserIds(client, userId);
+  const excludedUserIds = excluded ?? (await getExcludedUserIds(client, userId));
 
   const [secondDegreeResult, thirdDegreeResult] = await Promise.all([
     client.rpc('get_second_degree_connections', { target_user_id: userId }),
@@ -150,10 +151,13 @@ export async function getSimilarUsersToFriend(
     }
   };
 
+  // Both layers leave out the same people, so look them up once.
+  const excludedIds = await getExcludedUserIds(client, userId);
+
   // Layer 1: 2nd/3rd degree connections
   if (combined.length < limit) {
     try {
-      const fallback = await getRecommendedFriendsFallback(client, userId, limit * 2);
+      const fallback = await getRecommendedFriendsFallback(client, userId, limit * 2, excludedIds);
       addUnique(fallback);
     } catch {
       // fall through
@@ -163,7 +167,6 @@ export async function getSimilarUsersToFriend(
   // Layer 2: broad discovery from recently-active users (fills the rail when signals are sparse)
   if (combined.length < limit) {
     try {
-      const excludedIds = await getExcludedUserIds(client, userId);
       // also exclude anything already in the combined pool
       combined.forEach(s => excludedIds.add(s.user_id));
       const discovery = await getDiscoveryUsers(

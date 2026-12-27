@@ -1,4 +1,5 @@
 import {
+    shareInFlight,
     acceptFriendRequest as acceptFriendRequestShared,
     declineFriendRequest as declineFriendRequestShared,
     deleteExpiredFriendAcceptedNotifications as deleteExpiredFriendAcceptedShared,
@@ -41,7 +42,8 @@ export class NotificationService {
         if (Platform.OS === 'web') return;
 
         try {
-            const unread = await NotificationService.getUnreadCount(userId);
+            // Runs right after a change, so never reuse a count that may predate it.
+            const unread = await NotificationService.fetchUnreadCount(userId);
             await Notifications.setBadgeCountAsync(unread);
         } catch (err) {
             // Badge updates are best-effort; don't block notification actions.
@@ -57,7 +59,11 @@ export class NotificationService {
      * Badge count = pending friend requests + unread notifications other than friend_request.
      * Same formula as the app-menu rows, web menu badge and push webhook, so every badge agrees.
      */
-    static async getUnreadCount(userId: string): Promise<number> {
+    static getUnreadCount(userId: string): Promise<number> {
+        return shareInFlight(`unread:${userId}`, () => NotificationService.fetchUnreadCount(userId));
+    }
+
+    private static async fetchUnreadCount(userId: string): Promise<number> {
         try {
             const [pending, other] = await Promise.all([
                 supabase

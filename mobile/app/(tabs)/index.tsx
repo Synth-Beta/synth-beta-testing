@@ -1,5 +1,6 @@
 import {
   weaveBucketListIntoFeed,
+  withDeadline,
   boostEventsByArtistAffinity,
   getUserArtistAffinity,
   BUCKET_LIST_TOP_LIMIT,
@@ -57,6 +58,8 @@ const REVIEW_WEAVE = { firstAt: 4, minGap: 5, maxGap: 9 };
 const FRIEND_EVENT_WEAVE = { firstAt: 3, minGap: 4, maxGap: 7 };
 
 // Module-level: FlashList can't change viewabilityConfig after mount.
+/** Longest the shows wait for friends' reviews, bucket-list shows and streaming taste. */
+const FEED_EXTRAS_WAIT_MS = 4000;
 const JUST_ANNOUNCED_VIEWABILITY = { itemVisiblePercentThreshold: 50, minimumViewTime: 500 };
 export default function FeedScreen() {
   const router = useRouter();
@@ -210,9 +213,8 @@ export default function FeedScreen() {
       }
       setViewerUserId(user.id);
 
-      // Unread count / friend suggestions rail / main feed content are all independent
+      // Friend suggestions rail / main feed content are all independent
       // of each other — run them together so total load time is the slowest request.
-      const unreadPromise = NotificationService.getUnreadCount(user.id);
       const suggestionsPromise = HomeFeedService.getFriendSuggestionsForRail(user.id, 20);
       const bucketListEventsPromise = HomeFeedService.getBucketListEvents(
         user.id,
@@ -225,27 +227,29 @@ export default function FeedScreen() {
       const affinityPromise = getUserArtistAffinity(supabase, user.id);
 
       {
-        const [unread, suggestions, bucketEvents, affinity, unified, friendEvents, networkReviews] = await Promise.all([
-          unreadPromise,
-          suggestionsPromise,
-          bucketListEventsPromise,
-          affinityPromise,
+        // Doesn't reorder the feed, so the shows never wait for it.
+        void suggestionsPromise.then((list) => { if (!isStale()) setFriendSuggestions(list); });
+
+        // These do reorder it, so wait for them, but never hold the shows hostage to a slow
+        // one (web has the same limit). null keeps what is already on screen.
+        const extra = <T,>(work: Promise<T>) => withDeadline<T | null>(work, FEED_EXTRAS_WAIT_MS, null);
+        const [bucketEvents, affinity, unified, friendEvents, networkReviews] = await Promise.all([
+          extra(bucketListEventsPromise),
+          extra(affinityPromise),
           HomeFeedService.getUnifiedPersonalizedEvents(
             user.id, 50, loc?.latitude ?? null, loc?.longitude ?? null, browseRadiusMiles
           ),
-          HomeFeedService.getNetworkEvents(user.id, 20),
-          HomeFeedService.getNetworkReviews(user.id, 20),
+          extra(HomeFeedService.getNetworkEvents(user.id, 20)),
+          extra(HomeFeedService.getNetworkReviews(user.id, 20)),
         ]);
         if (isStale()) return;
-        setNotificationCount(unread);
-        setFriendSuggestions(suggestions);
-        setBucketListEvents(bucketEvents);
-        setReviews(networkReviews);
+        if (bucketEvents) setBucketListEvents(bucketEvents);
+        if (networkReviews) setReviews(networkReviews);
 
         // Artists the user actually streams or has reviewed move to the front, keeping the
         // RPC's order within each group. New shows from the user's own artists (pinned by
         // get_personalized_feed_v5, context.just_announced) stay on top of that.
-        const boosted = boostEventsByArtistAffinity(unified, affinity);
+        const boosted = affinity ? boostEventsByArtistAffinity(unified, affinity) : unified;
         const ranked = [
           ...boosted.filter(e => e.just_announced),
           ...boosted.filter(e => !e.just_announced),
@@ -253,7 +257,7 @@ export default function FeedScreen() {
 
         // Convert friend network events → UnifiedPersonalizedEvent with FRIENDS label
         const friendEventIds = new Set(ranked.map(e => e.id));
-        const friendsAsUnified: UnifiedPersonalizedEvent[] = friendEvents
+        const friendsAsUnified: UnifiedPersonalizedEvent[] = (friendEvents ?? [])
           .filter(ne => !friendEventIds.has(ne.id)) // deduplicate
           .map(ne => ({
             id: ne.id,
@@ -276,7 +280,10 @@ export default function FeedScreen() {
         // Friend events: natural spacing after the pinned shows (same helper + ranges as web).
         const pinnedCount = ranked.filter(e => e.just_announced).length;
         const rest = ranked.slice(pinnedCount);
-        const placed = planNaturalWeave(rest, friendsAsUnified, {
+        // Ranked shows already had their images filled in by the service.
+        const friendShows = await HomeFeedService.enrichUnifiedEventsWithArtistImages(friendsAsUnified);
+        if (isStale()) return;
+        const placed = planNaturalWeave(rest, friendShows, {
           seed: dailySeed(`${user.id}:friend-events`),
           ...FRIEND_EVENT_WEAVE,
         });
@@ -287,9 +294,7 @@ export default function FeedScreen() {
           if (extra) merged.push(extra);
         });
 
-        const enriched = await HomeFeedService.enrichUnifiedEventsWithArtistImages(merged);
-        if (isStale()) return;
-        const upcomingOnly = enriched.filter((e) => isEventUpcomingForFeed(e.event_date));
+        const upcomingOnly = merged.filter((e) => isEventUpcomingForFeed(e.event_date));
         setEvents(upcomingOnly);
         seedFromFeed(upcomingOnly);
       }
@@ -372,7 +377,8 @@ export default function FeedScreen() {
   const onRefresh = useCallback(() => {
     setRefreshing(true);
     void fetchFeed();
-  }, [fetchFeed]);
+    void refreshNotificationBadge();
+  }, [fetchFeed, refreshNotificationBadge]);
 
   // App tutorial: the first show is the one it spotlights; bring it into view for those steps.
   const listRef = useRef<FlashListRef<ListItem>>(null);
