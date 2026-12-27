@@ -1,3 +1,4 @@
+import { shareInFlight } from '@synth/shared';
 import { supabase } from '@/integrations/supabase/client';
 import { isEventUpcomingForFeed } from '@/utils/localYmd';
 import type { PersonalizedEvent } from './personalizedFeedService';
@@ -73,6 +74,17 @@ export interface NetworkReview {
   connection_degree: 1 | 2;
 }
 
+/** Home asks for this in several places at once; that is one query. */
+const fetchAcceptedFriends = (userId: string) =>
+  shareInFlight(`home-friends:${userId}`, async () =>
+    supabase
+      .from('user_relationships')
+      .select('user_id, related_user_id')
+      .eq('relationship_type', 'friend')
+      .eq('status', 'accepted')
+      .or(`user_id.eq.${userId},related_user_id.eq.${userId}`)
+  );
+
 export class HomeFeedService {
   /**
    * Get first-degree network events (direct friends) - only interested
@@ -83,12 +95,7 @@ export class HomeFeedService {
   ): Promise<NetworkEvent[]> {
     try {
       // Get direct friends from user_relationships table
-      const { data: friends, error: friendsError } = await supabase
-        .from('user_relationships')
-        .select('user_id, related_user_id')
-        .eq('relationship_type', 'friend')
-        .eq('status', 'accepted')
-        .or(`user_id.eq.${userId},related_user_id.eq.${userId}`);
+      const { data: friends, error: friendsError } = await fetchAcceptedFriends(userId);
 
       if (friendsError) {
         console.error('Error fetching friends:', friendsError);
@@ -803,12 +810,7 @@ export class HomeFeedService {
       console.log('🔍 [NETWORK_REVIEWS] Fetching network reviews for user:', userId);
       
       // Get user's friends from user_relationships table (doesn't rely on RPC functions)
-      const { data: friends, error: friendsError } = await supabase
-        .from('user_relationships')
-        .select('user_id, related_user_id')
-        .eq('relationship_type', 'friend')
-        .eq('status', 'accepted')
-        .or(`user_id.eq.${userId},related_user_id.eq.${userId}`);
+      const { data: friends, error: friendsError } = await fetchAcceptedFriends(userId);
 
       if (friendsError) {
         console.error('❌ [NETWORK_REVIEWS] Error fetching friends:', friendsError);

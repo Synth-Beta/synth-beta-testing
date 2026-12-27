@@ -1,3 +1,4 @@
+import { shareInFlight } from '@synth/shared';
 import { supabase } from '@/integrations/supabase/client';
 
 /**
@@ -92,8 +93,9 @@ export class PreferenceSignalsService {
     }
 
     console.log('🔄 Refreshing preference signals at session start...');
-    const result = await this.refreshSignals();
-    
+    // Every useAuth() on the page asks at once; the hourly marker is only set when one finishes.
+    const result = await shareInFlight('preference-signals', () => this.refreshSignals());
+
     if (result.success) {
       this.markRefreshed();
     } else {
