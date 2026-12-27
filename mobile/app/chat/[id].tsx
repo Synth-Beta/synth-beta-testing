@@ -27,7 +27,7 @@ import {
 } from '../../src/components/chat/ChatMessageExtras';
 import { useChatPresence } from '../../src/hooks/useChatPresence';
 import { useChatReactions } from '../../src/hooks/useChatReactions';
-import { quotePreview, isChatMuted, setChatMuted, type QuotedMessage } from '@synth/shared';
+import { quotePreview, isChatMuted, setChatMuted, restoreUnsentDraft, type QuotedMessage } from '@synth/shared';
 import { EventService, type EventDetail } from '../../src/services/eventService';
 import { supabase } from '../../src/integrations/supabase/client';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -173,6 +173,7 @@ export default function ChatThreadScreen() {
     const router = useRouter();
     const insets = useSafeAreaInsets();
     const [unavailable, setUnavailable] = useState(false);
+    const [loadFailed, setLoadFailed] = useState(false);
     const isDark = useColorScheme() === 'dark';
     const flatListRef = useRef<FlatList>(null);
     const stickToBottomRef = useRef(true);
@@ -250,7 +251,9 @@ export default function ChatThreadScreen() {
         // triggers one) could otherwise land out of order and show an older list.
         const requestId = ++loadSeqRef.current;
         const data = await ChatService.getMessages(id, user.id);
-        if (requestId !== loadSeqRef.current || !data) return;
+        if (requestId !== loadSeqRef.current) return;
+        setLoadFailed(!data);
+        if (!data) return;
         setMessages(data);
         stickToBottomRef.current = true;
     }, [id]);
@@ -554,18 +557,22 @@ export default function ChatThreadScreen() {
         sendingRef.current = true;
 
         try {
-            const replyToId = replyTo?.id ?? null;
+            const unsent = inputText;
+            const quoted = replyTo;
+            // Clear now, not on success: anything typed while this sends must survive.
+            setInputText('');
+            setReplyTo(null);
             // Stop the other side showing "typing…" the moment the message lands.
             setTyping(false);
 
-            const success = await ChatService.sendMessage(id, userId, inputText, replyToId);
+            const success = await ChatService.sendMessage(id, userId, unsent, quoted?.id ?? null);
             if (success) {
-                setInputText('');
-                setReplyTo(null);
                 stickToBottomRef.current = true;
                 await loadMessages();
                 setTimeout(() => scrollToLatest(true), 200);
             } else {
+                setInputText(typedSince => restoreUnsentDraft(unsent, typedSince));
+                setReplyTo(current => current ?? quoted);
                 showToast('Check your connection and try again.', { title: 'Message not sent' });
             }
         } finally {
@@ -1253,7 +1260,7 @@ export default function ChatThreadScreen() {
             keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
         >
             <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
-                <Pressable onPress={() => router.back()} style={styles.backButton}>
+                <Pressable onPress={() => router.back()} style={styles.backButton} accessibilityRole="button" accessibilityLabel="Back">
                     <ChevronLeft size={24} color={SynthTokens.colors.neutral900} />
                 </Pressable>
                 <SynthText variant="h2" style={styles.headerTitle} numberOfLines={1}>
@@ -1279,6 +1286,15 @@ export default function ChatThreadScreen() {
                 </View>
             </View>
 
+            {loadFailed && listMessages.length === 0 ? (
+                <View style={styles.loadFailed} accessibilityRole="alert">
+                    <SynthText variant="body">Could not load messages</SynthText>
+                    <SynthText variant="meta" color="secondary">Check your connection and try again.</SynthText>
+                    <Pressable onPress={() => void loadMessages()} accessibilityRole="button" style={styles.retryButton}>
+                        <Text style={styles.retryText}>Try again</Text>
+                    </Pressable>
+                </View>
+            ) : (
             <FlatList
                 ref={flatListRef}
                 data={listMessages}
@@ -1299,6 +1315,7 @@ export default function ChatThreadScreen() {
                 }}
                 scrollEventThrottle={100}
             />
+            )}
 
             <TypingIndicator users={typingUsers} />
 
@@ -1312,6 +1329,8 @@ export default function ChatThreadScreen() {
                 <Pressable
                     style={styles.iconButton}
                     onPress={handlePickImage}
+                    accessibilityRole="button"
+                    accessibilityLabel="Attach image"
                     disabled={uploadingImage}
                 >
                     {uploadingImage
@@ -1335,6 +1354,8 @@ export default function ChatThreadScreen() {
                 />
                 <Pressable
                     onPress={() => void handleSend()}
+                    accessibilityRole="button"
+                    accessibilityLabel="Send message"
                     style={[styles.sendButton, !inputText.trim() && styles.sendDisabled]}
                     disabled={!inputText.trim()}
                 >
@@ -1490,6 +1511,9 @@ const styles = StyleSheet.create({
         textAlign: 'center',
         marginHorizontal: 4,
     },
+    loadFailed: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, padding: 24 },
+    retryButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 },
+    retryText: { color: PINK, fontWeight: '700', fontSize: 16 },
     messageList: {
         padding: SynthTokens.spacing.md,
     },

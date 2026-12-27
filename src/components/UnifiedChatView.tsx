@@ -91,6 +91,7 @@ import {
   isChatMuted,
   setChatMuted,
   muteReason,
+  restoreUnsentDraft,
   type QuotedMessage,
 } from '@synth/shared';
 import { getCurrentUserSettingsPreferences } from '@/services/userSettingsPreferencesService';
@@ -274,6 +275,8 @@ export const UnifiedChatView = ({ currentUserId, onBack, menuOpen = false, onMen
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState('');
+  const [sendFailed, setSendFailed] = useState(false);
+  const [messagesFailed, setMessagesFailed] = useState(false);
   /** Message the composer is currently replying to, if any. */
   const [replyTo, setReplyTo] = useState<QuotedMessage | null>(null);
   const [users, setUsers] = useState<User[]>([]);
@@ -674,6 +677,8 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
     openChatIdRef.current = selectedChat?.id ?? null;
     if (selectedChat) {
       setDidLoadMessages(false);
+      setMessagesFailed(false);
+      setSendFailed(false);
       setMessages(getChatViewCache(currentUserId).messages.get(selectedChat.id) ?? []);
       fetchMessages(selectedChat.id);
       fetchChatParticipants(selectedChat.id);
@@ -1120,6 +1125,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
       if (!error) getChatViewCache(currentUserId).messages.set(chatId, data);
       // The user moved to another chat while this was loading.
       if (openChatIdRef.current !== chatId) return;
+      setMessagesFailed(!!error);
       if (error) {
         setLiveAnnouncement('Failed to load messages.');
         return;
@@ -1129,6 +1135,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
       setLiveAnnouncement('Messages loaded.');
     } catch (error) {
       console.error('Error fetching messages:', error);
+      if (openChatIdRef.current === chatId) setMessagesFailed(true);
       setLiveAnnouncement('Failed to load messages.');
     } finally {
       if (openChatIdRef.current === chatId) {
@@ -1231,9 +1238,19 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
     if (!newMessage.trim() || !selectedChat) return;
 
     const messageText = newMessage.trim();
-    const replyToId = replyTo?.id ?? null;
+    const quoted = replyTo;
+    const replyToId = quoted?.id ?? null;
+    const chatId = selectedChat.id;
     setNewMessage('');
     setReplyTo(null);
+    setSendFailed(false);
+    const onFailed = () => {
+      // Don't drop the text into a different chat opened meanwhile.
+      if (openChatIdRef.current !== chatId) return;
+      setNewMessage((typedSince) => restoreUnsentDraft(messageText, typedSince));
+      setReplyTo((current) => current ?? quoted);
+      setSendFailed(true);
+    };
     // Stop the other side showing "typing…" the moment the message lands.
     setTyping(false);
 
@@ -1248,8 +1265,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
 
       if (error) {
         console.error('Error sending message:', error);
-        // Restore message text on error
-        setNewMessage(messageText);
+        onFailed();
         return;
       }
 
@@ -1274,8 +1290,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
       
       } catch (error) {
       console.error('Error sending message:', error);
-      // Restore message text on error
-      setNewMessage(messageText);
+      onFailed();
       }
   };
 
@@ -2758,7 +2773,15 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
                   }}
                 />
               )}
-              {messages.length === 0 && didLoadMessages ? (
+              {messages.length === 0 && messagesFailed ? (
+                <div role="alert" className="flex h-full flex-col items-center justify-center gap-3 text-center">
+                  <p className="text-[15px] font-semibold text-[var(--neutral-900)]">Could not load messages</p>
+                  <p className="text-sm text-[var(--neutral-600)]">Check your connection and try again.</p>
+                  <Button variant="outline" size="sm" disabled={isFetchingMessages} onClick={() => selectedChat && void fetchMessages(selectedChat.id)}>
+                    Try again
+                  </Button>
+                </div>
+              ) : messages.length === 0 && didLoadMessages ? (
                 <div className="flex flex-col items-center justify-center h-full" style={{ gap: 'var(--spacing-inline, 6px)' }}>
                   {/* Large icon (60px), dark grey */}
                   <MessageCircle size={60} strokeWidth={2} style={{ color: 'var(--neutral-600)' }} />
@@ -2861,6 +2884,12 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
                   `}</style>
 
                   <TypingIndicator users={typingUsers} />
+
+                  {sendFailed && (
+                    <p role="alert" className="mb-1.5 px-1 text-sm font-medium text-[var(--status-error-500)]">
+                      Message not sent. Check your connection and try again.
+                    </p>
+                  )}
 
                   {replyTo && (
                     <div

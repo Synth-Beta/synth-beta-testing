@@ -34,7 +34,8 @@ export default function CalendarScreen() {
   const [nearbyByDate, setNearbyByDate] = useState<Record<string, SearchResult[]>>({});
   const [savedByDate, setSavedByDate] = useState<Record<string, SearchResult[]>>({});
   const [loading, setLoading] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   const loadedMonthsRef = useRef<Set<string>>(new Set());
   const locationKeyRef = useRef('');
@@ -123,7 +124,7 @@ export default function CalendarScreen() {
 
     let cancelled = false;
     setLoading(true);
-    setLoadError(null);
+    setLoadFailed(false);
     void SearchService.loadDiscoverCalendarEvents({
       latitude: coords?.latitude ?? null,
       longitude: coords?.longitude ?? null,
@@ -134,7 +135,7 @@ export default function CalendarScreen() {
       .then(({ byDate, error }) => {
         if (cancelled) return;
         setNearbyByDate((prev) => ({ ...prev, ...byDate }));
-        setLoadError(error);
+        setLoadFailed(!!error);
         if (!error) loadedMonthsRef.current.add(monthKey);
       })
       .finally(() => {
@@ -143,7 +144,7 @@ export default function CalendarScreen() {
     return () => {
       cancelled = true;
     };
-  }, [coords?.latitude, coords?.longitude, radiusMiles, calMonth, calYear]);
+  }, [coords?.latitude, coords?.longitude, radiusMiles, calMonth, calYear, retry]);
 
   const daysIn = (byDate: Record<string, SearchResult[]>) => {
     const set = new Set<number>();
@@ -222,8 +223,13 @@ export default function CalendarScreen() {
         <SynthText variant="meta" color="secondary" style={styles.hint}>
           {coords ? `Shows within ${radiusMiles} miles. Pink days have shows you saved.` : 'Pink days have shows you saved.'}
         </SynthText>
-        {loadError ? (
-          <SynthText variant="meta" style={styles.error}>Could not load events: {loadError}</SynthText>
+        {loadFailed && scope === 'all' ? (
+          <View style={styles.errorRow} accessibilityRole="alert">
+            <SynthText variant="meta">Could not load shows near you.</SynthText>
+            <Pressable onPress={() => setRetry((n) => n + 1)} accessibilityRole="button" style={styles.retryBtn}>
+              <Text style={styles.retryTxt}>Try again</Text>
+            </Pressable>
+          </View>
         ) : null}
 
         <MonthCalendar
@@ -259,7 +265,9 @@ export default function CalendarScreen() {
             {loading ? (
               <DiscoverCalEventsSkeleton />
             ) : dayEvents.length === 0 ? (
-              <SynthText variant="meta" color="secondary">No shows on this date.</SynthText>
+              loadFailed && scope === 'all' ? null : (
+                <SynthText variant="meta" color="secondary">No shows on this date.</SynthText>
+              )
             ) : (
               dayEvents.map((ev) => (
                 <EventCard
@@ -325,7 +333,9 @@ const styles = StyleSheet.create({
   scopeTxt: { fontSize: 13, fontWeight: '700', color: SynthTokens.colors.neutral600 },
   scopeTxtOn: { color: PINK },
   hint: { fontSize: 14 },
-  error: { color: PINK },
+  errorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  retryBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  retryTxt: { color: PINK, fontWeight: '700', fontSize: 14 },
   results: { gap: 8, marginTop: 4 },
   resultsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   resultsTitle: { fontWeight: '700', fontSize: 15, marginBottom: 4 },

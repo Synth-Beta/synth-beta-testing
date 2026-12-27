@@ -7,6 +7,8 @@ import {
 import { pickFeedImageUrlFromPayload, resolveFeedImageUri } from '../utils/eventImages';
 import { getCompliantEventLinkFromPayload } from '../utils/eventTicketUrl';
 import {
+    CALENDAR_PAGE_ROWS,
+    fetchCalendarRows,
     searchArtistsFuzzy,
     searchEventsFuzzy,
     searchUsersFuzzy,
@@ -28,12 +30,6 @@ export interface SearchResult {
     /** Calendar rows only; used to rank a day's shows by taste. */
     genres?: string[];
 }
-
-/** Hard row cap PostgREST applies to every response on this project. */
-const POSTGREST_MAX_ROWS = 1000;
-
-/** Ceiling on cursor pages per calendar window, so a dense month cannot fan out. */
-const MAX_CALENDAR_PAGES = 6;
 
 function mapCalendarRpcRowToSearchResult(event: Record<string, unknown>): SearchResult {
     const rawImg =
@@ -134,69 +130,26 @@ export class SearchService {
             Number.isFinite(opts.latitude) &&
             Number.isFinite(opts.longitude);
         const radius = opts?.radiusMiles ?? 30;
-        // PostgREST truncates every response on this project at 1000 rows, so asking the
-        // RPC for more is work the client can never see. It is not free: with p_limit
-        // 10000 the no-location branch sorts 10k joined rows, spills to disk, and blows
-        // the statement timeout (measured: 3.1s timeout at 10000 vs 0.39s at 1000).
-        const limit = Math.min(opts?.limit ?? POSTGREST_MAX_ROWS, POSTGREST_MAX_ROWS);
+        const limit = Math.min(opts?.limit ?? CALENDAR_PAGE_ROWS, CALENDAR_PAGE_ROWS);
 
         const byDate: Record<string, SearchResult[]> = {};
-        const seenIds = new Set<string>();
         const collect = (rows: Array<Record<string, unknown>>) => {
             for (const row of rows) {
                 const ymd = eventDateToLocalYmd(row.event_date);
-                if (!ymd) continue;
-                const sr = mapCalendarRpcRowToSearchResult(row);
-                // Pages overlap on the cursor date, so the same event can arrive twice.
-                if (seenIds.has(sr.id)) continue;
-                seenIds.add(sr.id);
-                if (!byDate[ymd]) byDate[ymd] = [];
-                byDate[ymd].push(sr);
+                if (ymd) (byDate[ymd] ??= []).push(mapCalendarRpcRowToSearchResult(row));
             }
         };
 
         try {
-            let cursor = p_min_date;
-            let rpcError: { message?: string } | null = null;
-
-            for (let page = 0; page < MAX_CALENDAR_PAGES; page++) {
-                // Pass all 8 params to ensure the correct overload is resolved by PostgREST.
-                const { data, error } = await supabase.rpc('get_calendar_events', {
-                    p_latitude: hasCoords ? opts!.latitude! : null,
-                    p_longitude: hasCoords ? opts!.longitude! : null,
-                    p_radius_miles: hasCoords ? radius : null,
-                    p_min_date: cursor,
-                    p_genres: null,
-                    p_limit: limit,
-                    p_umbrella_slug: null,
-                    p_max_depth: 5,
-                });
-
-                if (error) {
-                    rpcError = error;
-                    break;
-                }
-
-                const rows = (data || []) as Array<Record<string, unknown>>;
-                collect(rows);
-
-                // A short page means the events ran out, so there is nothing left to page to.
-                // Paging is also pointless without a location filter: nationwide there are
-                // 120k+ upcoming events, and a measured 6-page walk bought 5 days of a month
-                // for 6 round trips. With coords a single page reaches weeks past the window.
-                if (!opts?.until || !hasCoords || rows.length < limit) break;
-
-                const lastDate = rows[rows.length - 1]?.event_date;
-                if (typeof lastDate !== 'string') break;
-                // Compare instants, not strings — the RPC returns `+00:00` offsets while
-                // toISOString() produces `Z`, so lexical compare is wrong at the boundary.
-                const lastMs = Date.parse(lastDate);
-                if (!Number.isFinite(lastMs)) break;
-                // Either the window is covered, or a single date filled the whole cap and
-                // advancing the cursor would spin without progress. Stop on both.
-                if (lastMs >= Date.parse(opts.until) || lastMs <= Date.parse(cursor)) break;
-                cursor = lastDate;
-            }
+            const { rows, error: rpcError } = await fetchCalendarRows(supabase, {
+                latitude: opts?.latitude,
+                longitude: opts?.longitude,
+                radiusMiles: radius,
+                minDate: p_min_date,
+                until: opts?.until,
+                limit,
+            });
+            collect(rows);
 
             if (!rpcError) {
                 return { byDate, error: null };
@@ -208,7 +161,7 @@ export class SearchService {
 
             // Pages already in hand are real data — report them alongside the error rather
             // than throwing them away and re-fetching the same range a different way.
-            if (seenIds.size > 0) {
+            if (rows.length > 0) {
                 return { byDate, error: rpcError.message ?? 'Calendar load failed' };
             }
 

@@ -53,11 +53,11 @@ export function MonthCalendar({
   return (
     <View style={calStyles.card}>
       <View style={calStyles.monthRow}>
-        <Pressable onPress={onPrev} style={calStyles.arrow}>
+        <Pressable onPress={onPrev} style={calStyles.arrow} accessibilityRole="button" accessibilityLabel="Previous month">
           <ChevronLeft size={22} color={SynthTokens.colors.neutral900} />
         </Pressable>
         <Text style={calStyles.monthTitle}>{label}</Text>
-        <Pressable onPress={onNext} style={calStyles.arrow}>
+        <Pressable onPress={onNext} style={calStyles.arrow} accessibilityRole="button" accessibilityLabel="Next month">
           <ChevronRight size={22} color={SynthTokens.colors.neutral900} />
         </Pressable>
       </View>

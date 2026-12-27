@@ -301,7 +301,9 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
   const [displayedEvents, setDisplayedEvents] = useState<UnifiedEventItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [apiOffset, setApiOffset] = useState(0); // Offset for API calls
+  // Rows asked of the server so far. Never the card count: woven-in friend and bucket-list
+  // shows inflate that, and every extra card would skip a ranked show for good.
+  const [apiOffset, setApiOffset] = useState(0);
   const [displayCount, setDisplayCount] = useState(PAGE_SIZE); // How many to show
   const [hasMoreFromApi, setHasMoreFromApi] = useState(true); // More from server
   const feedRef = useRef<HTMLDivElement>(null);
@@ -445,7 +447,7 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
       setAllFetchedEvents(merged);
       setDisplayedEvents(merged.slice(0, PAGE_SIZE));
       setHasMoreFromApi(cachedFeed.hasMore);
-      setApiOffset(merged.length);
+      setApiOffset(INITIAL_FEED_SIZE);
       allFetchedEventsRef.current = merged;
       if (typeof cachedFeed.latitude === 'number' && typeof cachedFeed.longitude === 'number') {
         lastReloadLocationRef.current = {
@@ -551,7 +553,7 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
             setAllFetchedEvents(items);
             setDisplayedEvents(items.slice(0, PAGE_SIZE));
             setHasMoreFromApi(result.hasMore);
-            setApiOffset(items.length);
+            setApiOffset(INITIAL_FEED_SIZE);
             allFetchedEventsRef.current = items;
           }
           const primaryLoc = filterLoc ?? userLoc;
@@ -625,7 +627,7 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
           setAllFetchedEvents(items);
           setDisplayedEvents(items.slice(0, PAGE_SIZE));
           setHasMoreFromApi(result.hasMore);
-          setApiOffset(items.length);
+          setApiOffset(INITIAL_FEED_SIZE);
           allFetchedEventsRef.current = items;
         }
         const primaryLoc = filterLoc ?? userLoc;
@@ -677,7 +679,7 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
           setAllFetchedEvents(result.events);
           setDisplayedEvents(result.events.slice(0, PAGE_SIZE));
           setHasMoreFromApi(result.hasMore);
-          setApiOffset(result.events.length);
+          setApiOffset(INITIAL_FEED_SIZE);
           allFetchedEventsRef.current = result.events;
         }
       } catch (err) {
@@ -772,7 +774,7 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
       setAllFetchedEvents(combined);
       setDisplayedEvents(combined.slice(0, nextDisplayCount));
       setDisplayCount(nextDisplayCount);
-      setApiOffset(prev => prev + prefetchedEventsRef.current.length);
+      setApiOffset(prev => prev + BATCH_SIZE);
       // Clear prefetch cache after using
       prefetchedEventsRef.current = [];
       prefetchedOffsetRef.current = 0;
@@ -795,7 +797,7 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
       setDisplayedEvents(combined.slice(0, nextDisplayCount));
       setDisplayCount(nextDisplayCount);
       setHasMoreFromApi(hasMore);
-      setApiOffset(prev => prev + newEvents.length);
+      setApiOffset(prev => prev + BATCH_SIZE);
       console.log('🎯 [UnifiedEventsFeed] loadMore (API): showing', nextDisplayCount, 'of', combined.length);
     } catch (error) {
       console.error('Error loading more:', error);
@@ -916,7 +918,7 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
         setAllFetchedEvents(items);
         setDisplayedEvents(items.slice(0, PAGE_SIZE));
         setHasMoreFromApi(result.hasMore);
-        setApiOffset(items.length);
+        setApiOffset(BATCH_SIZE);
         if (feedFilters?.latitude != null && feedFilters?.longitude != null) {
           lastReloadLocationRef.current = {
             lat: feedFilters.latitude,

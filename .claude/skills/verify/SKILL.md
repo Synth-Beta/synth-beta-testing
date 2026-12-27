@@ -30,10 +30,10 @@ Core features and where they are proven (web and mobile must both have it):
 | Friends, blocking, reports, review privacy | `db-tests/core-rules.test.mjs` | `blocked-users` |
 | RSVP | `db-tests/core-rules.test.mjs` | `rsvp` |
 | Reviews | `db-tests/core-rules.test.mjs` | `review-edit`, `review-draft` (web), `review-opener` |
-| Feed | none yet | `signed-in` (web), `tabs` (mobile) |
-| Calendar | none yet | `calendar` (web only) |
+| Feed | none yet | `feed` (web), `feed-offline` (mobile), `signed-in` (web), `tabs` (mobile) |
+| Calendar | `packages/synth-shared/src/calendarRows.test.ts` | `calendar-offline` (web), `calendar` |
 | Artist and venue pages | none yet | `search` (web), `review-opener` |
-| Chat | block rules only | none yet |
+| Chat | block rules only | `chat` |
 
 ## 2. Commands
 
@@ -43,6 +43,7 @@ Core features and where they are proven (web and mobile must both have it):
 - Database rules: `npm run test:db` (~25 s). Rebuilds the live schema in memory and checks every reachable friend/block state, every RSVP change and every review viewer against the real SQL. New rule about who can see or do what: add it here. Refresh `db-tests/live-schema.sql` with `export-schema.sql` after the user runs migrations.
 - E2E (web): `npm run test:e2e`. Starts Vite on :5174 (or reuses a running one). `e2e/smoke.spec.ts` needs no account. `e2e/signed-in.spec.ts` and `e2e/onboarding.spec.ts` run only with `E2E_EMAIL` / `E2E_PASSWORD` in `.env.local` (the dedicated test account — never a real user's). `onboarding.spec.ts` resets that account's onboarding flags, walks profile, genre, artist follow, all 7 tour steps and each tab, and checks the genre signal landed in `user_preference_signals`. `search.spec.ts` searches "phish" from the Home search bar, checks a result-tab switch does not re-run the search, and opens the artist page. Against a deploy: `E2E_BASE_URL=https://join.getsynth.app npm run test:e2e`.
 - If Chromium is missing: `npx playwright install chromium`.
+- No account? `e2e/helpers/fakeBackend.ts` fakes sign-in and the database for web and mobile specs (`feed`, `chat`, `calendar`). These run anywhere and never touch live data.
 - Add an E2E test in `e2e/` for any new user flow you build (onboarding step, form, modal). Use `getByPlaceholder` / `getByRole`, assert visible results, collect `pageerror`.
 
 ## 3. Mobile (Expo)
