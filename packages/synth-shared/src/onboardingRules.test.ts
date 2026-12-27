@@ -3,7 +3,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateOnboardingProfile, normalizeBirthday, isPlaceholderName, isPlaceholderUsername, ageFromBirthday, ageColumnsFromBirthday, ONBOARDING_UNDER_AGE_ERROR } from './onboardingRules.ts';
+import { cleanUsernameInput, validateOnboardingProfile, normalizeBirthday, isPlaceholderName, isPlaceholderUsername, ageFromBirthday, ageColumnsFromBirthday, ONBOARDING_UNDER_AGE_ERROR } from './onboardingRules.ts';
 
 const now = new Date('2026-10-24T12:00:00Z');
 const valid = { name: 'Tej', username: 'tej_p', birthday: '1995-05-01', acquisitionSource: 'Instagram' };
@@ -18,11 +18,22 @@ test('name is required', () => {
   assert.ok(r.errors.name);
 });
 
-test('username must be 3-30 lowercase letters, numbers, _ or .', () => {
+test('username must be 3-30 lowercase letters, numbers or _', () => {
   assert.ok(validateOnboardingProfile({ ...valid, username: 'ab' }, now).errors.username);
   assert.ok(validateOnboardingProfile({ ...valid, username: 'Bad Name!' }, now).errors.username);
   assert.ok(validateOnboardingProfile({ ...valid, username: 'a'.repeat(31) }, now).errors.username);
-  assert.equal(validateOnboardingProfile({ ...valid, username: 'ok.name_1' }, now).errors.username, undefined);
+  assert.equal(validateOnboardingProfile({ ...valid, username: 'ok_name_1' }, now).errors.username, undefined);
+  // The live database refuses these, so the form must too (db-tests checks both agree).
+  for (const username of ['ok.name', '_name', 'name_']) {
+    assert.ok(validateOnboardingProfile({ ...valid, username }, now).errors.username, username);
+  }
+});
+
+test('typing a username keeps it valid as you go', () => {
+  assert.equal(cleanUsernameInput('John.Smith'), 'john_smith');
+  assert.equal(cleanUsernameInput('__John!'), 'john');
+  assert.equal(cleanUsernameInput('john_'), 'john_');
+  assert.equal(cleanUsernameInput('a'.repeat(40)).length, 30);
 });
 
 test('birthday required, valid date, 13+ and believable', () => {

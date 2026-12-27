@@ -25,7 +25,7 @@ import { supabase } from '../../src/integrations/supabase/client';
 import { OnboardingService } from '../../src/services/onboardingService';
 import { InviteService, normalizeInviteCode } from '../../src/services/inviteService';
 import { getCurrentLatLng, reverseGeocode } from '../../src/services/locationService';
-import { ACQUISITION_SOURCE_CANONICAL_ORDER, type AcquisitionSource, describeProfileSaveError, GENDER_OPTIONS, validateOnboardingProfile, normalizeBirthday, isPlaceholderName, isPlaceholderUsername, ONBOARDING_UNDER_AGE_ERROR, AGE_GATE_LOCK_KEY, AGE_GATE_LOCKED_ERROR } from '@synth/shared';
+import { ACQUISITION_SOURCE_CANONICAL_ORDER, type AcquisitionSource, describeProfileSaveError, GENDER_OPTIONS, validateOnboardingProfile, normalizeBirthday, isPlaceholderName, isPlaceholderUsername, USERNAME_RULE_HINT, isValidUsernameFormat, cleanUsernameInput, ONBOARDING_UNDER_AGE_ERROR, AGE_GATE_LOCK_KEY, AGE_GATE_LOCKED_ERROR } from '@synth/shared';
 import type { User } from '@supabase/supabase-js';
 import { startProfileSave } from '../../src/services/pendingProfileSave';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -37,14 +37,8 @@ import { trackOnboardingStep, trackOnboardingBlock } from '../../src/services/on
 
 const PINK = SynthTokens.colors.brandPink500;
 
-const USERNAME_RE = /^[a-z0-9_.]{3,30}$/;
 // Gender options come from @synth/shared GENDER_OPTIONS (same list as web onboarding).
 const BIRTHDAY_ACCESSORY_ID = 'birthdayDone';
-
-/** Sanitize text to valid username characters (lowercase, letters, numbers, _, .) */
-function sanitizeUsername(text: string): string {
-    return text.toLowerCase().replace(/[^a-z0-9_.]/g, '').slice(0, 30);
-}
 
 /** Suggest a username from display name (first + last initial, then random digits if needed) */
 
@@ -276,7 +270,7 @@ export default function ProfileSetupScreen() {
     // excludeId lets the mount-time prefill pass the id directly: the effect's closure
     // still holds userId = null, which made a returning user's own username read "taken".
     const checkUsernameAvailability = useCallback(async (uname: string, excludeId?: string) => {
-        if (!USERNAME_RE.test(uname)) {
+        if (!isValidUsernameFormat(uname)) {
             setUsernameStatus('invalid');
             return;
         }
@@ -333,7 +327,7 @@ export default function ProfileSetupScreen() {
     }, []);
 
     const handleUsernameChange = (text: string) => {
-        const sanitized = sanitizeUsername(text);
+        const sanitized = cleanUsernameInput(text);
         setUsername(sanitized);
         setUsernameError('');
         scheduleUsernameCheck(sanitized);
@@ -556,7 +550,7 @@ export default function ProfileSetupScreen() {
             case 'available': return { text: 'Username available', color: SynthTokens.colors.success };
             case 'taken': return { text: 'Username already taken', color: SynthTokens.colors.error };
             case 'error': return { text: "Couldn't check availability. We'll verify when you continue.", color: SynthTokens.colors.neutral600 };
-            case 'invalid': return { text: 'Only letters, numbers, _ and . allowed (3–30 chars)', color: SynthTokens.colors.error };
+            case 'invalid': return { text: `Use ${USERNAME_RULE_HINT}`, color: SynthTokens.colors.error };
             default: return null;
         }
     })();

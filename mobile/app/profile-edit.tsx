@@ -20,7 +20,7 @@ import { SynthTokens } from '../src/tokens/SynthTokens';
 import { supabase } from '../src/integrations/supabase/client';
 import { launchChatImagePicker } from '../src/utils/launchChatImagePicker';
 import { uploadProfileAvatarFromUri } from '../src/services/profileAvatarUpload';
-import { validateOnboardingProfile } from '@synth/shared';
+import { cleanUsernameInput, validateOnboardingProfile } from '@synth/shared';
 import { showToast } from '../src/components/Toast';
 
 const PINK = SynthTokens.colors.brandPink500;
@@ -351,7 +351,7 @@ export default function ProfileEditScreen() {
           <FieldLabel>Display name</FieldLabel>
           <TextInput value={name} onChangeText={setName} style={styles.input} placeholder="Your name" placeholderTextColor={SynthTokens.colors.neutral400} />
           <FieldLabel>Username</FieldLabel>
-          <TextInput value={username} onChangeText={(t) => setUsername(t.toLowerCase().replace(/[^a-z0-9_.]/g, '').slice(0, 30))} style={styles.input} placeholder="username" placeholderTextColor={SynthTokens.colors.neutral400} autoCapitalize="none" />
+          <TextInput value={username} onChangeText={(t) => setUsername(cleanUsernameInput(t))} style={styles.input} placeholder="username" placeholderTextColor={SynthTokens.colors.neutral400} autoCapitalize="none" />
           <FieldLabel>Instagram</FieldLabel>
           <TextInput value={instagramHandle} onChangeText={setInstagramHandle} style={styles.input} placeholder="@handle" placeholderTextColor={SynthTokens.colors.neutral400} autoCapitalize="none" />
           <FieldLabel>Gender (optional)</FieldLabel>
