@@ -6,7 +6,9 @@ import type { PersonalizedEvent } from './personalizedFeedService';
 export interface NetworkEvent {
   event_id: string;
   title: string;
+  artist_id?: string;
   artist_name: string;
+  venue_id?: string;
   venue_name: string;
   venue_city?: string;
   venue_state?: string;
@@ -185,6 +187,8 @@ export class HomeFeedService {
         networkEvents.push({
           event_id: event.id,
           title: event.title || (event.artists?.name) || 'Event',
+          artist_id: event.artist_id ?? undefined,
+          venue_id: event.venue_id ?? undefined,
           artist_name: (event.artists?.name) || 'Unknown Artist',
           venue_name: (event.venues?.name) || 'Unknown Venue',
           venue_city: event.venue_city || event.venues?.city || undefined,

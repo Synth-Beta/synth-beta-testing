@@ -364,6 +364,7 @@ export {
   type CalendarTaste,
 } from './calendarDayRank';
 export { spotifyArtistUrl } from './spotifyArtistLink';
+export { type FeedHidden, NOTHING_HIDDEN, fetchFeedHidden, isHiddenFromFeed } from './feedHidden';
 export {
   SYNTH_REWIND_YEAR,
   SYNTH_REWIND_PATH,

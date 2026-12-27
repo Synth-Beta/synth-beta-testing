@@ -13,9 +13,13 @@ import {
   fetchReviewHighlights,
   EMPTY_REVIEW_HIGHLIGHTS,
   type ReviewHighlights,
+  fetchFeedHidden,
+  isHiddenFromFeed,
+  NOTHING_HIDDEN,
+  type FeedHidden,
 } from '@synth/shared';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { StyleSheet, View, RefreshControl, Platform, Pressable, Text } from 'react-native';
+import { StyleSheet, View, RefreshControl, Platform, Pressable, Text, ActivityIndicator } from 'react-native';
 import { Search } from 'lucide-react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useTabNavigation } from '../../lib/useTabNavigation';
@@ -30,6 +34,7 @@ import { ThreadReviewCard } from '../../src/components/Feed/ThreadReviewCard';
 import { LocationPill } from '../../src/components/discover/LocationPill';
 import { ArtistExclusionService } from '../../src/services/artistExclusionService';
 import { SynthText } from '../../src/components/SynthText';
+import { showToast } from '../../src/components/Toast';
 import { FriendSuggestionsRail } from '../../src/components/Feed/FriendSuggestionsRail';
 import { CollapsedRailChip } from '../../src/components/Feed/CollapsedRailChip';
 import { FeedListSkeleton } from '../../src/components/skeletons/FeedListSkeleton';
@@ -61,6 +66,8 @@ const FRIEND_EVENT_WEAVE = { firstAt: 3, minGap: 4, maxGap: 7 };
 /** Longest the shows wait for friends' reviews, bucket-list shows and streaming taste. */
 const FEED_EXTRAS_WAIT_MS = 4000;
 const JUST_ANNOUNCED_VIEWABILITY = { itemVisiblePercentThreshold: 50, minimumViewTime: 500 };
+/** Must match the size of the first load in fetchFeed. */
+const FEED_PAGE_SIZE = 50;
 export default function FeedScreen() {
   const router = useRouter();
   const navigation = useTabNavigation();
@@ -77,6 +84,14 @@ export default function FeedScreen() {
   const [highlights, setHighlights] = useState<ReviewHighlights>(EMPTY_REVIEW_HIGHLIGHTS);
   const retryAttemptRef = useRef(0);
   const fetchSeqRef = useRef(0);
+  /** The newest fetch that reached the screen; more pages are only added to that one. */
+  const loadedSeqRef = useRef(0);
+  /** A short first page means there is nothing more to ask for. */
+  const firstPageFullRef = useRef(false);
+  const pagingRef = useRef({ seq: 0, offset: FEED_PAGE_SIZE, done: false, busy: false });
+  const [moreState, setMoreState] = useState<'idle' | 'loading' | 'failed'>('idle');
+  const [hidden, setHidden] = useState<FeedHidden | null>(null);
+  const hiddenForRef = useRef<string | null>(null);
   const { seedFromFeed } = useInterested();
   const { coords: browseCoords, radiusMiles: browseRadiusMiles, loading: browseLoading } = useBrowseLocation();
   const locationReady = browseCoords != null || !browseLoading;
@@ -107,9 +122,10 @@ export default function FeedScreen() {
   // One thread like web: reviews go after the pinned new shows, spaced naturally, and next
   // to a show by the same artist or at the same venue when one comes up.
   const listData: ListItem[] = useMemo(() => {
+    const shown = (e: UnifiedPersonalizedEvent) => !isHiddenFromFeed(hidden ?? NOTHING_HIDDEN, e.id, e.artist_id);
     const woven = weaveBucketListIntoFeed(
-      events,
-      bucketListEvents,
+      events.filter(shown),
+      bucketListEvents.filter(shown),
       e => e.id,
       4,
       viewerUserId ? dailySeed(`${viewerUserId}:bucket`) : undefined
@@ -128,7 +144,7 @@ export default function FeedScreen() {
       if (review) items.push({ kind: 'review', data: review, match: reviewEventMatch(review, data) });
     });
     return items;
-  }, [events, bucketListEvents, reviews, viewerUserId]);
+  }, [events, bucketListEvents, reviews, viewerUserId, hidden]);
 
   // Artist / venue average rating lines under each show (shared rules with web).
   const highlightKey = events.map(e => e.id).join(',');
@@ -156,19 +172,34 @@ export default function FeedScreen() {
   };
 
   const hideArtist = useCallback(
-    (artistId: string) => {
+    (artistId: string, artistName?: string) => {
       if (!viewerUserId) return;
-      const prevEvents = events;
-      const prevBucket = bucketListEvents;
-      setEvents(list => list.filter(e => String(e.artist_id) !== artistId));
-      setBucketListEvents(list => list.filter(e => String(e.artist_id) !== artistId));
-      ArtistExclusionService.exclude(viewerUserId, artistId).catch(err => {
-        console.warn('[home] hide artist failed', err);
-        setEvents(prevEvents);
-        setBucketListEvents(prevBucket);
-      });
+      const name = artistName?.trim() || 'this artist';
+      const mark = (hide: boolean) =>
+        setHidden(prev => {
+          const artistIds = new Set(prev?.artistIds);
+          if (hide) artistIds.add(artistId);
+          else artistIds.delete(artistId);
+          return { ...(prev ?? NOTHING_HIDDEN), artistIds };
+        });
+      const undo = () => {
+        mark(false);
+        ArtistExclusionService.restore(viewerUserId, artistId).catch(err => {
+          console.warn('[home] restore artist failed', err);
+          mark(true);
+          showToast('Check your connection and try again.', { title: `Could not bring ${name} back` });
+        });
+      };
+      mark(true);
+      ArtistExclusionService.exclude(viewerUserId, artistId)
+        .then(() => showToast('Their shows are hidden from your feed.', { title: `${name} hidden`, action: { label: 'Undo', onPress: undo } }))
+        .catch(err => {
+          console.warn('[home] hide artist failed', err);
+          mark(false);
+          showToast('Check your connection and try again.', { title: `Could not hide ${name}` });
+        });
     },
-    [viewerUserId, events, bucketListEvents]
+    [viewerUserId]
   );
 
   // Impressions for the 10-day just-announced test (just_announced_feed_report): once per
@@ -297,9 +328,11 @@ export default function FeedScreen() {
         const upcomingOnly = merged.filter((e) => isEventUpcomingForFeed(e.event_date));
         setEvents(upcomingOnly);
         seedFromFeed(upcomingOnly);
+        firstPageFullRef.current = unified.length >= FEED_PAGE_SIZE;
       }
       setFeedError(false);
       retryAttemptRef.current = 0;
+      loadedSeqRef.current = seq;
     } catch (error) {
       if (isStale()) return;
       // Deliberately NOT clearing events/reviews/viewerUserId here:
@@ -331,6 +364,56 @@ export default function FeedScreen() {
     const timer = setTimeout(() => void fetchFeed(), 3000);
     return () => clearTimeout(timer);
   }, [fetchFeed, locationReady]);
+
+  // Saved shows and hidden artists: once per person, again on every refresh.
+  useEffect(() => {
+    if (!viewerUserId) {
+      hiddenForRef.current = null;
+      setHidden(null);
+      return;
+    }
+    if (hiddenForRef.current === viewerUserId && !refreshing) return;
+    hiddenForRef.current = viewerUserId;
+    void fetchFeedHidden(supabase, viewerUserId).then(h => {
+      if (hiddenForRef.current === viewerUserId) setHidden(h);
+    });
+    // Never hold the feed for a slow lookup.
+    const timer = setTimeout(() => setHidden(h => h ?? NOTHING_HIDDEN), 4000);
+    return () => clearTimeout(timer);
+  }, [viewerUserId, refreshing]);
+
+  const loadMore = useCallback(async () => {
+    const seq = loadedSeqRef.current;
+    if (!viewerUserId || seq === 0 || seq !== fetchSeqRef.current) return;
+    if (pagingRef.current.seq !== seq) pagingRef.current = { seq, offset: FEED_PAGE_SIZE, done: !firstPageFullRef.current, busy: false };
+    const paging = pagingRef.current;
+    if (paging.done || paging.busy) return;
+    paging.busy = true;
+    setMoreState('loading');
+    try {
+      const { events: next, done } = await HomeFeedService.getMorePersonalizedEvents(
+        viewerUserId, paging.offset, FEED_PAGE_SIZE, browseCoords?.latitude ?? null, browseCoords?.longitude ?? null, browseRadiusMiles
+      );
+      paging.offset += FEED_PAGE_SIZE;
+      paging.done = done;
+      if (seq !== fetchSeqRef.current) return;
+      setEvents(list => {
+        const seen = new Set(list.map(e => e.id));
+        return [...list, ...next.filter(e => !seen.has(e.id))];
+      });
+      setMoreState('idle');
+    } catch (error) {
+      console.warn('[home] more shows failed', error);
+      if (seq === fetchSeqRef.current) setMoreState('failed');
+    } finally {
+      paging.busy = false;
+    }
+  }, [viewerUserId, browseCoords?.latitude, browseCoords?.longitude, browseRadiusMiles]);
+
+  // A fresh feed starts paging again from the top.
+  useEffect(() => {
+    if (feedLoading || refreshing) setMoreState('idle');
+  }, [feedLoading, refreshing]);
 
   const refreshNotificationBadge = useCallback(async () => {
     const {
@@ -418,8 +501,7 @@ export default function FeedScreen() {
     (eventId: string) => {
       if (tourStep) return;
       setTimeout(() => {
-        setEvents(list => list.filter(e => String(e.id) !== eventId));
-        setBucketListEvents(list => list.filter(e => String(e.id) !== eventId));
+        setHidden(prev => ({ ...(prev ?? NOTHING_HIDDEN), savedEventIds: new Set(prev?.savedEventIds).add(eventId) }));
       }, 900);
     },
     [tourStep]
@@ -456,7 +538,7 @@ export default function FeedScreen() {
         currentUserId={viewerUserId}
         friendsInterested={item.data.friends_interested}
         ratings={getRatings(item.data)}
-        onHideArtist={item.data.artist_id ? () => hideArtist(String(item.data.artist_id)) : undefined}
+        onHideArtist={item.data.artist_id ? () => hideArtist(String(item.data.artist_id), item.data.artist_name) : undefined}
         onInterested={() => hideInterestedEvent(String(item.data.id))}
         tourTarget={index === tourCardIndex}
         onPress={() => {
@@ -519,7 +601,7 @@ export default function FeedScreen() {
         onMenuPress={() => router.push('/app-menu')}
       />
 
-      {feedLoading ? (
+      {feedLoading || (viewerUserId && !hidden) ? (
         <View style={styles.skeletonWrap}>
           <FeedListSkeleton />
         </View>
@@ -543,6 +625,17 @@ export default function FeedScreen() {
             item.kind === 'event' ? `ev-${item.data.id}` : `rv-${item.data.id}`
           }
           ListHeaderComponent={listHeader}
+          onEndReached={() => { if (moreState !== 'failed') void loadMore(); }}
+          onEndReachedThreshold={1}
+          ListFooterComponent={
+            moreState === 'loading' ? (
+              <ActivityIndicator style={styles.more} color={SynthTokens.colors.brandPink500} accessibilityLabel="Loading more shows" />
+            ) : moreState === 'failed' ? (
+              <Pressable onPress={() => void loadMore()} accessibilityRole="button" style={styles.more}>
+                <Text style={styles.moreText}>Could not load more shows. Try again</Text>
+              </Pressable>
+            ) : null
+          }
           contentContainerStyle={[
             styles.listContent,
             { paddingBottom: bottomSafeContentPadding(insets.bottom) },
@@ -600,6 +693,8 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: SynthTokens.colors.neutral400,
   },
+  more: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },
+  moreText: { fontSize: 15, fontWeight: '600', color: SynthTokens.colors.neutral900 },
   empty: {
     height: 120,
     alignItems: 'center',
