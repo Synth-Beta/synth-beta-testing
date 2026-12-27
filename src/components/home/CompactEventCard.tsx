@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import React, { useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -59,7 +60,7 @@ export const CompactEventCard: React.FC<CompactEventCardProps> = ({
     return cleaned || getFallbackEventImage(event.id);
   }, [event.id, event.image_url, event.poster_image_url]);
 
-  const eventDate = event.event_date ? new Date(event.event_date) : null;
+  const eventDate = showDate(event.event_date);
   const cityState = [event.venue_city, event.venue_state].filter(Boolean).join(', ');
 
   const handleImageError = (e: React.SyntheticEvent<HTMLImageElement>) => {

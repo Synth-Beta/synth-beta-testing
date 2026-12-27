@@ -1,3 +1,4 @@
+import { showDate, showYmd } from '@synth/shared';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { endOfMonth, format, startOfMonth, isSameDay } from 'date-fns';
 import { ArrowLeft, CalendarDays, Heart, MapPin } from 'lucide-react';
@@ -20,7 +21,7 @@ type Scope = 'all' | 'mine';
 /** get_calendar_events and the saved-shows join both return event_media_url. */
 type CalEvent = JamBaseEvent & { event_media_url?: string | null };
 
-const dayKey = (d: Date | string) => format(new Date(d), 'yyyy-MM-dd');
+const dayKey = (d: Date | string) => (typeof d === 'string' ? showYmd(d) : format(d, 'yyyy-MM-dd'));
 
 interface CalendarPageProps {
   currentUserId: string;
@@ -290,11 +291,11 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                         type="button"
                         className="calendar-page__mini"
                         onClick={() => {
-                          setMonth(new Date(e.event_date));
-                          setSelectedDate(new Date(e.event_date));
+                          setMonth(showDate(e.event_date) ?? new Date());
+                          setSelectedDate(showDate(e.event_date) ?? new Date());
                         }}
                       >
-                        <span className="calendar-page__mini-date">{format(new Date(e.event_date), 'MMM d')}</span>
+                        <span className="calendar-page__mini-date">{format(showDate(e.event_date) ?? new Date(), 'MMM d')}</span>
                         <span className="truncate">{e.artist_name || e.title}</span>
                       </button>
                     </li>
@@ -344,7 +345,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                           <MapPin className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
                           {[e.venue_name, e.venue_city].filter(Boolean).join(' · ') || 'Venue TBA'}
                         </span>
-                        <span className="block text-xs text-muted-foreground">{format(new Date(e.event_date), 'h:mm a')}</span>
+                        <span className="block text-xs text-muted-foreground">{format(showDate(e.event_date) ?? new Date(), 'h:mm a')}</span>
                       </span>
                       {savedIds.has(e.id) && (
                         <Heart className="h-4 w-4 flex-shrink-0 text-pink-600" fill="currentColor" aria-label="Saved" />

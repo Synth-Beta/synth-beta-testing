@@ -18,6 +18,7 @@ export {
   type GoogleCalendarEventInput,
   type GoogleCalendarBuildResult,
 } from './googleCalendar';
+export { showDate, showYmd } from './showDate';
 export { getAuthRedirectOrigin } from './siteOrigin';
 export type { SynthSupabaseClient } from './supabaseClientType';
 export {

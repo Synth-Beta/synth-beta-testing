@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { StyleSheet, View, FlatList, TextInput, Pressable, KeyboardAvoidingView, Platform, Text, ActivityIndicator, Alert, Keyboard, InteractionManager, DeviceEventEmitter, Modal, useColorScheme } from 'react-native';
 import { CHAT_READ_EVENT } from '../../src/hooks/useUnreadMessageCount';
@@ -74,8 +75,8 @@ type MessageAction = {
 
 function formatEventWhen(iso: string | undefined): string {
     if (!iso) return '';
-    const d = new Date(iso);
-    if (!Number.isFinite(d.getTime())) return '';
+    const d = showDate(iso);
+    if (!d) return '';
     return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 }
 

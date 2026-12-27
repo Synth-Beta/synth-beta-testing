@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import React, { useMemo } from 'react';
 import { format } from 'date-fns';
 import { ArrowUpRight, EyeOff, Flame, Heart, MapPin, MessageCircle, MoreHorizontal, Send, Star, Ticket, Users } from 'lucide-react';
@@ -80,7 +81,7 @@ export const ThreadEventCard: React.FC<ThreadEventCardProps> = ({
     return (raw ? replaceJambasePlaceholder(raw) : null) || getFallbackEventImage(event.id);
   }, [event.id, event.image_url, event.poster_image_url]);
 
-  const date = event.event_date ? new Date(event.event_date) : null;
+  const date = showDate(event.event_date);
   const place = [event.venue_city, event.venue_state].filter(Boolean).join(', ');
   const pick5Band = findPick5Band(event.artist_name);
   const ticketLink = getCompliantEventLink(event);

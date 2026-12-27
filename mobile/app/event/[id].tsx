@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { ShareToChatModal } from '../../src/components/share/ShareToChatModal';
 import { useInterested } from '../../src/contexts/InterestedContext';
@@ -377,7 +378,7 @@ export default function EventDetailScreen() {
             `${event.artist_name || 'Show'}${event.venue_name ? ` at ${event.venue_name}` : ''}`;
         let formattedDate = 'Date TBA';
         if (event.event_date) {
-            const d = new Date(event.event_date);
+            const d = showDate(event.event_date) ?? new Date(NaN);
             if (Number.isFinite(d.getTime())) {
                 formattedDate = d.toLocaleDateString('en-US', {
                     weekday: 'short',
@@ -465,7 +466,7 @@ export default function EventDetailScreen() {
         );
     }
 
-    const isPastEvent = event.event_date ? new Date(event.event_date) < new Date() : false;
+    const isPastEvent = event.event_date ? (showDate(event.event_date) ?? new Date(NaN)) < new Date() : false;
     const isUpcomingEvent = !isPastEvent;
     const isInterested = isInterestedCtx(event.id);
     const rsvp = rsvpOf(event.id);
@@ -602,7 +603,7 @@ export default function EventDetailScreen() {
                         <View style={styles.infoRow}>
                             <View style={styles.infoIconWrap}><Calendar size={22} color={MUTED_ICON} /></View>
                             <SynthText variant="body" color="primary" style={styles.infoRowText}>
-                                {formatEventDetailDate(event.event_date, event.venue_timezone)}
+                                {formatEventDetailDate(event.event_date)}
                             </SynthText>
                         </View>
                         <View style={styles.infoRow}>

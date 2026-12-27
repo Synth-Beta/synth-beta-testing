@@ -1,3 +1,4 @@
+import { showDate, showYmd } from '@synth/shared';
 import React, { useCallback } from 'react';
 import { StyleSheet, View, Text } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -30,7 +31,7 @@ export const EventRow: React.FC<EventRowProps> = ({ id, event_date, title, subti
   const { isInterested, toggle } = useInterested();
   const interested = isInterested(id);
 
-  const d = event_date ? new Date(event_date) : null;
+  const d = showDate(event_date);
   const valid = !!d && Number.isFinite(d.getTime());
   const isPast = !!event_date && isEventPast(event_date);
   const year = valid && d!.getFullYear() !== new Date().getFullYear() ? String(d!.getFullYear()) : null;
@@ -45,7 +46,7 @@ export const EventRow: React.FC<EventRowProps> = ({ id, event_date, title, subti
     const params = new URLSearchParams();
     if (artist_id) params.set('prefillArtistId', artist_id);
     if (venue_id) params.set('prefillVenueId', venue_id);
-    if (event_date) params.set('prefillDate', event_date.split('T')[0]);
+    if (event_date) params.set('prefillDate', showYmd(event_date));
     router.push(`/review-compose?${params.toString()}` as any);
   }, [artist_id, venue_id, event_date, router]);
 

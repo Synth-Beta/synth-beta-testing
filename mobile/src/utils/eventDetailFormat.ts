@@ -1,64 +1,41 @@
+import { showDate } from '@synth/shared';
 import type { EventDetail } from '../services/eventService';
 
-/**
- * Format in the venue's zone when known, so a show reads the same wherever the viewer is.
- * An unrecognised zone name throws RangeError; fall back to the device zone.
- */
-function withVenueZone<T>(timeZone: string | null | undefined, format: (zone?: string) => T): T {
-    if (timeZone) {
-        try {
-            return format(timeZone);
-        } catch {
-            // fall through to the device zone
-        }
-    }
-    return format();
-}
-
 /** Match web EventDetailsModal.formatDate */
-export function formatEventDetailDate(dateString: string | null | undefined, timeZone?: string | null): string {
+export function formatEventDetailDate(dateString: string | null | undefined): string {
     if (!dateString) return 'Date TBD';
-    const date = new Date(dateString);
+    const date = showDate(dateString) ?? new Date(NaN);
     if (!Number.isFinite(date.getTime())) return 'Date TBD';
-    return withVenueZone(timeZone, (zone) =>
-        date.toLocaleDateString('en-US', {
-            weekday: 'long',
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-            timeZone: zone,
-        })
-    );
+    return date.toLocaleDateString('en-US', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+    });
 }
 
-/** Match web EventDetailsModal.formatTime */
-export function formatEventDetailTime(dateString: string | null | undefined, timeZone?: string | null): string {
+/** Match web EventDetailsModal.formatTime. The zone is not needed: showDate already gives the venue's clock. */
+export function formatEventDetailTime(dateString: string | null | undefined, _venueTimeZone?: string | null): string {
     if (!dateString) return '';
-    const date = new Date(dateString);
+    const date = showDate(dateString) ?? new Date(NaN);
     if (!Number.isFinite(date.getTime())) return '';
-    return withVenueZone(timeZone, (zone) =>
-        date.toLocaleTimeString('en-US', {
-            hour: 'numeric',
-            minute: '2-digit',
-            hour12: true,
-            timeZone: zone,
-        })
-    );
+    return date.toLocaleTimeString('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+    });
 }
 
 /** Match web EventDetailsModal.formatDoorsTime */
-export function formatDoorsTimeShort(doorsTime: string | null | undefined, timeZone?: string | null): string | null {
+export function formatDoorsTimeShort(doorsTime: string | null | undefined, _venueTimeZone?: string | null): string | null {
     if (!doorsTime) return null;
-    const date = new Date(doorsTime);
+    const date = showDate(doorsTime) ?? new Date(NaN);
     if (!Number.isFinite(date.getTime())) return null;
-    return withVenueZone(timeZone, (zone) =>
-        date.toLocaleTimeString('en-US', {
-            hour: 'numeric',
-            minute: '2-digit',
-            hour12: true,
-            timeZone: zone,
-        })
-    );
+    return date.toLocaleTimeString('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+    });
 }
 
 /** City + state code, e.g. "Washington, DC" */

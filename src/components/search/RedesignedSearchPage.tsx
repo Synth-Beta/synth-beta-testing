@@ -9,7 +9,7 @@ import { Loader2, Music, Users, Calendar, MapPin, Search, Grid3x3 } from 'lucide
 import { supabase } from '@/integrations/supabase/client';
 import { UnifiedArtistSearchService, ArtistSearchResult } from '@/services/unifiedArtistSearchService';
 import { UnifiedVenueSearchService, VenueSearchResult } from '@/services/unifiedVenueSearchService';
-import { searchEventsFuzzy, searchUsersFuzzy } from '@synth/shared';
+import { searchEventsFuzzy, searchUsersFuzzy, showDate } from '@synth/shared';
 import { format, parseISO } from 'date-fns';
 import { EventMap } from '@/components/events/EventMap';
 import { trackInteraction } from '@/services/interactionTrackingService';
@@ -779,7 +779,7 @@ const EventResults: React.FC<{ results: EventSearchResult[]; onEventClick?: (eve
       const formattedDate = (() => {
         if (!event.eventDate) return null;
         try {
-          return format(parseISO(event.eventDate), 'MMM d, yyyy • h:mm a');
+          return format(showDate(event.eventDate) ?? parseISO(event.eventDate), 'MMM d, yyyy • h:mm a');
         } catch {
           return event.eventDate;
         }
@@ -1065,7 +1065,7 @@ const AllResults: React.FC<{
               const formattedDate = (() => {
                 if (!event.eventDate) return null;
                 try {
-                  return format(parseISO(event.eventDate), 'MMM d, yyyy');
+                  return format(showDate(event.eventDate) ?? parseISO(event.eventDate), 'MMM d, yyyy');
                 } catch {
                   return event.eventDate;
                 }
