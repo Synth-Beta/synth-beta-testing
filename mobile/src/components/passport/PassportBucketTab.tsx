@@ -23,6 +23,7 @@ export function PassportBucketTab({ userId, canEdit }: { userId: string; canEdit
     const [query, setQuery] = useState('');
     const [hits, setHits] = useState<SearchHit[]>([]);
     const [searching, setSearching] = useState(false);
+    const [searchFailed, setSearchFailed] = useState(false);
     const [addingId, setAddingId] = useState<string | null>(null);
     const [reordering, setReordering] = useState(false);
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -58,6 +59,10 @@ export function PassportBucketTab({ userId, canEdit }: { userId: string; canEdit
                 try {
                     const rows: ArtistSearchRow[] = await SearchService.searchArtists(q, 8);
                     setHits(rows.map(r => ({ kind: 'artist' as const, id: r.id, name: r.name, imageUrl: r.image_url })));
+                    setSearchFailed(false);
+                } catch {
+                    setHits([]);
+                    setSearchFailed(true);
                 } finally {
                     setSearching(false);
                 }
@@ -226,7 +231,9 @@ export function PassportBucketTab({ userId, canEdit }: { userId: string; canEdit
                         </View>
                     ) : query.trim().length >= 2 ? (
                         <SynthText variant="meta" color="secondary" style={styles.noHits}>
-                            No artists found for “{query.trim()}”.
+                            {searchFailed
+                                ? 'Search is not working right now. Check your connection and try again.'
+                                : `No artists found for “${query.trim()}”.`}
                         </SynthText>
                     ) : null}
                 </View>

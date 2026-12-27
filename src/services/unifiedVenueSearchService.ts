@@ -25,65 +25,12 @@ export interface VenueSearchResult {
 
 export class UnifiedVenueSearchService {
 
-  /**
-   * Main search function - PROTECTED API USAGE:
-   * 1. ALWAYS search local database FIRST
-   * 2. Only call external API if useApi=true (explicit user search)
-   * 3. Populate database with new results
-   * 
-   * @param query - Search query string
-   * @param limit - Maximum results to return
-   * @param useApi - If true, will call external APIs for new results. If false, only searches local DB.
-   */
-  static async searchVenues(query: string, limit: number = 20, useApi: boolean = false): Promise<VenueSearchResult[]> {
+  /** Search the venue catalog. Throws when the search itself fails, so callers can tell that from "nothing found". */
+  static async searchVenues(query: string, limit: number = 20): Promise<VenueSearchResult[]> {
     if (!query || query.length < 2) {
       return [];
     }
-
-    try {
-      console.log(`🔍 Searching for venues: "${query}" (useApi: ${useApi})`);
-
-      // STEP 1: ALWAYS search local database FIRST (no API call)
-      let fuzzyResults: VenueSearchResult[] = [];
-      try {
-        fuzzyResults = await this.getFuzzyMatchedResults(query, limit);
-        console.log(`🎯 Found ${fuzzyResults.length} venues from local database`);
-      } catch (fuzzyError) {
-        console.warn('⚠️  Could not get fuzzy results from database:', fuzzyError);
-      }
-
-      // STEP 2: Return database results immediately (for suggestions/autocomplete)
-      if (!useApi) {
-        // If no DB results, still return empty array (don't use fallback to avoid confusion)
-        console.log(`✅ Returning ${fuzzyResults.length} results from local database (no API call)`);
-        return fuzzyResults;
-      }
-
-      // STEP 3: Only if explicit search (useApi=true), fetch NEW results from API
-      // Note: JamBase venues API doesn't exist, so we only search local DB for now
-      // If API becomes available, it would go here
-      console.log(`🌐 Explicit search triggered - searching for new venues in database...`);
-      
-      // Re-query database to ensure we have all results
-      try {
-        fuzzyResults = await this.getFuzzyMatchedResults(query, limit);
-        console.log(`🎯 Final database results: ${fuzzyResults.length}`);
-      } catch (finalError) {
-        console.warn('⚠️  Could not get final results from database:', finalError);
-      }
-
-      // Return database results (no external API for venues currently)
-      if (fuzzyResults.length > 0) {
-        return fuzzyResults;
-      }
-
-      // If no results, return empty array (don't create manual entries automatically)
-      console.log('📭 No venues found in database');
-      return [];
-    } catch (error) {
-      console.error('❌ Error in venue search:', error);
-      return [];
-    }
+    return this.getFuzzyMatchedResults(query, limit);
   }
 
   /**
@@ -498,35 +445,26 @@ export class UnifiedVenueSearchService {
    * Get fuzzy matched results from Supabase
    */
   private static async getFuzzyMatchedResults(query: string, limit: number): Promise<VenueSearchResult[]> {
-    try {
-      const venues = await searchVenuesFuzzy(supabase, query, limit);
-      if (venues.length === 0) {
-        console.log('📭 No venues found in database');
-        return [];
-      }
+    const venues = await searchVenuesFuzzy(supabase, query, limit);
 
-      return venues.map(venue => ({
-        id: venue.id,
-        name: venue.name,
-        identifier: venue.identifier || `manual:${venue.id}`,
-        image_url: venue.image_url || undefined,
-        address: {
-          streetAddress: venue.street_address || undefined,
-          addressLocality: venue.city || undefined,
-          addressRegion: venue.state || undefined,
-        },
-        geo:
-          venue.latitude != null && venue.longitude != null
-            ? { latitude: venue.latitude, longitude: venue.longitude }
-            : undefined,
-        num_upcoming_events: venue.num_upcoming_events || 0,
-        match_score: venue.match_score,
-        is_from_database: true,
-      }));
-    } catch (error) {
-      console.error('❌ Error getting fuzzy matched results:', error);
-      return [];
-    }
+    return venues.map(venue => ({
+      id: venue.id,
+      name: venue.name,
+      identifier: venue.identifier || `manual:${venue.id}`,
+      image_url: venue.image_url || undefined,
+      address: {
+        streetAddress: venue.street_address || undefined,
+        addressLocality: venue.city || undefined,
+        addressRegion: venue.state || undefined,
+      },
+      geo:
+        venue.latitude != null && venue.longitude != null
+          ? { latitude: venue.latitude, longitude: venue.longitude }
+          : undefined,
+      num_upcoming_events: venue.num_upcoming_events || 0,
+      match_score: venue.match_score,
+      is_from_database: true,
+    }));
   }
 
   /**

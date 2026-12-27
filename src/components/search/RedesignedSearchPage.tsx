@@ -1,12 +1,10 @@
-import React, { useEffect, useMemo, useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SearchBar } from '@/components/SearchBar';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 import { Button } from '@/components/ui/button';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Loader2, Music, Users, Calendar, MapPin, Search, Grid3x3 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { UnifiedArtistSearchService, ArtistSearchResult } from '@/services/unifiedArtistSearchService';
@@ -15,6 +13,7 @@ import { searchEventsFuzzy, searchUsersFuzzy } from '@synth/shared';
 import { format, parseISO } from 'date-fns';
 import { EventMap } from '@/components/events/EventMap';
 import { trackInteraction } from '@/services/interactionTrackingService';
+import { isEventPast } from '@/utils/eventStatusUtils';
 
 interface RedesignedSearchPageProps {
   userId: string;
@@ -70,6 +69,11 @@ type MapVenue = {
 };
 
 const MIN_QUERY_LENGTH = 2;
+const ITEMS_PER_PAGE = 20;
+
+type ResultKey = Exclude<TabKey, 'all'>;
+const RESULT_KEYS: ResultKey[] = ['users', 'artists', 'events', 'venues'];
+const forEveryTab = <T,>(value: T): Record<TabKey, T> => ({ all: value, users: value, artists: value, events: value, venues: value });
 
 const createEmptyResults = () => ({
   users: [] as UserSearchResult[],
@@ -106,7 +110,7 @@ const TAB_CONFIG: Array<{
     key: 'events',
     label: 'Events',
     icon: Calendar,
-    emptyMessage: 'No upcoming events match that search.',
+    emptyMessage: 'No events match that search.',
   },
   {
     key: 'venues',
@@ -151,15 +155,11 @@ export const RedesignedSearchPage: React.FC<RedesignedSearchPageProps> = ({
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [activeTab, setActiveTab] = useState<TabKey>(() => sanitizedTabs[0] ?? 'all');
   const [results, setResults] = useState(createEmptyResults);
-  const [loading, setLoading] = useState<Record<TabKey, boolean>>({
-    all: false,
-    users: false,
-    artists: false,
-    events: false,
-    venues: false,
-  });
-  const [errors, setErrors] = useState<Partial<Record<TabKey, string>>>({});
-  
+  const [loading, setLoading] = useState<Record<TabKey, boolean>>(() => forEveryTab(false));
+  const [failed, setFailed] = useState<Record<TabKey, boolean>>(() => forEveryTab(false));
+  // Until someone picks a tab, a search that only matches venues should not open on "No artists found".
+  const pickedTabRef = useRef(false);
+
   const handleArtistClick = (artistId: string, artistName: string) => {
     onArtistClick?.(artistId, artistName);
   };
@@ -168,14 +168,7 @@ export const RedesignedSearchPage: React.FC<RedesignedSearchPageProps> = ({
     onVenueClick?.(venueId, venueName);
   };
 
-  const [pagination, setPagination] = useState<Record<TabKey, { page: number; hasMore: boolean }>>({
-    all: { page: 1, hasMore: false },
-    users: { page: 1, hasMore: false },
-    artists: { page: 1, hasMore: false },
-    events: { page: 1, hasMore: false },
-    venues: { page: 1, hasMore: false },
-  });
-  const ITEMS_PER_PAGE = 20;
+  const [pagination, setPagination] = useState<Record<TabKey, { page: number; hasMore: boolean }>>(() => forEveryTab({ page: 1, hasMore: false }));
   const [mapVenues, setMapVenues] = useState<MapVenue[]>([]);
   const [mapCenter, setMapCenter] = useState<[number, number]>([39.8283, -98.5795]);
   const [mapLoading, setMapLoading] = useState(false);
@@ -208,132 +201,69 @@ export const RedesignedSearchPage: React.FC<RedesignedSearchPageProps> = ({
     return () => clearTimeout(handler);
   }, [searchQuery]);
 
-  // Reset pagination when query changes
-  useEffect(() => {
-    if (debouncedQuery.length >= MIN_QUERY_LENGTH) {
-      // Track search query
+  // Drops answers to an older query, whichever order they arrive in.
+  const searchSeqRef = useRef(0);
+
+  const loadPage = useCallback(
+    async (key: ResultKey, query: string, page: number) => {
+      const seq = searchSeqRef.current;
+      setLoading(prev => ({ ...prev, [key]: true }));
+      setFailed(prev => ({ ...prev, [key]: false }));
       try {
-        trackInteraction.search(debouncedQuery, 'search', 'search_query', {
-          query_length: debouncedQuery.length,
-          source: 'search_page'
-        });
+        const { rows, hasMore } = await fetchPage(key, query, userId, page);
+        if (seq !== searchSeqRef.current) return;
+        setResults(prev => ({ ...prev, [key]: page === 1 ? rows : [...prev[key], ...rows] }));
+        setPagination(prev => ({ ...prev, [key]: { page, hasMore } }));
       } catch (error) {
-        console.error('Error tracking search query:', error);
+        console.error(`Error searching ${key}:`, error);
+        if (seq !== searchSeqRef.current) return;
+        setFailed(prev => ({ ...prev, [key]: true }));
       }
+      setLoading(prev => ({ ...prev, [key]: false }));
+    },
+    [userId]
+  );
 
-      setPagination({
-        all: { page: 1, hasMore: false },
-        users: { page: 1, hasMore: false },
-        artists: { page: 1, hasMore: false },
-        events: { page: 1, hasMore: false },
-        venues: { page: 1, hasMore: false },
-      });
-      setResults(createEmptyResults());
-    }
-  }, [debouncedQuery]);
-
+  // Each category shows as soon as it arrives instead of waiting for the slowest one.
   useEffect(() => {
+    searchSeqRef.current++;
+    setResults(createEmptyResults());
+    setFailed(forEveryTab(false));
+    setPagination(forEveryTab({ page: 1, hasMore: false }));
     if (debouncedQuery.length < MIN_QUERY_LENGTH) {
-      setResults(createEmptyResults());
-      setErrors({});
-      setLoading({
-        all: false,
-        users: false,
-        artists: false,
-        events: false,
-        venues: false,
-      });
+      setLoading(forEveryTab(false));
       return;
     }
-
-    let cancelled = false;
-
-    const fetchAllResults = async () => {
-      setLoading({
-        all: true,
-        users: true,
-        artists: true,
-        events: true,
-        venues: true,
+    try {
+      trackInteraction.search(debouncedQuery, 'search', 'search_query', {
+        query_length: debouncedQuery.length,
+        source: 'search_page'
       });
-      setErrors({});
-
-      const currentPage = pagination[activeTab]?.page || 1;
-      const limit = ITEMS_PER_PAGE;
-      const offset = (currentPage - 1) * limit;
-      
-      // For artists and venues, fetch more results than needed to check if there are more
-      const artistsLimit = limit * currentPage;
-      const venuesLimit = limit * currentPage;
-
-      const [users, artists, events, venues] = await Promise.all([
-        fetchUsers(debouncedQuery, userId, limit, offset),
-        UnifiedArtistSearchService.searchArtists(debouncedQuery, artistsLimit + 1, false), // Database only - no external APIs
-        fetchEvents(debouncedQuery, limit, offset),
-        UnifiedVenueSearchService.searchVenues(debouncedQuery, venuesLimit + 1, false), // Database only - no external APIs
-      ]);
-
-      if (!cancelled) {
-        // Check if there are more results
-        const hasMoreUsers = users.length === limit;
-        const hasMoreArtists = artists.length > artistsLimit;
-        const hasMoreEvents = events.length === limit;
-        const hasMoreVenues = venues.length > venuesLimit;
-
-        // For artists and venues, take the current page's worth (slice from previous length)
-        const prevArtistsLength = currentPage === 1 ? 0 : results.artists.length;
-        const prevVenuesLength = currentPage === 1 ? 0 : results.venues.length;
-        const artistsForPage = artists.slice(prevArtistsLength, prevArtistsLength + limit);
-        const venuesForPage = venues.slice(prevVenuesLength, prevVenuesLength + limit);
-
-        setResults(prev => ({
-          users: currentPage === 1 ? users : [...prev.users, ...users],
-          artists: currentPage === 1 ? artists.slice(0, limit) : [...prev.artists, ...artistsForPage],
-          events: currentPage === 1 ? events : [...prev.events, ...events],
-          venues: currentPage === 1 ? venues.slice(0, limit) : [...prev.venues, ...venuesForPage],
-        }));
-        
-        setPagination(prev => ({
-          ...prev,
-          all: { page: currentPage, hasMore: hasMoreUsers || hasMoreArtists || hasMoreEvents || hasMoreVenues },
-          users: { page: currentPage, hasMore: hasMoreUsers },
-          artists: { page: currentPage, hasMore: hasMoreArtists },
-          events: { page: currentPage, hasMore: hasMoreEvents },
-          venues: { page: currentPage, hasMore: hasMoreVenues },
-        }));
-        
-        setLoading({
-          all: false,
-          users: false,
-          artists: false,
-          events: false,
-          venues: false,
-        });
-      }
-    };
-
-    fetchAllResults().catch(() => {
-      if (!cancelled) {
-        setResults(createEmptyResults());
-        setErrors({ [activeTab]: 'Something went wrong. Please try again.' });
-        setLoading({
-          all: false,
-          users: false,
-          artists: false,
-          events: false,
-          venues: false,
-        });
-      }
-    });
-
+    } catch (error) {
+      console.error('Error tracking search query:', error);
+    }
+    for (const key of RESULT_KEYS) void loadPage(key, debouncedQuery, 1);
     return () => {
-      cancelled = true;
+      searchSeqRef.current++;
     };
-    // activeTab is deliberately not a dependency: every tab's results are fetched together,
-    // so switching tabs used to re-run all four searches for no new data. A tab whose
-    // page differs (load more) still refetches through the page value below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedQuery, userId, pagination[activeTab]?.page]);
+  }, [debouncedQuery, loadPage]);
+
+  useEffect(() => {
+    if (pickedTabRef.current || activeTab === 'all') return;
+    if (loading[activeTab] || failed[activeTab] || results[activeTab].length > 0) return;
+    // In tab order: wait for an earlier tab that is still loading rather than jump to the fastest one.
+    const next = sanitizedTabs.find((tab): tab is ResultKey => tab !== 'all' && (loading[tab] || results[tab].length > 0));
+    if (next && !loading[next]) setActiveTab(next);
+  }, [activeTab, loading, failed, results, sanitizedTabs]);
+
+  const retry = (tab: TabKey) => {
+    for (const key of tab === 'all' ? RESULT_KEYS : [tab as ResultKey]) {
+      if (failed[key]) void loadPage(key, debouncedQuery, results[key].length > 0 ? pagination[key].page + 1 : 1);
+    }
+  };
+
+  const tabCountLabel = (key: TabKey) =>
+    key === 'all' || results[key].length === 0 ? '' : ` (${results[key].length}${pagination[key].hasMore ? '+' : ''})`;
 
   useEffect(() => {
     if (showMap) {
@@ -398,8 +328,10 @@ export const RedesignedSearchPage: React.FC<RedesignedSearchPageProps> = ({
   const activeResults = activeTab === 'all' 
     ? [...results.users.slice(0, 3), ...results.artists.slice(0, 3), ...results.events.slice(0, 3), ...results.venues.slice(0, 3)]
     : results[activeTab];
-  const isTabLoading = loading[activeTab];
-  const activeError = errors[activeTab];
+  const isTabLoading = activeTab === 'all'
+    ? activeResults.length === 0 && RESULT_KEYS.some(key => loading[key])
+    : loading[activeTab] && activeResults.length === 0;
+  const tabFailed = activeTab === 'all' ? RESULT_KEYS.some(key => failed[key]) : failed[activeTab];
 
   const helperText = useMemo(() => {
     if (!showHelperText) {
@@ -522,13 +454,14 @@ export const RedesignedSearchPage: React.FC<RedesignedSearchPageProps> = ({
           } catch (error) {
             console.error('Error tracking tab switch:', error);
           }
+          pickedTabRef.current = true;
           setActiveTab(value as TabKey);
         }}>
             <TabsList className={`grid w-full md:w-auto md:inline-flex bg-muted/60 ${tabGridClass}`}>
               {filteredTabConfig.map(({ key, label, icon: Icon }) => (
               <TabsTrigger key={key} value={key} className="flex items-center gap-2">
-                <Icon className="h-4 w-4" />
-                <span>{label}</span>
+                <Icon className="hidden h-4 w-4 sm:block" />
+                <span>{label}<span className="hidden md:inline">{tabCountLabel(key)}</span></span>
               </TabsTrigger>
             ))}
           </TabsList>
@@ -549,15 +482,7 @@ export const RedesignedSearchPage: React.FC<RedesignedSearchPageProps> = ({
                     </div>
                   )}
 
-                  {!isTabLoading && activeError && (
-                    <div aria-live="assertive" role="alert">
-                      <Alert variant="destructive">
-                        <AlertDescription>{activeError}</AlertDescription>
-                      </Alert>
-                    </div>
-                  )}
-
-                  {!isTabLoading && !activeError && debouncedQuery.length >= MIN_QUERY_LENGTH && 
+                  {!isTabLoading && !tabFailed && debouncedQuery.length >= MIN_QUERY_LENGTH && 
                    (activeTab === 'all' 
                      ? results.users.length === 0 && results.artists.length === 0 && results.events.length === 0 && results.venues.length === 0
                      : activeResults.length === 0) && (
@@ -595,27 +520,7 @@ export const RedesignedSearchPage: React.FC<RedesignedSearchPageProps> = ({
                       {key === 'users' && (
                         <>
                           <UserResults results={results.users} onNavigateToProfile={_onNavigateToProfile} debouncedQuery={debouncedQuery} />
-                          {pagination.users.hasMore && (
-                            <div className="flex justify-center pt-4">
-                              <Button
-                                variant="outline"
-                                onClick={() => setPagination(prev => ({
-                                  ...prev,
-                                  users: { ...prev.users, page: prev.users.page + 1 }
-                                }))}
-                                disabled={loading.users}
-                              >
-                                {loading.users ? (
-                                  <>
-                                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                                    Loading...
-                                  </>
-                                ) : (
-                                  'Load More'
-                                )}
-                              </Button>
-                            </div>
-                          )}
+                          <LoadMore show={pagination.users.hasMore && !failed.users} loading={loading.users} onClick={() => void loadPage('users', debouncedQuery, pagination.users.page + 1)} />
                         </>
                       )}
                       {key === 'artists' && (
@@ -624,53 +529,13 @@ export const RedesignedSearchPage: React.FC<RedesignedSearchPageProps> = ({
                             results={results.artists}
                             onArtistClick={handleArtistClick}
                           />
-                          {pagination.artists.hasMore && (
-                            <div className="flex justify-center pt-4">
-                              <Button
-                                variant="outline"
-                                onClick={() => setPagination(prev => ({
-                                  ...prev,
-                                  artists: { ...prev.artists, page: prev.artists.page + 1 }
-                                }))}
-                                disabled={loading.artists}
-                              >
-                                {loading.artists ? (
-                                  <>
-                                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                                    Loading...
-                                  </>
-                                ) : (
-                                  'Load More'
-                                )}
-                              </Button>
-                            </div>
-                          )}
+                          <LoadMore show={pagination.artists.hasMore && !failed.artists} loading={loading.artists} onClick={() => void loadPage('artists', debouncedQuery, pagination.artists.page + 1)} />
                         </>
                       )}
                       {key === 'events' && (
                         <>
                           <EventResults results={results.events} onEventClick={onEventClick} debouncedQuery={debouncedQuery} />
-                          {pagination.events.hasMore && (
-                            <div className="flex justify-center pt-4">
-                              <Button
-                                variant="outline"
-                                onClick={() => setPagination(prev => ({
-                                  ...prev,
-                                  events: { ...prev.events, page: prev.events.page + 1 }
-                                }))}
-                                disabled={loading.events}
-                              >
-                                {loading.events ? (
-                                  <>
-                                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                                    Loading...
-                                  </>
-                                ) : (
-                                  'Load More'
-                                )}
-                              </Button>
-                            </div>
-                          )}
+                          <LoadMore show={pagination.events.hasMore && !failed.events} loading={loading.events} onClick={() => void loadPage('events', debouncedQuery, pagination.events.page + 1)} />
                         </>
                       )}
                       {key === 'venues' && (
@@ -679,29 +544,18 @@ export const RedesignedSearchPage: React.FC<RedesignedSearchPageProps> = ({
                             results={results.venues}
                             onVenueClick={handleVenueClick}
                           />
-                          {pagination.venues.hasMore && (
-                            <div className="flex justify-center pt-4">
-                              <Button
-                                variant="outline"
-                                onClick={() => setPagination(prev => ({
-                                  ...prev,
-                                  venues: { ...prev.venues, page: prev.venues.page + 1 }
-                                }))}
-                                disabled={loading.venues}
-                              >
-                                {loading.venues ? (
-                                  <>
-                                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                                    Loading...
-                                  </>
-                                ) : (
-                                  'Load More'
-                                )}
-                              </Button>
-                            </div>
-                          )}
+                          <LoadMore show={pagination.venues.hasMore && !failed.venues} loading={loading.venues} onClick={() => void loadPage('venues', debouncedQuery, pagination.venues.page + 1)} />
                         </>
                       )}
+                    </div>
+                  )}
+
+                  {!isTabLoading && tabFailed && (
+                    <div role="alert" className="flex flex-col items-center gap-3 py-8 text-center">
+                      <p className="text-muted-foreground m-0">
+                        {activeResults.length > 0 ? 'Some results did not load.' : 'Search is not working right now. Check your connection.'}
+                      </p>
+                      <Button variant="outline" onClick={() => retry(activeTab)}>Try again</Button>
                     </div>
                   )}
                 </>
@@ -716,53 +570,93 @@ export const RedesignedSearchPage: React.FC<RedesignedSearchPageProps> = ({
   );
 };
 
-const fetchUsers = async (query: string, currentUserId: string, limit: number = 25, offset: number = 0): Promise<UserSearchResult[]> => {
-  try {
-    const rows = await searchUsersFuzzy(supabase, query, {
-      limit,
-      offset,
-      excludeUserId: currentUserId,
-    });
-
-    return rows.map((profile) => ({
-      id: profile.user_id,
-      name: profile.name,
-      username: profile.username || profile.name,
-      avatar_url: profile.avatar_url,
-      bio: profile.bio,
-      verified: false,
-      account_type: profile.account_type,
-    }));
-  } catch (error) {
-    console.error('Error searching users:', error);
-    return [];
+/** One page of one category. Throws when the search fails, so "could not search" never reads as "no results". */
+async function fetchPage(key: ResultKey, query: string, userId: string, page: number): Promise<{ rows: any[]; hasMore: boolean }> {
+  const offset = (page - 1) * ITEMS_PER_PAGE;
+  if (key === 'users' || key === 'events') {
+    const rows = key === 'users'
+      ? await fetchUsers(query, userId, ITEMS_PER_PAGE, offset)
+      : await fetchEvents(query, ITEMS_PER_PAGE, offset);
+    return { rows, hasMore: rows.length === ITEMS_PER_PAGE };
   }
+  // These two have no offset: ask for everything up to this page plus one row to see if there is more.
+  const upTo = page * ITEMS_PER_PAGE;
+  const rows = key === 'artists'
+    ? await UnifiedArtistSearchService.searchArtists(query, upTo + 1)
+    : await UnifiedVenueSearchService.searchVenues(query, upTo + 1);
+  return { rows: rows.slice(offset, upTo), hasMore: rows.length > upTo };
+}
+
+const LoadMore: React.FC<{ show: boolean; loading: boolean; onClick: () => void }> = ({ show, loading, onClick }) =>
+  show ? (
+    <div className="flex justify-center pt-4">
+      <Button variant="outline" onClick={onClick} disabled={loading}>
+        {loading ? (
+          <>
+            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            Loading...
+          </>
+        ) : (
+          'Load More'
+        )}
+      </Button>
+    </div>
+  ) : null;
+
+/** A result row. A plain click, so scrolling with a finger on it never opens it, and Enter works too. */
+const ResultCard: React.FC<{ onOpen: () => void; children: React.ReactNode }> = ({ onOpen, children }) => (
+  <Card
+    role="button"
+    tabIndex={0}
+    className="hover:shadow-sm transition-shadow cursor-pointer"
+    onClick={onOpen}
+    onKeyDown={(e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      onOpen();
+    }}
+  >
+    {children}
+  </Card>
+);
+
+const fetchUsers = async (query: string, currentUserId: string, limit: number = 25, offset: number = 0): Promise<UserSearchResult[]> => {
+  const rows = await searchUsersFuzzy(supabase, query, {
+    limit,
+    offset,
+    excludeUserId: currentUserId,
+  });
+
+  return rows.map((profile) => ({
+    id: profile.user_id,
+    name: profile.name,
+    username: profile.username,
+    avatar_url: profile.avatar_url,
+    bio: profile.bio,
+    verified: false,
+    account_type: profile.account_type,
+  }));
 };
 
 const fetchEvents = async (query: string, limit: number = 25, offset: number = 0): Promise<EventSearchResult[]> => {
-  try {
-    const rows = await searchEventsFuzzy(supabase, query, { limit, offset });
+  const rows = await searchEventsFuzzy(supabase, query, { limit, offset });
 
-    return rows.map((event) => {
-      let imageUrl: string | null = event.event_media_url;
-      if (!imageUrl && Array.isArray(event.images) && event.images.length > 0) {
-        const firstImage = event.images.find((img: any) => img?.url);
-        imageUrl = firstImage?.url ?? null;
-      }
+  return rows.map((event) => {
+    let imageUrl: string | null = event.event_media_url;
+    if (!imageUrl && Array.isArray(event.images) && event.images.length > 0) {
+      const firstImage = event.images.find((img: any) => img?.url);
+      imageUrl = firstImage?.url ?? null;
+    }
 
-      return {
-        id: event.id,
-        title: event.title,
-        artistName: event.artist_name,
-        venueName: event.venue_name,
-        eventDate: event.event_date,
-        imageUrl,
-      };
-    });
-  } catch (error) {
-    console.error('Error searching events:', error);
-    return [];
-  }
+    return {
+      id: event.id,
+      title: event.title,
+      artistName: event.artist_name,
+      venueName: event.venue_name,
+      eventDate: event.event_date,
+      imageUrl,
+    };
+  });
 };
 
 const UserResults: React.FC<{ 
@@ -772,10 +666,7 @@ const UserResults: React.FC<{
 }> = ({ results, onNavigateToProfile, debouncedQuery = '' }) => (
   <>
     {results.map((user) => (
-      <Card 
-        key={user.id} 
-        className="hover:shadow-sm transition-shadow cursor-pointer"
-        onClick={() => {
+      <ResultCard key={user.id} onOpen={() => {
           // Track user search result click
           try {
             trackInteraction.click('user', user.id, { 
@@ -810,7 +701,7 @@ const UserResults: React.FC<{
             )}
           </div>
         </CardContent>
-      </Card>
+      </ResultCard>
     ))}
   </>
 );
@@ -818,45 +709,14 @@ const ArtistResults: React.FC<{
   results: ArtistSearchResult[];
   onArtistClick: (artistId: string, artistName: string) => void;
 }> = ({ results, onArtistClick }) => {
-  const navigate = useNavigate();
-  // Track if touch event was handled to prevent onClick from firing
-  const touchHandledRef = useRef<{ [key: string]: boolean }>({});
-  
-  // Debug: Log image URLs
-  console.log('🎨 ArtistResults - Artists with images:', results.map(a => ({
-    name: a.name,
-    hasImage: !!a.image_url,
-    imageUrl: a.image_url
-  })));
-  
   return (
     <>
       {results.map((artist) => {
         const hasImage = artist.image_url && artist.image_url.trim().length > 0;
         
         return (
-        <Card 
-          key={artist.id} 
-          className="hover:shadow-sm transition-shadow cursor-pointer"
-          onClick={(e) => {
-            // Prevent onClick if touch event already handled this
-            if (touchHandledRef.current[artist.id]) {
-              touchHandledRef.current[artist.id] = false;
-              return;
-            }
+        <ResultCard key={artist.id} onOpen={() => {
             onArtistClick(artist.id, artist.name);
-          }}
-          onTouchEnd={(e) => {
-            // Ensure touch events work on mobile
-            e.preventDefault();
-            e.stopPropagation();
-            // Mark as handled to prevent onClick from firing
-            touchHandledRef.current[artist.id] = true;
-            onArtistClick(artist.id, artist.name);
-            // Reset after a short delay to allow for potential onClick cancellation
-            setTimeout(() => {
-              touchHandledRef.current[artist.id] = false;
-            }, 300);
           }}
         >
           <CardContent className="p-4 flex items-center gap-4">
@@ -868,7 +728,6 @@ const ArtistResults: React.FC<{
                 alt={artist.name}
                 className="h-12 w-12 rounded-full object-cover"
                 onError={(event) => {
-                      console.warn(`❌ Failed to load image for artist "${artist.name}": ${artist.image_url}`);
                       const target = event.currentTarget;
                       target.style.display = 'none';
                       // Show fallback
@@ -876,9 +735,6 @@ const ArtistResults: React.FC<{
                       if (fallback) {
                         fallback.classList.remove('hidden');
                       }
-                    }}
-                    onLoad={() => {
-                      console.log(`✅ Loaded image for "${artist.name}": ${artist.image_url}`);
                     }}
                   />
                   <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center hidden">
@@ -909,7 +765,7 @@ const ArtistResults: React.FC<{
             )}
           </div>
         </CardContent>
-      </Card>
+      </ResultCard>
         );
       })}
   </>
@@ -917,9 +773,6 @@ const ArtistResults: React.FC<{
 };
 
 const EventResults: React.FC<{ results: EventSearchResult[]; onEventClick?: (event: EventSearchResult) => void; debouncedQuery?: string }> = ({ results, onEventClick, debouncedQuery = '' }) => {
-  const navigate = useNavigate();
-  // Track if touch event was handled to prevent onClick from firing
-  const touchHandledRef = useRef<{ [key: string]: boolean }>({});
   return (
     <>
       {results.map((event, index) => {
@@ -933,15 +786,7 @@ const EventResults: React.FC<{ results: EventSearchResult[]; onEventClick?: (eve
       })();
 
       return (
-        <Card 
-          key={event.id} 
-          className="hover:shadow-sm transition-shadow cursor-pointer"
-          onClick={(e) => {
-            // Prevent onClick if touch event already handled this
-            if (touchHandledRef.current[event.id]) {
-              touchHandledRef.current[event.id] = false;
-              return;
-            }
+        <ResultCard key={event.id} onOpen={() => {
             if (onEventClick) {
               // Track search result click
               try {
@@ -967,38 +812,6 @@ const EventResults: React.FC<{ results: EventSearchResult[]; onEventClick?: (eve
                 }));
               }
             }
-          }}
-          onTouchEnd={(e) => {
-            // Ensure touch events work on mobile
-            e.preventDefault();
-            e.stopPropagation();
-            // Mark as handled to prevent onClick from firing
-            touchHandledRef.current[event.id] = true;
-            // Track search result click (same as onClick)
-            try {
-              trackInteraction.click('event', event.id, { 
-                source: 'search',
-                query: debouncedQuery,
-                result_type: 'event',
-                position: index
-              }, event.id);
-            } catch (error) {
-              console.error('Error tracking search result click:', error);
-            }
-            if (onEventClick) {
-              onEventClick(event);
-            } else if (event.id) {
-              window.dispatchEvent(new CustomEvent('open-event-details', { 
-                detail: { 
-                  event: event,
-                  eventId: event.id
-                }
-              }));
-            }
-            // Reset after a short delay to allow for potential onClick cancellation
-            setTimeout(() => {
-              touchHandledRef.current[event.id] = false;
-            }, 300);
           }}
         >
           <CardContent className="p-4 flex items-center gap-4">
@@ -1027,49 +840,29 @@ const EventResults: React.FC<{ results: EventSearchResult[]; onEventClick?: (eve
               <div className="text-sm text-muted-foreground mt-1 space-y-0.5">
                 {event.artistName && <p>{event.artistName}</p>}
                 {event.venueName && <p>{event.venueName}</p>}
-                {formattedDate && <p>{formattedDate}</p>}
+                {formattedDate && <p>{formattedDate}{event.eventDate && isEventPast(event.eventDate) ? ' • Past show' : ''}</p>}
                             </div>
                             </div>
           </CardContent>
-        </Card>
+        </ResultCard>
       );
     })}
   </>
   );
 };
 
+const venuePlace = ({ address }: VenueSearchResult) =>
+  [address?.addressLocality, address?.addressRegion, address?.addressCountry].filter(Boolean).join(', ');
+
 const VenueResults: React.FC<{ 
   results: VenueSearchResult[];
   onVenueClick: (venueId: string, venueName: string) => void;
 }> = ({ results, onVenueClick }) => {
-  const navigate = useNavigate();
-  // Track if touch event was handled to prevent onClick from firing
-  const touchHandledRef = useRef<{ [key: string]: boolean }>({});
   return (
     <>
       {results.map((venue) => (
-        <Card 
-          key={venue.id} 
-          className="hover:shadow-sm transition-shadow cursor-pointer"
-          onClick={(e) => {
-            // Prevent onClick if touch event already handled this
-            if (touchHandledRef.current[venue.id]) {
-              touchHandledRef.current[venue.id] = false;
-              return;
-            }
+        <ResultCard key={venue.id} onOpen={() => {
             onVenueClick(venue.id, venue.name);
-          }}
-          onTouchEnd={(e) => {
-            // Ensure touch events work on mobile - use onTouchEnd for consistency with other result types
-            e.preventDefault();
-            e.stopPropagation();
-            // Mark as handled to prevent onClick from firing
-            touchHandledRef.current[venue.id] = true;
-            onVenueClick(venue.id, venue.name);
-            // Reset after a short delay to allow for potential onClick cancellation
-            setTimeout(() => {
-              touchHandledRef.current[venue.id] = false;
-            }, 300);
           }}
         >
           <CardContent className="p-4 flex items-start gap-4">
@@ -1091,11 +884,9 @@ const VenueResults: React.FC<{
                           </div>
           <div className="flex-1 min-w-0">
             <h3 className="font-semibold truncate">{venue.name}</h3>
-            {(venue.address?.addressRegion || venue.address?.addressCountry) && (
+            {venuePlace(venue) && (
               <p className="text-sm text-muted-foreground">
-                {venue.address.addressRegion || ''}
-                {venue.address.addressRegion && venue.address.addressCountry ? ', ' : ''}
-                {venue.address.addressCountry || ''}
+                {venuePlace(venue)}
               </p>
             )}
             {typeof venue.num_upcoming_events === 'number' && (
@@ -1105,7 +896,7 @@ const VenueResults: React.FC<{
             )}
           </div>
         </CardContent>
-      </Card>
+      </ResultCard>
     ))}
   </>
   );
@@ -1120,7 +911,6 @@ const AllResults: React.FC<{
   onArtistClick?: (artistId: string, artistName: string) => void;
   onVenueClick?: (venueId: string, venueName: string) => void;
 }> = ({ results, onNavigateToProfile, onEventClick, onTabChange, debouncedQuery, onArtistClick, onVenueClick }) => {
-  const touchHandledRef = useRef<{ [key: string]: boolean }>({});
   const totalCount = results.users.length + results.artists.length + results.events.length + results.venues.length;
   
   return (
@@ -1173,15 +963,7 @@ const AllResults: React.FC<{
           </div>
           <div className="space-y-2">
             {results.users.slice(0, 3).map((user) => (
-              <Card 
-                key={user.id} 
-                className="hover:shadow-sm transition-shadow cursor-pointer"
-                onClick={(e) => {
-                  // Prevent onClick if touch event already handled this
-                  if (touchHandledRef.current[user.id]) {
-                    touchHandledRef.current[user.id] = false;
-                    return;
-                  }
+              <ResultCard key={user.id} onOpen={() => {
                   // Track user search result click
                   try {
                     trackInteraction.click('user', user.id, { 
@@ -1193,28 +975,6 @@ const AllResults: React.FC<{
                     console.error('Error tracking user search click:', error);
                   }
                   onNavigateToProfile?.(user.id);
-                }}
-                onTouchEnd={(e) => {
-                  // Ensure touch events work on mobile
-                  e.preventDefault();
-                  e.stopPropagation();
-                  // Mark as handled to prevent onClick from firing
-                  touchHandledRef.current[user.id] = true;
-                  // Track user search result click (same as onClick)
-                  try {
-                    trackInteraction.click('user', user.id, { 
-                      source: 'search',
-                      query: debouncedQuery,
-                      result_type: 'user'
-                    }, user.id);
-                  } catch (error) {
-                    console.error('Error tracking user search click:', error);
-                  }
-                  onNavigateToProfile?.(user.id);
-                  // Reset after a short delay to allow for potential onClick cancellation
-                  setTimeout(() => {
-                    touchHandledRef.current[user.id] = false;
-                  }, 300);
                 }}
               >
                 <CardContent className="p-3 flex items-center gap-3">
@@ -1235,7 +995,7 @@ const AllResults: React.FC<{
                     )}
                   </div>
                 </CardContent>
-              </Card>
+              </ResultCard>
             ))}
           </div>
         </div>
@@ -1251,10 +1011,7 @@ const AllResults: React.FC<{
           </div>
           <div className="space-y-2">
             {results.artists.slice(0, 3).map((artist) => (
-              <Card 
-                key={artist.id} 
-                className="hover:shadow-sm transition-shadow cursor-pointer"
-                onClick={() => {
+              <ResultCard key={artist.id} onOpen={() => {
                   if (onArtistClick) {
                     onArtistClick(artist.id, artist.name);
                   } else {
@@ -1289,7 +1046,7 @@ const AllResults: React.FC<{
                     )}
                   </div>
                 </CardContent>
-              </Card>
+              </ResultCard>
             ))}
           </div>
         </div>
@@ -1315,10 +1072,7 @@ const AllResults: React.FC<{
               })();
 
               return (
-                <Card 
-                  key={event.id} 
-                  className="hover:shadow-sm transition-shadow cursor-pointer"
-                  onClick={() => onEventClick?.(event)}
+                <ResultCard key={event.id} onOpen={() => onEventClick?.(event)}
                 >
                   <CardContent className="p-3 flex items-center gap-3">
                     <div className="flex-shrink-0">
@@ -1338,11 +1092,11 @@ const AllResults: React.FC<{
                       <h5 className="font-semibold text-sm truncate">{event.title ?? event.artistName ?? 'Untitled Event'}</h5>
                       <div className="text-xs text-muted-foreground mt-0.5">
                         {event.artistName && <p className="truncate">{event.artistName}</p>}
-                        {formattedDate && <p>{formattedDate}</p>}
+                        {formattedDate && <p>{formattedDate}{event.eventDate && isEventPast(event.eventDate) ? ' • Past show' : ''}</p>}
                       </div>
                     </div>
                   </CardContent>
-                </Card>
+                </ResultCard>
               );
             })}
           </div>
@@ -1359,10 +1113,7 @@ const AllResults: React.FC<{
           </div>
           <div className="space-y-2">
             {results.venues.slice(0, 3).map((venue) => (
-              <Card 
-                key={venue.id} 
-                className="hover:shadow-sm transition-shadow cursor-pointer"
-                onClick={() => {
+              <ResultCard key={venue.id} onOpen={() => {
                   if (onVenueClick) {
                     onVenueClick(venue.id, venue.name);
                   } else {
@@ -1389,16 +1140,14 @@ const AllResults: React.FC<{
                   </div>
                   <div className="flex-1 min-w-0">
                     <h5 className="font-semibold text-sm truncate">{venue.name}</h5>
-                    {(venue.address?.addressRegion || venue.address?.addressCountry) && (
+                    {venuePlace(venue) && (
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        {venue.address.addressRegion || ''}
-                        {venue.address.addressRegion && venue.address.addressCountry ? ', ' : ''}
-                        {venue.address.addressCountry || ''}
+                {venuePlace(venue)}
                       </p>
                     )}
                   </div>
                 </CardContent>
-              </Card>
+              </ResultCard>
             ))}
           </div>
         </div>
