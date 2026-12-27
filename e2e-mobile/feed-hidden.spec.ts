@@ -51,6 +51,12 @@ test('the feed goes on after the first 50 shows', async ({ page }) => {
   expect(offsets.filter((o) => o === 50)).toHaveLength(1);
 });
 
+test('a feed that fits on one page is not asked for again', async ({ page }) => {
+  const calls = await open(page, state({ total: 12 }));
+  expect(await scrollThrough(page)).toContain('Show 12');
+  expect(calls.filter((c) => c.name.includes('feed_v5') && c.body.p_offset > 0)).toHaveLength(0);
+});
+
 test('when more shows cannot load, there is a way to try again', async ({ page }) => {
   const s = state({ total: 70, moreDown: true });
   await open(page, s);

@@ -83,6 +83,8 @@ export default function FeedScreen() {
   const fetchSeqRef = useRef(0);
   /** The newest fetch that reached the screen; more pages are only added to that one. */
   const loadedSeqRef = useRef(0);
+  /** A short first page means there is nothing more to ask for. */
+  const firstPageFullRef = useRef(false);
   const pagingRef = useRef({ seq: 0, offset: FEED_PAGE_SIZE, done: false, busy: false });
   const [moreState, setMoreState] = useState<'idle' | 'loading' | 'failed'>('idle');
   const [hidden, setHidden] = useState<FeedHidden | null>(null);
@@ -321,6 +323,7 @@ export default function FeedScreen() {
         const upcomingOnly = enriched.filter((e) => isEventUpcomingForFeed(e.event_date));
         setEvents(upcomingOnly);
         seedFromFeed(upcomingOnly);
+        firstPageFullRef.current = unified.length >= FEED_PAGE_SIZE;
       }
       setFeedError(false);
       retryAttemptRef.current = 0;
@@ -377,7 +380,7 @@ export default function FeedScreen() {
   const loadMore = useCallback(async () => {
     const seq = loadedSeqRef.current;
     if (!viewerUserId || seq === 0 || seq !== fetchSeqRef.current) return;
-    if (pagingRef.current.seq !== seq) pagingRef.current = { seq, offset: FEED_PAGE_SIZE, done: false, busy: false };
+    if (pagingRef.current.seq !== seq) pagingRef.current = { seq, offset: FEED_PAGE_SIZE, done: !firstPageFullRef.current, busy: false };
     const paging = pagingRef.current;
     if (paging.done || paging.busy) return;
     paging.busy = true;
