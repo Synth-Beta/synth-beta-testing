@@ -44,9 +44,8 @@ export function MonthCalendar({
   const cells: (number | null)[] = [];
   for (let i = 0; i < startPad; i++) cells.push(null);
   for (let d = 1; d <= daysInMonth; d++) cells.push(d);
-  while (cells.length % 7 !== 0) cells.push(null);
-  const nextPad = 42 - cells.length;
-  for (let d = 1; d <= nextPad && cells.length < 42; d++) cells.push(-d);
+  // Next month's first days fill the last week, under their own weekdays.
+  for (let d = 1; cells.length % 7 !== 0; d++) cells.push(-d);
 
   const label = first.toLocaleString('en-US', { month: 'long', year: 'numeric' });
 
@@ -94,6 +93,8 @@ export function MonthCalendar({
               key={`d-${idx}`}
               style={calStyles.cell}
               onPress={() => onSelectDay(cell)}
+              // The calendar only holds upcoming shows, so a day gone by has nothing to open.
+              disabled={isPast}
               accessibilityRole="button"
               accessibilityLabel={`Day ${cell}`}
             >

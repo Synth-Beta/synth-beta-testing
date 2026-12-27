@@ -49,6 +49,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
   const [loadFailed, setLoadFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const [openEvent, setOpenEvent] = useState<JamBaseEvent | null>(null);
+  const [savedFailed, setSavedFailed] = useState(false);
 
   // Same location + radius the home feed uses (set from the location pill).
   const browse = useBrowseLocation();
@@ -64,11 +65,12 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
     const { data, error } = await supabase
       .from('user_event_relationships')
       .select(
-        'event_id, relationship_type, events!inner(id, title, event_date, venue_id, venue_city, venue_state, artist_id, event_media_url, ticket_urls, venues(name), artists(name))'
+        'event_id, relationship_type, events!inner(id, title, event_date, venue_id, venue_city, venue_state, artist_id, event_media_url, ticket_urls, venues(name), artists(name, image_url))'
       )
       .eq('user_id', currentUserId)
-      .in('relationship_type', ['interested', 'going'])
+      .in('relationship_type', ['interested', 'going', 'maybe'])
       .gte('events.event_date', new Date(new Date().setHours(0, 0, 0, 0)).toISOString());
+    setSavedFailed(!!error);
     if (error) {
       console.warn('[Calendar] saved shows:', error.message);
       return;
@@ -83,6 +85,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
         ...e,
         venue_name: e.venues?.name ?? undefined,
         artist_name: e.artists?.name ?? undefined,
+        event_media_url: e.event_media_url ?? e.artists?.image_url ?? undefined,
       } as JamBaseEvent;
       const k = dayKey(e.event_date);
       byDay.set(k, [...(byDay.get(k) ?? []), ev]);
@@ -219,13 +222,28 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
           </div>
         </div>
 
+        {savedFailed && (
+          <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 text-sm">
+            <span>Could not load the shows you saved.</span>
+            <Button variant="outline" size="sm" onClick={() => void loadSaved()}>
+              Reload saved shows
+            </Button>
+          </div>
+        )}
+
         <div className="flex w-full flex-col gap-6 lg:flex-row">
           <div className="w-full flex-shrink-0 lg:w-[440px]">
             <div className="calendar-page__card p-4">
               <CalendarPicker
                 mode="single"
                 selected={selectedDate}
-                onSelect={(d) => d && setSelectedDate(d)}
+                onSelect={(d) => {
+                  if (!d) return;
+                  setSelectedDate(d);
+                  // The greyed days at the edges belong to the next month, whose shows are not loaded yet.
+                  setMonth(startOfMonth(d));
+                }}
+                fromMonth={new Date()}
                 month={month}
                 onMonthChange={setMonth}
                 className="w-full"
@@ -308,7 +326,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
               loading && <SynthLoadingInline text="Loading shows…" size="sm" />
             ) : dayEvents.length === 0 ? (
               <div className="calendar-page__card flex min-h-[200px] items-center justify-center p-6 text-center text-muted-foreground">
-                {scope === 'mine' ? 'You have no saved shows this day.' : 'No shows found this day. Try another date.'}
+                {scope === 'mine' ? (savedFailed ? 'Your saved shows did not load.' : 'You have no saved shows this day.') : 'No shows found this day. Try another date.'}
               </div>
             ) : (
               <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -349,10 +367,10 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
         onInterestToggle={async (eventId, interested) => {
           try {
             await UserEventService.setEventInterest(currentUserId, eventId, interested);
-          } catch (error) {
-            console.error('[Calendar] interest toggle:', error);
+          } finally {
+            // A failure goes back to the event window, which puts the heart back.
+            void loadSaved();
           }
-          await loadSaved();
         }}
         onNavigateToProfile={onNavigateToProfile}
         onNavigateToChat={onNavigateToChat}

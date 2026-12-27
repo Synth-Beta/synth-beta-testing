@@ -12,6 +12,7 @@ import { DiscoverCalEventsSkeleton } from '../src/components/skeletons/DiscoverC
 import { SearchService, type SearchResult } from '../src/services/searchService';
 import { supabase } from '../src/integrations/supabase/client';
 import { useBrowseLocation } from '../src/contexts/BrowseLocationContext';
+import { useInterested } from '../src/contexts/InterestedContext';
 import { toLocalYmd } from '../src/utils/localYmd';
 import { EMPTY_CALENDAR_TASTE, loadCalendarTaste, rankCalendarDayEvents, type CalendarTaste } from '@synth/shared';
 
@@ -31,11 +32,14 @@ export default function CalendarScreen() {
   const [calYear, setCalYear] = useState(now.getFullYear());
   const [selection, setSelection] = useState<CalDaySelection | null>(null);
   const [scope, setScope] = useState<Scope>('all');
+  const [savedFailed, setSavedFailed] = useState(false);
   const [nearbyByDate, setNearbyByDate] = useState<Record<string, SearchResult[]>>({});
   const [savedByDate, setSavedByDate] = useState<Record<string, SearchResult[]>>({});
   const [loading, setLoading] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [retry, setRetry] = useState(0);
+
+  const { isInterested, loading: interestedLoading } = useInterested();
 
   const loadedMonthsRef = useRef<Set<string>>(new Set());
   const locationKeyRef = useRef('');
@@ -60,8 +64,9 @@ export default function CalendarScreen() {
         'event_id, events!inner(id, title, event_date, venue_id, venue_city, venue_state, artist_id, event_media_url, ticket_urls, venues(name), artists(name, image_url))'
       )
       .eq('user_id', userId)
-      .in('relationship_type', ['interested', 'going'])
+      .in('relationship_type', ['interested', 'going', 'maybe'])
       .gte('events.event_date', todayStart.toISOString());
+    setSavedFailed(!!error);
     if (error) {
       console.warn('[Calendar] saved shows:', error.message);
       return;
@@ -93,6 +98,17 @@ export default function CalendarScreen() {
       void loadSaved();
     }, [loadSaved])
   );
+
+  // A heart tapped on this screen marks its day too. The short wait lets the save finish first.
+  const seenInterestedRef = useRef<typeof isInterested | null>(null);
+  useEffect(() => {
+    if (interestedLoading || seenInterestedRef.current === isInterested) return;
+    const first = seenInterestedRef.current === null;
+    seenInterestedRef.current = isInterested;
+    if (first) return;
+    const timer = setTimeout(() => void loadSaved(), 1200);
+    return () => clearTimeout(timer);
+  }, [isInterested, interestedLoading, loadSaved]);
 
   // Followed artists/venues + genre scores, used to put "for you" shows first on a day.
   const [taste, setTaste] = useState<CalendarTaste>(EMPTY_CALENDAR_TASTE);
@@ -189,7 +205,9 @@ export default function CalendarScreen() {
     setCalMonth(target.month);
   };
 
-  const prev = () => (calMonth === 0 ? (setCalMonth(11), setCalYear((y) => y - 1)) : setCalMonth((m) => m - 1));
+  // Only upcoming shows are listed, so the current month is the first one.
+  const atCurrentMonth = calYear === now.getFullYear() && calMonth === now.getMonth();
+  const prev = () => (atCurrentMonth ? undefined : calMonth === 0 ? (setCalMonth(11), setCalYear((y) => y - 1)) : setCalMonth((m) => m - 1));
   const next = () => (calMonth === 11 ? (setCalMonth(0), setCalYear((y) => y + 1)) : setCalMonth((m) => m + 1));
 
   return (
@@ -219,6 +237,15 @@ export default function CalendarScreen() {
             ))}
           </View>
         </View>
+
+        {savedFailed ? (
+          <View style={styles.savedFailed} accessibilityRole="alert">
+            <SynthText variant="meta" style={styles.savedFailedTxt}>Could not load the shows you saved.</SynthText>
+            <Pressable onPress={() => void loadSaved()} accessibilityRole="button" style={styles.savedReload}>
+              <Text style={styles.scopeTxtOn}>Reload saved shows</Text>
+            </Pressable>
+          </View>
+        ) : null}
 
         <SynthText variant="meta" color="secondary" style={styles.hint}>
           {coords ? `Shows within ${radiusMiles} miles. Pink days have shows you saved.` : 'Pink days have shows you saved.'}
@@ -326,6 +353,9 @@ const styles = StyleSheet.create({
   iconBtn: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
   title: { flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '700', color: SynthTokens.colors.neutral900 },
   scroll: { padding: SynthTokens.spacing.md, gap: 12 },
+  savedFailed: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 },
+  savedFailedTxt: { flexShrink: 1 },
+  savedReload: { minHeight: 44, justifyContent: 'center' },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
   scope: { flexDirection: 'row', padding: 3, borderRadius: 999, backgroundColor: SynthTokens.colors.neutral100 },
   scopeBtn: { height: 30, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center' },
