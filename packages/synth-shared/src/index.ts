@@ -417,3 +417,17 @@ export {
   withOpenerCategoryRow,
 } from './reviewOpener';
 export { FEED_HORIZON_DAYS } from './feedHorizon';
+export {
+  type EventGuest,
+  type GuestGroups,
+  type GuestRsvp,
+  type GuestScope,
+  filterGuests,
+  groupGuests,
+  guestCountsLabel,
+  guestDisplayName,
+  guestFriendsLabel,
+  guestRsvpFromRelationship,
+  loadEventGuests,
+  sortGuests,
+} from './eventGuests';

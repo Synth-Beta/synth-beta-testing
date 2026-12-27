@@ -29,6 +29,7 @@ Core features and where they are proven (web and mobile must both have it):
 | Signup, onboarding | `packages/synth-shared/src/onboardingRules.test.ts` | `onboarding` |
 | Friends, blocking, reports, review privacy | `db-tests/core-rules.test.mjs` | `blocked-users` |
 | RSVP | `db-tests/core-rules.test.mjs` | `rsvp` |
+| Event guest list | `packages/synth-shared/src/eventGuests.test.ts` | `guest-list` (faked backend, needs no account) |
 | Reviews | `db-tests/core-rules.test.mjs` | `review-edit`, `review-draft` (web), `review-opener` |
 | Feed | none yet | `signed-in` (web), `tabs` (mobile) |
 | Calendar | none yet | `calendar` (web only) |
