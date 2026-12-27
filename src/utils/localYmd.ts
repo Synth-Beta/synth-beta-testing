@@ -9,6 +9,11 @@ export function todayLocalYmd(now = new Date()): string {
   return toLocalYmd(now);
 }
 
+/** Midnight at the start of the viewer's day, for `event_date` queries. */
+export function localStartOfTodayIso(now = new Date()): string {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+}
+
 /** Local calendar yyyy-mm-dd for an event row `event_date` value. */
 export function eventDateToLocalYmd(raw: unknown): string | null {
   const s = String(raw ?? '').trim();

@@ -44,15 +44,16 @@ export default function VenuePage() {
         }
 
         if (isUuid(decodedParam)) {
-          const { data: venue } = await supabase
+          const { data: venue, error } = await supabase
             .from('venues')
             .select('id, name')
             .eq('id', decodedParam)
             .maybeSingle();
 
           if (!cancelled) {
-            setResolvedVenueId(decodedParam);
-            setResolvedVenueName(venue?.name || '');
+            // A failed lookup still opens the page, which offers a retry; a missing venue is "not found".
+            setResolvedVenueId(venue?.id || (error ? decodedParam : null));
+            setResolvedVenueName(venue?.name || (error ? 'Venue' : ''));
           }
           return;
         }

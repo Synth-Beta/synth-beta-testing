@@ -46,6 +46,7 @@ export function ArtistFollowButton({
   };
   const [followerCount, setFollowerCount] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [artistId, setArtistId] = useState<string | null>(propArtistId || null);
   const [resolvedArtistId, setResolvedArtistId] = useState<string | null>(null);
 // Resolve artist UUID from jambaseArtistId or name if needed
@@ -156,6 +157,7 @@ export function ArtistFollowButton({
     }
 
     setLoading(true);
+    setFailed(false);
 
     try {
       const newIsFollowing = !isFollowing;
@@ -226,7 +228,8 @@ export function ArtistFollowButton({
       onFollowChange?.(newIsFollowing);
     } catch (error) {
       console.error('Error toggling follow:', error);
-      } finally {
+      setFailed(true);
+    } finally {
       setLoading(false);
     }
   };
@@ -241,6 +244,7 @@ export function ArtistFollowButton({
   }
 
   return (
+    <>
     <Button
       variant={isFollowing ? 'default' : variant}
       size={size}
@@ -262,6 +266,8 @@ export function ArtistFollowButton({
         {showFollowerCount && followerCount > 0 && ` (${followerCount})`}
       </span>
     </Button>
+    {failed ? <p role="alert" className="text-sm text-destructive">Could not save. Please try again.</p> : null}
+    </>
   );
 }
 

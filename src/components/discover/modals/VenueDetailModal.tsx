@@ -21,7 +21,8 @@ import { UniversalShareModal } from '@/components/share/UniversalShareModal';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { useModalHeaderTitle } from '@/hooks/useModalHeaderTitle';
 import { useDetailModalLayout, DETAIL_MODAL_Z } from '@/hooks/useDetailModalLayout';
-import { todayLocalYmd } from '@/utils/localYmd';
+import { venueScore } from '@synth/shared';
+import { isEventUpcomingLocalDay, localStartOfTodayIso } from '@/utils/localYmd';
 
 interface VenueDetailModalProps {
   isOpen: boolean;
@@ -37,17 +38,18 @@ const INITIAL_UPCOMING_COUNT = 5;
 const INITIAL_PAST_COUNT = 3;
 const LOAD_MORE_COUNT = 10;
 const UPCOMING_PAGE_SIZE = 1000;
+const PAST_EVENTS_LIMIT = 200;
 
 async function fetchUpcomingEventPages(venueId: string, offset: number): Promise<any[]> {
   const rows: any[] = [];
   let from = offset;
-  const todayYmd = todayLocalYmd();
+  const todayStart = localStartOfTodayIso();
   while (true) {
     const { data, error } = await supabase
       .from('events')
       .select('*')
       .eq('venue_id', venueId)
-      .gte('event_date', todayYmd)
+      .gte('event_date', todayStart)
       .order('event_date', { ascending: true })
       .range(from, from + UPCOMING_PAGE_SIZE - 1);
     if (error || !data?.length) break;
@@ -58,7 +60,11 @@ async function fetchUpcomingEventPages(venueId: string, offset: number): Promise
   return rows;
 }
 
-export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
+/** Remounts per venue, so one venue's photo, rating or late answer never shows on another's page. */
+export const VenueDetailModal: React.FC<VenueDetailModalProps> = (props) =>
+  props.isOpen ? <VenueDetailPage key={props.venueId} {...props} /> : null;
+
+const VenueDetailPage: React.FC<VenueDetailModalProps> = ({
   isOpen,
   onClose,
   venueId,
@@ -77,6 +83,7 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
   const [averageRating, setAverageRating] = useState<number | null>(null);
   const [totalReviews, setTotalReviews] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [upcomingShown, setUpcomingShown] = useState(INITIAL_UPCOMING_COUNT);
   const [pastShown, setPastShown] = useState(INITIAL_PAST_COUNT);
   const [reviewsShown, setReviewsShown] = useState(3);
@@ -187,28 +194,31 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
   const loadVenueData = async () => {
     try {
       setLoading(true);
+      setLoadFailed(false);
 
       // Wave 1: upcoming events, past events, venue details, direct reviews in parallel.
       // Upcoming is queried separately so a large past-events backlog cannot
       // push far-future dates past PostgREST's default row cap.
       // No public filter on reviews: RLS also returns friends-only ones to friends, and the card labels them.
       // They stay out of the average and the count.
-      const todayYmd = todayLocalYmd();
+      const todayStart = localStartOfTodayIso();
       const [upcomingRes, pastRes, venueRes, directReviewsRes] = await Promise.all([
-        supabase.from('events').select('*').eq('venue_id', venueId).gte('event_date', todayYmd).order('event_date', { ascending: true }).limit(UPCOMING_PAGE_SIZE),
-        supabase.from('events').select('*').eq('venue_id', venueId).lt('event_date', todayYmd).order('event_date', { ascending: false }),
-        supabase.from('venues').select('id, name, state, latitude, longitude, street_address, zip, country').eq('id', venueId).maybeSingle(),
+        supabase.from('events').select('*').eq('venue_id', venueId).gte('event_date', todayStart).order('event_date', { ascending: true }).limit(UPCOMING_PAGE_SIZE),
+        supabase.from('events').select('*').eq('venue_id', venueId).lt('event_date', todayStart).order('event_date', { ascending: false }).limit(PAST_EVENTS_LIMIT),
+        supabase.from('venues').select('id, name, city, state, latitude, longitude, street_address, zip, country').eq('id', venueId).maybeSingle(),
         supabase.from('reviews').select(reviewSelect).eq('venue_id', venueId).eq('is_draft', false).order('created_at', { ascending: false })
       ]);
+
+      const failed = [upcomingRes, pastRes, venueRes, directReviewsRes].find(res => res.error);
+      if (failed) throw failed.error;
 
       const upcomingData = upcomingRes.data || [];
       const pastData = pastRes.data || [];
       const eventsData = [...upcomingData, ...pastData];
-      const eventsError = upcomingRes.error || pastRes.error;
       const venueData = venueRes.data;
 
-      if (eventsError) console.warn('Error fetching venue events:', eventsError);
       if (venueData) {
+        if (venueData.city) setVenueCity(venueData.city);
         if (venueData.state) setVenueState(venueData.state);
         if (venueData.latitude != null) setLatitude(Number(venueData.latitude));
         if (venueData.longitude != null) setLongitude(Number(venueData.longitude));
@@ -224,7 +234,9 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
         if (firstEvent.longitude) setLongitude(Number(firstEvent.longitude));
       }
 
-      const eventIds = eventsData.map(e => e.id);
+      // Past shows only: nobody reviews a show that has not happened, and hundreds of ids
+      // make a web address too long to send.
+      const eventIds = pastData.map(e => e.id);
       const directReviews = directReviewsRes.data || [];
 
       // Wave 2: event-linked reviews
@@ -250,8 +262,8 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
       const publicReviews = uniqueReviews.filter(r => r.is_public !== false);
       if (publicReviews.length > 0) {
         const ratings = publicReviews
-          .map(r => r.venue_rating || r.rating)
-          .filter((r): r is number => typeof r === 'number' && !isNaN(r) && r > 0);
+          .map(venueScore)
+          .filter((r): r is number => r != null);
         if (ratings.length > 0) setAverageRating(ratings.reduce((sum, r) => sum + r, 0) / ratings.length);
         setTotalReviews(publicReviews.length);
       }
@@ -333,6 +345,7 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
 
     } catch (error) {
       console.error('Error loading venue data:', error);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -346,7 +359,7 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
     }
     setLoadingAllUpcoming(true);
     try {
-      const extra = await fetchUpcomingEventPages(venueId, events.filter(e => new Date(e.event_date) >= new Date()).length);
+      const extra = await fetchUpcomingEventPages(venueId, events.filter(e => isEventUpcomingLocalDay(e.event_date)).length);
       if (extra.length > 0) {
         setEvents(prev => {
           const seen = new Set(prev.map(e => e.id));
@@ -362,8 +375,8 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
 
   if (!isOpen) return null;
 
-  const upcomingEvents = events.filter(e => new Date(e.event_date) >= new Date());
-  const pastEvents = events.filter(e => new Date(e.event_date) < new Date());
+  const upcomingEvents = events.filter(e => isEventUpcomingLocalDay(e.event_date));
+  const pastEvents = events.filter(e => !isEventUpcomingLocalDay(e.event_date));
 
   const hasMoreUpcoming = upcomingEvents.length > upcomingShown;
   const hasMorePast = pastEvents.length > pastShown;
@@ -549,6 +562,13 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
               />
               <span className="sr-only">Loading venue information...</span>
           </div>
+        ) : loadFailed ? (
+            <div role="alert" style={{ padding: '60px 0', textAlign: 'center' }}>
+              <p style={{ ...textStyles.body, color: 'var(--neutral-600)' }}>Could not load this venue. Check your connection.</p>
+              <button type="button" onClick={() => void loadVenueData()} style={{ ...loadMoreButtonStyle, margin: '0 auto' }}>
+                Try again
+              </button>
+            </div>
         ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
               {/* Hero: name, place, one stats line */}
@@ -574,9 +594,8 @@ export const VenueDetailModal: React.FC<VenueDetailModalProps> = ({
 
                 {/* Follow Button */}
                   <VenueFollowButton
+                    venueId={venueId}
                     venueName={venueName}
-                    venueCity={venueCity || undefined}
-                    venueState={venueState || undefined}
                     userId={currentUserId}
                   />
             </div>

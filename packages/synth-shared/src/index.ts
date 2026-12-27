@@ -417,3 +417,4 @@ export {
   withOpenerCategoryRow,
 } from './reviewOpener';
 export { FEED_HORIZON_DAYS } from './feedHorizon';
+export { venueScore } from './venueScore';

@@ -1157,8 +1157,8 @@ export const MainApp = ({ onSignOut }: MainAppProps) => {
           onDismiss={() => setShowOnboardingReminder(false)}
         />
       )}
-      {/* Global Discover-style header for artist/venue detail modals opened from anywhere */}
-      {isGlobalArtistOrVenueOpen && (
+      {/* Header for artist/venue pages opened from anywhere. On desktop the page draws its own. */}
+      {isGlobalArtistOrVenueOpen && layoutMode !== 'web-desktop' && (
         <MobileHeader
           alignLeft={true}
           leftIcon="left"

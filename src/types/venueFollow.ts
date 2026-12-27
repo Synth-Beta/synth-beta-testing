@@ -3,6 +3,8 @@
 export interface VenueFollow {
   id: string;
   user_id: string;
+  /** Missing on unfollow events, which only carry the row id. */
+  venue_id?: string;
   venue_name: string;
   venue_city?: string;
   venue_state?: string;
