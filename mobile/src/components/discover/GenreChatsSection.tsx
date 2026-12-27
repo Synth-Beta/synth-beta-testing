@@ -2,7 +2,7 @@
  * GenreChatsSection — horizontal scroll of genre community chat cards.
  * Shown at the top of the Messages tab, above the chat list.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
     ActivityIndicator,
     Pressable,
@@ -102,11 +102,7 @@ export function GenreChatsSection({ currentUserId }: Props) {
         setLoading(false);
     }, [currentUserId]);
 
-    useEffect(() => {
-        void loadGenres();
-    }, [loadGenres]);
-
-    // Reload when user returns to the discover tab so join state stays accurate
+    // First open, and again on return so join state stays accurate
     useFocusEffect(useCallback(() => {
         void loadGenres();
     }, [loadGenres]));

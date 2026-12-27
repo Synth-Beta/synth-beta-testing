@@ -1,4 +1,4 @@
-import { getSimilarUsersToFriend, rankFriendSuggestionsForRail, getEventsFromRankedArtists, JUST_ANNOUNCED_LABEL, FEED_HORIZON_DAYS } from '@synth/shared';
+import { shareInFlight, getSimilarUsersToFriend, rankFriendSuggestionsForRail, getEventsFromRankedArtists, JUST_ANNOUNCED_LABEL, FEED_HORIZON_DAYS } from '@synth/shared';
 import { supabase } from '../integrations/supabase/client';
 import { BucketListService } from './bucketListService';
 import { ReviewEngagementService } from './reviewEngagementService';
@@ -514,22 +514,27 @@ export class HomeFeedService {
             });
     }
 
+    /** Accepted friends, stored in either direction. Home asks twice at once; that is one query. */
+    private static getFriendIds(userId: string): Promise<string[]> {
+        return shareInFlight(`home-friends:${userId}`, async () => {
+            const { data, error } = await supabase
+                .from('user_relationships')
+                .select('user_id, related_user_id')
+                .eq('relationship_type', 'friend')
+                .eq('status', 'accepted')
+                .or(`user_id.eq.${userId},related_user_id.eq.${userId}`);
+            if (error) throw error;
+            return (data ?? []).map(r => (r.user_id === userId ? r.related_user_id : r.user_id));
+        });
+    }
+
     /**
      * Recent public reviews from everyone except the viewer. Friends only change
      * connection_degree (1 = friend, 2 = anyone else) for the card label.
      */
     static async getNetworkReviews(userId: string, limit = 20): Promise<NetworkReview[]> {
         try {
-            const { data: friends, error: friendsError } = await supabase
-                .from('user_relationships')
-                .select('user_id, related_user_id')
-                .eq('relationship_type', 'friend')
-                .eq('status', 'accepted')
-                .or(`user_id.eq.${userId},related_user_id.eq.${userId}`);
-
-            if (friendsError) throw friendsError;
-
-            const friendIdSet = new Set((friends ?? []).map(f => (f.user_id === userId ? f.related_user_id : f.user_id)));
+            const friendIdSet = new Set(await this.getFriendIds(userId));
 
             const selectFields = `
           id,
@@ -675,18 +680,8 @@ export class HomeFeedService {
      */
     static async getNetworkEvents(userId: string, limit = 30): Promise<NetworkEvent[]> {
         try {
-            // Bidirectional friends query (relationship can be stored either direction)
-            const { data: rels, error: relsError } = await supabase
-                .from('user_relationships')
-                .select('user_id, related_user_id')
-                .eq('status', 'accepted')
-                .eq('relationship_type', 'friend')
-                .or(`user_id.eq.${userId},related_user_id.eq.${userId}`);
-            if (relsError) console.warn('[homeFeedService] rels query failed', relsError);
-
-            if (!rels || rels.length === 0) return [];
-
-            const friendIds = rels.map(r => r.user_id === userId ? r.related_user_id : r.user_id);
+            const friendIds = await this.getFriendIds(userId);
+            if (friendIds.length === 0) return [];
 
             // Get all interested/going rows for those friends, including event + user info
             const { data: rows, error } = await supabase

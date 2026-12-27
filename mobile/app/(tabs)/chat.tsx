@@ -61,10 +61,7 @@ export default function ChatListScreen() {
     setRefreshing(false);
   }, []);
 
-  useEffect(() => {
-    void loadChats();
-  }, [loadChats]);
-
+  // Also runs on first open, so there is no separate mount load.
   useFocusEffect(
     useCallback(() => {
       void loadChats();
