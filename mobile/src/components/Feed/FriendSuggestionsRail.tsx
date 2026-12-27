@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
+import { showToast } from '../Toast';
 import { Check, UserPlus, X } from 'lucide-react-native';
 import { createFriendRequest } from '@synth/shared';
 import { supabase } from '../../integrations/supabase/client';
@@ -16,7 +17,6 @@ import { SynthTokens } from '../../tokens/SynthTokens';
 import type { FriendSuggestion } from '../../services/homeFeedService';
 import { PressableScale } from '../../motion/PressableScale';
 import { SkeletonBox } from '../skeletons';
-import { showToast } from '../Toast';
 
 interface FriendSuggestionsRailProps {
   suggestions: FriendSuggestion[];
