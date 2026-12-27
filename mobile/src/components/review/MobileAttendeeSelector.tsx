@@ -73,7 +73,7 @@ export function MobileAttendeeSelector({ value, onChange, userId, metOnSynth, on
                 avatar_url: f.avatar_url ?? undefined,
             })));
             setFriendsLoaded(true);
-        });
+        }).catch((e) => console.warn('[attendees] friends', e));
         return () => { cancelled = true; };
     }, [userId]);
 

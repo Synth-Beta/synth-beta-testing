@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X, Check, ArrowLeft } from 'lucide-react-native';
 import { supabase } from '../src/integrations/supabase/client';
 import { SynthText } from '../src/components/SynthText';
+import { LoadFailed } from '../src/components/LoadFailed';
 import { SynthTokens } from '../src/tokens/SynthTokens';
 import { getFriendsForProfile, type ProfileFriend } from '../src/services/friendsService';
 import { ChatService } from '../src/services/chatService';
@@ -42,6 +43,7 @@ export default function NewChatScreen() {
     const [selfId, setSelfId] = useState<string | null>(null);
     const [friends, setFriends] = useState<ProfileFriend[]>([]);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
     const [selected, setSelected] = useState<ProfileFriend[]>([]);
     const [groupName, setGroupName] = useState('');
     const [creating, setCreating] = useState(false);
@@ -52,8 +54,13 @@ export default function NewChatScreen() {
         const user = session?.user ?? null;
         if (!user) { setLoading(false); return; }
         setSelfId(user.id);
-        const data = await getFriendsForProfile(user.id);
-        setFriends(data);
+        try {
+            setFriends(await getFriendsForProfile(user.id));
+            setFailed(false);
+        } catch (e) {
+            console.warn('[newChat] friends', e);
+            setFailed(true);
+        }
         setLoading(false);
     }, []);
 
@@ -180,6 +187,8 @@ export default function NewChatScreen() {
                 <View style={styles.center}>
                     <ActivityIndicator color={PINK} />
                 </View>
+            ) : failed && friends.length === 0 ? (
+                <LoadFailed message="Could not load your friends." onRetry={() => { setLoading(true); void load(); }} />
             ) : filteredFriends.length === 0 ? (
                 <View style={styles.center}>
                     <SynthText variant="meta" color="secondary">

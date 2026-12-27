@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { View, StyleSheet, ScrollView, Pressable, ActivityIndicator, Alert } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,12 +16,11 @@ import { MyEventsService, type InterestedEventItem } from '../../src/services/my
 import { PassportService, type ProfileTimelineItem, type ProfileStats } from '../../src/services/passportService';
 import { EventService } from '../../src/services/eventService';
 import { NotificationService } from '../../src/services/notificationService';
-import { createFriendRequest } from '@synth/shared';
+import { createFriendRequest, fetchFriendStatus, type FriendStatus } from '@synth/shared';
+import { LoadFailed } from '../../src/components/LoadFailed';
 import { showToast } from '../../src/components/Toast';
 import { leaveAfterBlock } from '../../src/components/leaveAfterBlock';
 import { promptReportUser } from '../../src/components/promptReportUser';
-
-type FriendStatus = 'none' | 'pending_sent' | 'pending_received' | 'friends';
 
 export default function PublicUserProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -40,105 +39,98 @@ export default function PublicUserProfileScreen() {
   const [interestedEvents, setInterestedEvents] = useState<InterestedEventItem[]>([]);
   const [timeline, setTimeline] = useState<ProfileTimelineItem[]>([]);
   const [profileStats, setProfileStats] = useState<ProfileStats | null>(null);
-  const [friendStatus, setFriendStatus] = useState<FriendStatus>('none');
+  const [friendStatus, setFriendStatus] = useState<FriendStatus | 'unknown'>('unknown');
+  const [loadFailed, setLoadFailed] = useState(false);
+  const loadIdRef = useRef(0);
   const [friendLoading, setFriendLoading] = useState(false);
   const [pendingRequestId, setPendingRequestId] = useState<string | null>(null);
   const [isBlocked, setIsBlocked] = useState(false);
 
+  const refreshFriendStatus = useCallback(async () => {
+    if (!id || !selfId || id === selfId) return;
+    try {
+      const next = await fetchFriendStatus(supabase as any, selfId, id);
+      setFriendStatus(next.status);
+      setPendingRequestId(next.requestId);
+    } catch (e) {
+      console.warn('[publicProfile] friend status', e);
+      setFriendStatus('unknown');
+    }
+  }, [id, selfId]);
+
   const load = useCallback(async () => {
     if (!id) return;
+    // A slow answer about one person must not land on the next person's screen.
+    const loadId = ++loadIdRef.current;
+    const current = () => loadIdRef.current === loadId;
     setLoading(true);
+    setLoadFailed(false);
+    setProfileStats(null);
+    setFriendStatus('unknown');
+    setPendingRequestId(null);
+    setIsBlocked(false);
+    setInterestedEvents([]);
+    setTimeline([]);
     try {
-      setProfileStats(null);
-      setFriendStatus('none');
-      setPendingRequestId(null);
-      setIsBlocked(false);
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      const user = session?.user ?? null;
-      setSelfId(user?.id ?? null);
-      const { data } = await supabase
-        .from('users')
-        .select('name, username, avatar_url, bio, is_public_profile')
-        .eq('user_id', id)
-        .maybeSingle();
-      if (data) {
-        setProfile({
-          name: (data as any).name ?? null,
-          username: (data as any).username ?? null,
-          avatar_url: (data as any).avatar_url ?? null,
-          bio: (data as any).bio ?? null,
-          is_public_profile: Boolean((data as any).is_public_profile),
+      const me = session?.user?.id ?? null;
+      if (!current()) return;
+      setSelfId(me);
+      const other = me && me !== id ? me : null;
+
+      // These fill in by themselves. None of them may hold up the page or hide it by failing.
+      const optional = <T,>(what: string, work: PromiseLike<T>, use: (value: T) => void) =>
+        void Promise.resolve(work).then(
+          (value) => { if (current()) use(value); },
+          (e) => console.warn(`[publicProfile] ${what}`, e?.message ?? e)
+        );
+      optional('interested', MyEventsService.getInterestedEvents(id), setInterestedEvents);
+      optional('timeline', PassportService.getTimeline(id), setTimeline);
+      optional('stats', PassportService.getProfileStats(id), setProfileStats);
+      if (other) {
+        optional('block status', supabase.rpc('is_user_blocked', { p_user_id: id, p_by_user_id: other }), ({ data, error }) => {
+          if (error) console.warn('[publicProfile] block status', error.message);
+          setIsBlocked(data === true);
         });
-      } else {
-        setProfile(null);
       }
 
-      try {
-        const items = await MyEventsService.getInterestedEvents(id);
-        setInterestedEvents(items);
-      } catch (interestedError) {
-        console.warn('[publicProfile] interested', interestedError);
-        setInterestedEvents([]);
-      }
-
-      const t = await PassportService.getTimeline(id);
-      setTimeline(t);
-
-      try {
-        const stats = await PassportService.getProfileStats(id);
-        setProfileStats(stats);
-      } catch (statsError: any) {
-        console.warn('[publicProfile] stats', statsError?.message || statsError);
-        setProfileStats(null);
-      }
-
-      // Friendship status (only relevant when viewing someone else's profile)
-      if (user?.id && user.id !== id) {
-        const { data: blocked, error: blockedError } = await supabase.rpc('is_user_blocked', {
-          p_user_id: id,
-          p_by_user_id: user.id,
-        });
-        if (blockedError) console.warn('[publicProfile] block status', blockedError.message);
-        setIsBlocked(blocked === true);
-
-        const { data: relRows } = await supabase
-          .from('user_relationships')
-          .select('id, user_id, related_user_id, status')
-          .in('status', ['pending', 'accepted'])
-          .eq('relationship_type', 'friend')
-          .or(
-            `and(user_id.eq.${user.id},related_user_id.eq.${id}),and(user_id.eq.${id},related_user_id.eq.${user.id})`
-          )
-          .limit(1);
-        if (relRows && relRows.length > 0) {
-          const rel = relRows[0] as {
-            id: string;
-            user_id: string;
-            related_user_id: string;
-            status: string;
-          };
-          if (rel.status === 'accepted') {
-            setFriendStatus('friends');
-            setPendingRequestId(null);
-          } else if (rel.status === 'pending') {
-            const sentByMe = rel.user_id === user.id;
-            setFriendStatus(sentByMe ? 'pending_sent' : 'pending_received');
-            // Both directions need the id: cancel (sent) and accept (received). Storing null for a
-            // received request made "Accept" on this profile always fail.
-            setPendingRequestId(rel.id);
-          } else {
-            setFriendStatus('none');
-            setPendingRequestId(null);
-          }
-        } else {
-          setFriendStatus('none');
-          setPendingRequestId(null);
-        }
-      }
+      const [{ data, error }, friend] = await Promise.all([
+        supabase
+          .from('users')
+          .select('name, username, avatar_url, bio, is_public_profile')
+          .eq('user_id', id)
+          .maybeSingle(),
+        other
+          ? fetchFriendStatus(supabase as any, other, id).catch((e) => {
+              console.warn('[publicProfile] friend status', e);
+              return null;
+            })
+          : null,
+      ]);
+      if (!current()) return;
+      if (error) throw error;
+      setFriendStatus(friend?.status ?? 'unknown');
+      setPendingRequestId(friend?.requestId ?? null);
+      setProfile(
+        data
+          ? {
+              name: data.name ?? null,
+              username: data.username ?? null,
+              avatar_url: data.avatar_url ?? null,
+              bio: data.bio ?? null,
+              is_public_profile: Boolean(data.is_public_profile),
+            }
+          : null
+      );
+    } catch (e) {
+      if (!current()) return;
+      console.warn('[publicProfile] load', e);
+      setProfile(null);
+      setLoadFailed(true);
     } finally {
-      setLoading(false);
+      if (current()) setLoading(false);
     }
   }, [id]);
 
@@ -189,6 +181,7 @@ export default function PublicUserProfileScreen() {
                 }
               } catch (e) {
                 console.warn('[publicProfile] unfriend', e);
+                showToast('Please try again.', { title: 'Could not unfriend' });
               } finally {
                 setFriendLoading(false);
               }
@@ -224,6 +217,7 @@ export default function PublicUserProfileScreen() {
                 }
               } catch (e) {
                 console.warn('[publicProfile] cancel friend request', e);
+                showToast('Please try again.', { title: 'Could not cancel request' });
               } finally {
                 setFriendLoading(false);
               }
@@ -246,7 +240,9 @@ export default function PublicUserProfileScreen() {
     }
     setFriendLoading(true);
     try {
-    if (friendStatus === 'pending_received') {
+    if (friendStatus === 'unknown') {
+      await refreshFriendStatus();
+    } else if (friendStatus === 'pending_received') {
       // Same RPC as the notifications feed: it also clears the request notification, and a
       // direct update that RLS blocks would otherwise show "Friends" with nothing changed.
       const accepted = pendingRequestId
@@ -267,34 +263,20 @@ export default function PublicUserProfileScreen() {
     } else {
       // Send a new friend request
       const result = await createFriendRequest(supabase as any, id);
-      if (result.ok) {
-        setFriendStatus('pending_sent');
-        if (result.requestId) {
-          setPendingRequestId(result.requestId);
-        } else {
-          const { data } = await supabase
-            .from('user_relationships')
-            .select('id')
-            .eq('user_id', selfId)
-            .eq('related_user_id', id)
-            .eq('relationship_type', 'friend')
-            .eq('status', 'pending')
-            .maybeSingle();
-          setPendingRequestId((data as { id?: string } | null)?.id ?? null);
-        }
+      if (!result.ok && result.kind === 'network') {
+        showToast('Check your connection and try again.', { title: 'Could not send request' });
       } else {
-        showToast(
-          result.kind === 'business' ? (result.message || 'A request between you already exists.') : 'Check your connection and try again.',
-          { title: 'Could not send request' },
-        );
+        // Ask again rather than assume "sent": if they had already asked you, this made you friends.
+        await refreshFriendStatus();
       }
     }
     } catch (e) {
       console.warn('[publicProfile] friend action', e);
+      showToast('Please try again.', { title: 'Something went wrong' });
     } finally {
       setFriendLoading(false);
     }
-  }, [id, selfId, friendStatus, pendingRequestId, confirmAndUnfriend, confirmAndCancelRequest]);
+  }, [id, selfId, friendStatus, pendingRequestId, confirmAndUnfriend, confirmAndCancelRequest, refreshFriendStatus]);
 
   const setBlocked = async (block: boolean) => {
     // supabase-js returns errors instead of throwing.
@@ -368,6 +350,8 @@ export default function PublicUserProfileScreen() {
         </View>
         {loading ? (
           <ProfileScreenSkeleton />
+        ) : loadFailed ? (
+          <LoadFailed message="Could not load this profile. Check your connection." onRetry={() => void load()} />
         ) : !profile ? (
           <View style={styles.centered}>
             <SynthText variant="body" color="secondary">
@@ -437,18 +421,21 @@ export default function PublicUserProfileScreen() {
                   style={[
                     styles.friendBtn,
                     friendStatus === 'friends' && styles.friendBtnDone,
-                    friendStatus === 'pending_sent' && styles.friendBtnPending,
+                    (friendStatus === 'pending_sent' || friendStatus === 'unknown') && styles.friendBtnPending,
                     friendStatus === 'pending_received' && styles.friendBtnReceived,
                   ]}
                   accessibilityLabel={
                     friendStatus === 'friends' ? 'Friends' :
                     friendStatus === 'pending_sent' ? 'Request sent' :
                     friendStatus === 'pending_received' ? 'Accept friend request' :
+                    friendStatus === 'unknown' ? 'Load friend status again' :
                     'Add friend'
                   }
                 >
                   {friendLoading ? (
-                    <ActivityIndicator size="small" color="#FFFDFA" />
+                    <ActivityIndicator size="small" color={friendStatus === 'unknown' || friendStatus === 'pending_sent' ? SynthTokens.colors.brandPink500 : '#FFFDFA'} />
+                  ) : friendStatus === 'unknown' ? (
+                    <SynthText variant="meta" style={styles.friendBtnTxtPink}>Could not load friend status. Try again</SynthText>
                   ) : friendStatus === 'friends' ? (
                     <><UserCheck size={16} color="#FFFDFA" /><SynthText variant="meta" style={styles.friendBtnTxt}>Friends</SynthText></>
                   ) : friendStatus === 'pending_sent' ? (

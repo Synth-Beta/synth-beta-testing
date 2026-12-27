@@ -354,11 +354,12 @@ export class VenueFollowService {
       const venueMap = new Map<string, any>();
       
       if (venueIds.length > 0) {
-        const { data: venues } = await supabase
+        const { data: venues, error: venuesError } = await supabase
           .from('venues')
           .select('id, name, image_url, street_address, state, country, zip')
           .in('id', venueIds);
-        
+        if (venuesError) throw venuesError;
+
         if (venues) {
           venues.forEach((venue: any) => {
             venueMap.set(venue.id, venue);
@@ -394,8 +395,7 @@ export class VenueFollowService {
       });
     } catch (error) {
       console.error('Error getting followed venues:', error);
-      // Return empty array instead of throwing to prevent blocking the UI
-      return [];
+      throw error;
     }
   }
 

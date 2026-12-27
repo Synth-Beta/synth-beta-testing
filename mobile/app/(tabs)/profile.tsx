@@ -10,6 +10,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { SynthText } from '../../src/components/SynthText';
+import { LoadFailed } from '../../src/components/LoadFailed';
 import { SynthTokens } from '../../src/tokens/SynthTokens';
 import { PassportService, ProfileTimelineItem, ProfileStats } from '../../src/services/passportService';
 import { HomeFeedService, FriendSuggestion } from '../../src/services/homeFeedService';
@@ -66,6 +67,7 @@ export default function ProfileScreen() {
   const eventsPanelRef = useRef<ProfileMyEventsPanelHandle>(null);
   const reviewsListRef = useRef<FlatList<{ key: string }>>(null);
   const scrollRef = useRef<ScrollView>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const hasLoadedOnceRef = useRef(false);
   const interestedLoadedRef = useRef(false);
@@ -135,8 +137,10 @@ export default function ProfileScreen() {
         console.warn('[profile] users row:', userRowError.message);
       }
 
-      setUser(userRowError || !userData ? null : userData);
-      setStats(statsData);
+      setLoadFailed(Boolean(userRowError));
+      // Keep what is already on screen when a refresh fails.
+      if (userData) setUser(userData);
+      if (statsData) setStats(statsData);
       hasLoadedOnceRef.current = true;
       setHasLoadedOnce(true);
 
@@ -144,6 +148,7 @@ export default function ProfileScreen() {
       return authUser.id;
     } catch (e) {
       console.warn('[profile] loadProfile', e);
+      setLoadFailed(true);
       return null;
     } finally {
       setLoading(false);
@@ -168,8 +173,8 @@ export default function ProfileScreen() {
     void loadInterested(authUserId);
   }, [authUserId, profileTab, loadInterested]);
 
-  const handle = user?.username ? `@${user.username}` : '@username';
-  const displayName = user?.name || 'Your Profile';
+  const handle = user?.username ? `@${user.username}` : '';
+  const displayName = user?.name || 'Your profile';
 
   const openInstagram = useCallback(async () => {
     const raw = user?.instagram_handle?.trim();
@@ -291,6 +296,9 @@ export default function ProfileScreen() {
 
   const listHeaderAboveTabs = (
     <>
+      {loadFailed && !user ? (
+        <LoadFailed message="Could not load your profile. Check your connection." onRetry={() => void onEventsRefresh()} />
+      ) : null}
       <View style={styles.profileCard}>
         <View style={styles.cardTop}>
           <SafeImage
@@ -312,15 +320,15 @@ export default function ProfileScreen() {
             ) : null}
             <View style={styles.statsRow}>
               <Pressable style={styles.statCol} onPress={goToFriends} accessibilityRole="button">
-                <Text style={styles.statNum}>{stats?.friend_count ?? 0}</Text>
+                <Text style={styles.statNum}>{stats?.friend_count ?? '–'}</Text>
                 <Text style={styles.statLbl}>Friends</Text>
               </Pressable>
               <Pressable style={styles.statCol} onPress={goToFollowing} accessibilityRole="button">
-                <Text style={styles.statNum}>{stats?.following_count ?? 0}</Text>
+                <Text style={styles.statNum}>{stats?.following_count ?? '–'}</Text>
                 <Text style={styles.statLbl}>Following</Text>
               </Pressable>
               <Pressable style={styles.statCol} onPress={goToEventsStat} accessibilityRole="button">
-                <Text style={styles.statNum}>{stats?.reviewed_events_count ?? 0}</Text>
+                <Text style={styles.statNum}>{stats?.reviewed_events_count ?? '–'}</Text>
                 <Text style={styles.statLbl}>Events</Text>
               </Pressable>
             </View>

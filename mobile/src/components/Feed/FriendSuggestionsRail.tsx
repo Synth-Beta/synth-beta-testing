@@ -16,6 +16,7 @@ import { SynthTokens } from '../../tokens/SynthTokens';
 import type { FriendSuggestion } from '../../services/homeFeedService';
 import { PressableScale } from '../../motion/PressableScale';
 import { SkeletonBox } from '../skeletons';
+import { showToast } from '../Toast';
 
 interface FriendSuggestionsRailProps {
   suggestions: FriendSuggestion[];
@@ -103,6 +104,7 @@ export const FriendSuggestionsRail: React.FC<FriendSuggestionsRailProps> = ({ su
       try {
         const result = await createFriendRequest(supabase, userId);
         if (!result.ok && result.kind === 'network') {
+          showToast('Check your connection and try again.', { title: 'Could not send request' });
           return;
         }
         setSentUserIds(prev => new Set(prev).add(userId));
