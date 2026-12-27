@@ -212,6 +212,8 @@ export const HomeFeed: React.FC<HomeFeedProps> = ({
     .map(ne => ({
     event_id: ne.event_id,
     title: ne.title,
+    artist_id: ne.artist_id,
+    venue_id: ne.venue_id,
     artist_name: ne.artist_name,
     venue_name: ne.venue_name,
     venue_city: ne.venue_city,

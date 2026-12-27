@@ -9,7 +9,6 @@ import { ThreadEventCard, type CardRatings } from './thread/ThreadEventCard';
 import { findPick5Band } from './thread/pick5';
 import { useReviewHighlights } from './thread/useReviewHighlights';
 import { ArtistExclusionService } from '@/services/artistExclusionService';
-import { ToastAction } from '@/components/ui/toast';
 import './thread/thread.css';
 import { Button } from '@/components/ui/button';
 import { SynthLoadingInline, SynthLoader } from '@/components/ui/SynthLoader';
@@ -22,6 +21,7 @@ import { getUserArtistAffinity, boostEventsByArtistAffinity } from '@/services/a
 import { BucketListService } from '@/services/bucketListService';
 import {
   getEventsFromRankedArtists,
+  fetchFeedHidden,
   weaveBucketListIntoFeed,
   BUCKET_LIST_TOP_LIMIT,
   JUST_ANNOUNCED_LABEL,
@@ -31,7 +31,6 @@ import {
   reviewEventMatch,
   type ReviewMatch,
 } from '@synth/shared';
-import { toast } from '@/hooks/use-toast';
 // import { useViewportHeight } from '@/hooks/useViewportHeight';
 import { LocationService } from '@/services/locationService';
 import { getLastKnownLocation, saveLastKnownLocation } from '@/services/locationCacheService';
@@ -310,6 +309,10 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
   const [engagedAtLoad, setEngagedAtLoad] = useState<Set<string>>(new Set());
   const [excludedArtists, setExcludedArtists] = useState<Set<string>>(new Set());
   const [relationsLoaded, setRelationsLoaded] = useState(false);
+  /** The card just used to hide an artist: it turns into a line with Undo, in place. */
+  const [hiddenCard, setHiddenCard] = useState<{ eventId: string; artistId: string; name: string } | null>(null);
+  /** Message under one card. Pop-ups are not drawn on the web app. */
+  const [cardNote, setCardNote] = useState<{ eventId: string; text: string; failed: boolean } | null>(null);
   // Latches true once everything that reshapes the list (reviews, friend shows, saved
   // shows, hidden artists) has arrived, so the feed draws once instead of shuffling.
   const [firstPaintReady, setFirstPaintReady] = useState(false);
@@ -412,36 +415,31 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
     gcTime: 15 * 60 * 1000,    // keep in memory for 15 min so back-nav is instant
   });
 
+  // Mix friend-interested events in with natural spacing (after the pinned shows).
+  // Ones that don't fit wait for later pages rather than being dumped at the end.
+  const weaveFriendShows = useCallback((ranked: UnifiedEventItem[]): UnifiedEventItem[] => {
+    const seen = new Set(ranked.map((e) => e.event_id));
+    const fresh = filterUpcomingFeedItems(extraEvents ?? []).filter((e) => !seen.has(e.event_id));
+    const firstUnpinned = ranked.findIndex((e) => !e.just_announced);
+    const pinnedCount = firstUnpinned < 0 ? ranked.length : firstUnpinned;
+    const rest = ranked.slice(pinnedCount);
+    const placed = planNaturalWeave(rest, fresh.filter((e) => !hiddenEventIds?.has(e.event_id)), {
+      seed: dailySeed(`${currentUserId}:friend-events`),
+      ...FRIEND_EVENT_WEAVE,
+    });
+    const woven = [
+      ...ranked.slice(0, pinnedCount),
+      ...rest.flatMap((item, i) => {
+        const extra = placed.get(i);
+        return extra ? [item, extra] : [item];
+      }),
+    ];
+    return hiddenEventIds?.size ? woven.filter((e) => !hiddenEventIds.has(e.event_id)) : woven;
+  }, [extraEvents, hiddenEventIds, currentUserId]);
+
   useEffect(() => {
     if (cachedFeed) {
-      // Mix friend-interested events in with natural spacing (after the pinned shows).
-      // Ones that don't fit wait for later pages rather than being dumped at the end.
-      let merged = filterUpcomingFeedItems(cachedFeed.events);
-      if (extraEvents && extraEvents.length > 0) {
-        const seen = new Set(merged.map((e) => e.event_id));
-        const fresh = filterUpcomingFeedItems(extraEvents).filter(
-          (e) => !seen.has(e.event_id) && !hiddenEventIds?.has(e.event_id)
-        );
-        if (fresh.length > 0) {
-          const pinnedCount = merged.findIndex((e) => !e.just_announced);
-          const head = pinnedCount < 0 ? merged : merged.slice(0, pinnedCount);
-          const rest = pinnedCount < 0 ? [] : merged.slice(pinnedCount);
-          const placed = planNaturalWeave(rest, fresh, {
-            seed: dailySeed(`${currentUserId}:friend-events`),
-            ...FRIEND_EVENT_WEAVE,
-          });
-          const interleaved: UnifiedEventItem[] = [...head];
-          rest.forEach((item, i) => {
-            interleaved.push(item);
-            const extra = placed.get(i);
-            if (extra) interleaved.push(extra);
-          });
-          merged = interleaved;
-        }
-      }
-      if (hiddenEventIds && hiddenEventIds.size > 0) {
-        merged = merged.filter((e) => !hiddenEventIds.has(e.event_id));
-      }
+      const merged = weaveFriendShows(filterUpcomingFeedItems(cachedFeed.events));
       setAllFetchedEvents(merged);
       setDisplayedEvents(merged.slice(0, PAGE_SIZE));
       setHasMoreFromApi(cachedFeed.hasMore);
@@ -455,7 +453,7 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
       }
       setLoading(false);
     }
-  }, [cachedFeed, extraEvents, currentUserId, hiddenEventIds]);
+  }, [cachedFeed, weaveFriendShows]);
 
   useEffect(() => {
     allFetchedEventsRef.current = allFetchedEvents;
@@ -858,23 +856,14 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
 
   // Load interested events
   useEffect(() => {
-    const interestedPromise = Promise.resolve(
-      supabase
-        .from('user_event_relationships')
-        .select('event_id')
-        .eq('user_id', currentUserId)
-        .in('relationship_type', ['interested', 'going', 'maybe'])
-    )
-      .then(({ data }) => {
-        if (!data) return;
-        const ids = new Set(data.map(r => r.event_id));
-        setInterestedEvents(ids);
-        // Hide already-saved shows on first paint. Newly saved shows are added in
-        // handleInterestToggle (after a short delay so the tap lands).
-        setEngagedAtLoad(new Set(ids));
-      });
-    const excludedPromise = ArtistExclusionService.list(currentUserId).then(setExcludedArtists);
-    void Promise.allSettled([interestedPromise, excludedPromise]).then(() => setRelationsLoaded(true));
+    void fetchFeedHidden(supabase, currentUserId).then(({ savedEventIds, artistIds }) => {
+      setInterestedEvents(savedEventIds);
+      // Hide already-saved shows on first paint. Newly saved shows are added in
+      // handleInterestToggle (after a short delay so the tap lands).
+      setEngagedAtLoad(new Set(savedEventIds));
+      setExcludedArtists(artistIds);
+      setRelationsLoaded(true);
+    });
   }, [currentUserId]);
 
   useEffect(() => {
@@ -910,13 +899,17 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
         const feedFilters = toFeedFilters();
         console.log('🔄 [UnifiedEventsFeed] Refresh filters:', feedFilters);
         
-        const result = await PersonalizationEngineV5.getUnifiedFeed(currentUserId, BATCH_SIZE, 0, feedFilters);
-        const items = filterUpcomingFeedItems(result.events.map((e) => personalEventToItem(e, (e as any).event_type)));
+        // The same recipe as the first load, so friends' and bucket-list shows stay in the feed.
+        const loc = feedFilters?.latitude != null && feedFilters?.longitude != null
+          ? { lat: feedFilters.latitude, lng: feedFilters.longitude }
+          : null;
+        const result = await fetchFeedForLocations(currentUserId, feedFilters ?? {}, loc, null, BATCH_SIZE);
+        const items = weaveFriendShows(filterUpcomingFeedItems(result.events));
         
         setAllFetchedEvents(items);
         setDisplayedEvents(items.slice(0, PAGE_SIZE));
         setHasMoreFromApi(result.hasMore);
-        setApiOffset(items.length);
+        setApiOffset(BATCH_SIZE);
         if (feedFilters?.latitude != null && feedFilters?.longitude != null) {
           lastReloadLocationRef.current = {
             lat: feedFilters.latitude,
@@ -936,7 +929,7 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
         setPullDistance(0);
       }
     };
-  }, [currentUserId, toFeedFilters]);
+  }, [currentUserId, toFeedFilters, weaveFriendShows]);
 
   const handleRefreshButtonClick = useCallback(() => {
     if (isRefreshingRef.current) return;
@@ -1037,6 +1030,7 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
       setDisplayedEvents(prev => prev.map(updateEvent));
     };
     applyInterest(newInterestedState);
+    setCardNote(null);
 
     if (event) {
       void import('@/services/interactionTrackingService')
@@ -1079,7 +1073,7 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
     } catch (error) {
       console.error('Error toggling interest:', error);
       applyInterest(isCurrentlyInterested);
-      toast({ title: "Couldn't save that", description: 'Check your connection and try again.', duration: 4000 });
+      setCardNote({ eventId, text: 'Could not save this show. Please try again.', failed: true });
     }
   };
 
@@ -1089,19 +1083,15 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
     const event = findEvent(eventId);
     const eventUuid = event ? getEventUuid(event) : null;
     if (!eventUuid) {
-      toast({ title: "Can't open chat", description: 'This event is missing an ID.', duration: 4000 });
+      setCardNote({ eventId, text: 'Could not join the chat for this show.', failed: true });
       return;
     }
     try {
       await VerifiedChatService.joinOrOpenVerifiedChat('event', eventUuid, event?.title || 'Event', currentUserId);
-      toast({
-        title: 'Joined event chat',
-        description: 'Find it in your Chats tab to coordinate with others going.',
-        duration: 5000,
-      });
+      setCardNote({ eventId, text: 'You joined the chat for this show. Find it in Messages.', failed: false });
     } catch (error) {
       console.error('Error joining event chat:', error);
-      toast({ title: "Couldn't join chat", description: 'Please try again.', duration: 4000 });
+      setCardNote({ eventId, text: 'Could not join the chat for this show. Please try again.', failed: true });
     }
   };
 
@@ -1118,7 +1108,7 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
     const isVisible = (e: UnifiedEventItem) =>
       !engagedAtLoad.has(e.event_id) &&
       !hiddenEventIds?.has(e.event_id) &&
-      !(e.artist_id && excludedArtists.has(e.artist_id));
+      (e.event_id === hiddenCard?.eventId || !(e.artist_id && excludedArtists.has(e.artist_id)));
     const events = displayedEvents.filter(isVisible);
     const insertAt = insertSectionAfterIndex != null && middleSection != null ? insertSectionAfterIndex : -1;
 
@@ -1146,7 +1136,7 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
     });
     if (insertAt >= events.length) entries.push({ kind: 'section', node: middleSection });
     return entries;
-  }, [displayedEvents, reviewNodes, engagedAtLoad, hiddenEventIds, excludedArtists, insertSectionAfterIndex, middleSection, currentUserId]);
+  }, [displayedEvents, reviewNodes, engagedAtLoad, hiddenEventIds, excludedArtists, hiddenCard, insertSectionAfterIndex, middleSection, currentUserId]);
 
   const threadEvents = threadEntries.flatMap((e) => (e.kind === 'event' ? [e.item] : []));
   const reviewHighlights = useReviewHighlights(
@@ -1179,34 +1169,31 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
       });
 
     hapticLight();
+    setCardNote(null);
     setHidden(true);
+    setHiddenCard({ eventId: event.event_id, artistId, name });
     try {
       await ArtistExclusionService.exclude(currentUserId, artistId);
-      toast({
-        title: `We'll stop recommending ${name}`,
-        description: 'Their shows are hidden from your feed.',
-        duration: 6000,
-        action: (
-          <ToastAction
-            altText="Undo"
-            onClick={async () => {
-              setHidden(false);
-              try {
-                await ArtistExclusionService.restore(currentUserId, artistId);
-              } catch (error) {
-                console.error('Error restoring artist:', error);
-                setHidden(true);
-              }
-            }}
-          >
-            Undo
-          </ToastAction>
-        ),
-      });
     } catch (error) {
       console.error('Error excluding artist:', error);
       setHidden(false);
-      toast({ title: "Couldn't hide that artist", description: 'Please try again.', duration: 4000 });
+      setHiddenCard(null);
+      setCardNote({ eventId: event.event_id, text: `Could not hide ${name}. Please try again.`, failed: true });
+    }
+  };
+
+  const handleUndoHideArtist = async () => {
+    if (!hiddenCard) return;
+    const card = hiddenCard;
+    setHiddenCard(null);
+    setExcludedArtists((prev) => new Set([...prev].filter((id) => id !== card.artistId)));
+    try {
+      await ArtistExclusionService.restore(currentUserId, card.artistId);
+    } catch (error) {
+      console.error('Error restoring artist:', error);
+      setExcludedArtists((prev) => new Set(prev).add(card.artistId));
+      setHiddenCard(card);
+      setCardNote({ eventId: card.eventId, text: `Could not bring ${card.name} back. Please try again.`, failed: true });
     }
   };
 
@@ -1307,6 +1294,25 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
               );
             }
             const event = entry.item;
+            const note = cardNote?.eventId === event.event_id ? (
+              <p role={cardNote.failed ? 'alert' : 'status'} className="px-1 pt-2 text-sm font-medium" style={{ color: cardNote.failed ? 'var(--status-error-500)' : 'var(--neutral-600)' }}>
+                {cardNote.text}
+              </p>
+            ) : null;
+            if (event.event_id === hiddenCard?.eventId) {
+              return (
+                <div key={`hidden-${event.event_id}`} className="thread-item" data-reason={event.reason}>
+                  <span className="thread-item__node" aria-hidden="true" />
+                  <div role="status" className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--neutral-100)] px-4 py-3 text-sm text-[var(--neutral-600)]">
+                    <span>{hiddenCard.name} is hidden from your feed.</span>
+                    <button type="button" className="min-h-[44px] shrink-0 px-2 font-semibold text-[var(--neutral-900)] underline" onClick={() => void handleUndoHideArtist()}>
+                      Undo
+                    </button>
+                  </div>
+                  {note}
+                </div>
+              );
+            }
             const imageUrl = getImageUrl(event);
             const isInterested = interestedEvents.has(event.event_id) || event.user_is_interested || false;
             const interestedCount = event.interested_count || 0;
@@ -1353,6 +1359,7 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
                       onEventClick?.(event.event_id);
                     }}
                   />
+                  {note}
                 </div>
             );
           })}
