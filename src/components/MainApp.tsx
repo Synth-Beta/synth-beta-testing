@@ -98,6 +98,7 @@ export const MainApp = ({ onSignOut }: MainAppProps) => {
   const [refreshTrigger, setRefreshTrigger] = useState(0); // Trigger to refresh views when review is submitted
   // Remount the active tab's view on bottom-nav / rail re-tap (soft refresh).
   const [homeFeedKey, setHomeFeedKey] = useState(0);
+  const [reviewToOpen, setReviewToOpen] = useState<{ reviewId: string; commentId?: string } | null>(null);
   const [discoverKey, setDiscoverKey] = useState(0);
   const [chatKey, setChatKey] = useState(0);
   const [profileKey, setProfileKey] = useState(0);
@@ -789,12 +790,17 @@ export const MainApp = ({ onSignOut }: MainAppProps) => {
     }));
   };
 
-  const handleNavigateToReview = (reviewId: string) => {
+  const handleNavigateToReview = (reviewId: string, commentId?: string) => {
+    setReviewToOpen({ reviewId, commentId });
     setCurrentView('feed');
-    window.dispatchEvent(
-      new CustomEvent('open-review-by-id', { detail: { reviewId } })
-    );
   };
+
+  // Home opens the review, and only listens while it is on screen: wait until it is.
+  useEffect(() => {
+    if (!reviewToOpen || currentView !== 'feed') return;
+    window.dispatchEvent(new CustomEvent('open-review-by-id', { detail: reviewToOpen }));
+    setReviewToOpen(null);
+  }, [reviewToOpen, currentView]);
 
   // ── Share deep-link hook ────────────────────────────────────────────────────
   // Handles: URL param capture, Universal Links, native SynthDeepLinkRouter events,
@@ -1015,6 +1021,7 @@ export const MainApp = ({ onSignOut }: MainAppProps) => {
             onNavigateToArtist={handleNavigateToArtist}
             onNavigateToVenue={handleNavigateToVenue}
             onNavigateToChat={handleNavigateToChat}
+            onNavigateToReview={handleNavigateToReview}
             // Event-less notifications fall back to browsing shows, which live on Home now (not Community).
             onNavigateToDiscover={() => setCurrentView('feed')}
             onNavigateToVerification={() => openSettingsPage('verification')}

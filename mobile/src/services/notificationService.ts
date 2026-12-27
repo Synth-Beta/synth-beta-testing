@@ -82,6 +82,7 @@ export class NotificationService {
         }
     }
 
+    /** Throws when the list cannot be read, so a screen never shows a failure as "no notifications". */
     static async getNotifications(userId: string): Promise<Notification[]> {
         try {
             await NotificationService.deleteExpiredFriendAcceptedNotifications(userId);
@@ -147,7 +148,7 @@ export class NotificationService {
             return base;
         } catch (error) {
             console.error('Error fetching notifications:', error);
-            return [];
+            throw error;
         }
     }
 

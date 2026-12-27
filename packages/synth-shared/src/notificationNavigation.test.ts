@@ -12,7 +12,12 @@
  */
 
 import assert from 'node:assert/strict';
-import { resolveNotificationExpoPath } from './notificationNavigation.ts';
+import {
+  isStoredNotificationId,
+  notificationIdFromPushData,
+  resolveNotificationExpoPath,
+  reviewInviteFromData,
+} from './notificationNavigation.ts';
 
 const EVENT_ID = 'aaaaaaaa-1111-4222-8333-444444444444';
 const ARTIST_ID = 'bbbbbbbb-1111-4222-8333-444444444444';
@@ -116,3 +121,21 @@ assert.deepEqual(
   }),
   { path: '/(tabs)/profile' }
 );
+
+// Review tags: the database writes `Event_date`. Web read only `event_date`, so the tap did nothing.
+const tagged = {
+  review_id: REVIEW_ID, artist_id: ARTIST_ID, artist_name: 'Big Thief', venue_id: VENUE_ID, venue_name: 'Brooklyn Steel',
+  Event_date: '2026-09-04T00:00:00+00:00',
+};
+assert.deepEqual(reviewInviteFromData(tagged), {
+  reviewId: REVIEW_ID, artistId: ARTIST_ID, artistName: 'Big Thief', venueId: VENUE_ID, venueName: 'Brooklyn Steel', date: '2026-09-04',
+});
+assert.equal(reviewInviteFromData({ event_date: '2026-09-04' }).date, '2026-09-04');
+assert.equal(reviewInviteFromData(null).date, undefined);
+assert.deepEqual(resolveNotificationExpoPath('friend_tagged_in_review', tagged), {
+  path: `/review-compose?prefillArtistId=${ARTIST_ID}&prefillVenueId=${VENUE_ID}&prefillDate=2026-09-04`,
+});
+
+assert.equal(notificationIdFromPushData({ type: 'review_liked' }), null);
+assert.equal(isStoredNotificationId('pending-abc'), false);
+assert.equal(isStoredNotificationId(REVIEW_ID), true);
