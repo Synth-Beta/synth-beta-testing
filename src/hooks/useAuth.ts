@@ -2,16 +2,22 @@ import { useState, useEffect, useRef } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { PreferenceSignalsService } from '@/services/preferenceSignalsService';
-import { ensurePublicUserProfile } from '@/services/publicUserRecoveryService';
+import { ensurePublicUserProfileOnce } from '@/services/publicUserRecoveryService';
+
+/** Supabase sends a new object for the same person several times at launch and on every token refresh. */
+const sameUser = (prev: User | null, next: User | null) =>
+  prev && next && prev.id === next.id && prev.updated_at === next.updated_at ? prev : next;
 
 export function useAuth() {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUserState] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [sessionExpired, setSessionExpired] = useState(false);
   const preferenceRefreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
+    const setUser = (next: User | null) => setUserState((prev) => sameUser(prev, next));
+
     // Get initial session - user stays logged in until they explicitly log out
     const getInitialSession = async (): Promise<void> => {
       try {
@@ -103,7 +109,7 @@ export function useAuth() {
     let cancelled = false;
 
     const recoverProfile = async () => {
-      const result = await ensurePublicUserProfile();
+      const result = await ensurePublicUserProfileOnce(session.user.id);
       if (cancelled) {
         return;
       }

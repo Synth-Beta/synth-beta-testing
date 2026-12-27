@@ -89,3 +89,16 @@ export async function ensurePublicUserProfile(): Promise<PublicUserRecoveryResul
     };
   }
 }
+
+let ensuredFor: { userId: string; result: Promise<PublicUserRecoveryResult> } | null = null;
+
+/** Once per person per page load; every useAuth() caller shares it. A failure is retried next time. */
+export function ensurePublicUserProfileOnce(userId: string): Promise<PublicUserRecoveryResult> {
+  if (ensuredFor?.userId === userId) return ensuredFor.result;
+  const entry = { userId, result: ensurePublicUserProfile() };
+  ensuredFor = entry;
+  void entry.result.then((r) => {
+    if (!r.success && ensuredFor === entry) ensuredFor = null;
+  });
+  return entry.result;
+}

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { shareInFlight } from '@synth/shared';
 import { useAuth } from './useAuth';
 import { cacheService, CacheKeys, CacheTTL } from '@/services/cacheService';
 import { logger } from '@/utils/logger';
@@ -48,11 +49,13 @@ export function useAccountType() {
 
       // Query users table with JOINs to user_verifications and user_subscriptions
       // Using users_complete view for backward compatibility during migration
-      const { data, error: fetchError } = await supabase
-        .from('users_complete')
-        .select('account_type, subscription_tier, verified, verification_level, business_info')
-        .eq('user_id', user.id)
-        .single();
+      const { data, error: fetchError } = await shareInFlight(cacheKey, async () =>
+        supabase
+          .from('users_complete')
+          .select('account_type, subscription_tier, verified, verification_level, business_info')
+          .eq('user_id', user.id)
+          .single()
+      );
 
       if (fetchError) {
         logger.error('❌ useAccountType: Error fetching account info:', fetchError);
