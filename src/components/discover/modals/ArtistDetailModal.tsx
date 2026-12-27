@@ -12,7 +12,7 @@ import { UniversalShareModal } from '@/components/share/UniversalShareModal';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { useModalHeaderTitle } from '@/hooks/useModalHeaderTitle';
 import { useDetailModalLayout, DETAIL_MODAL_Z } from '@/hooks/useDetailModalLayout';
-import { todayLocalYmd } from '@/utils/localYmd';
+import { isEventUpcomingLocalDay, localStartOfTodayIso } from '@/utils/localYmd';
 import { sortEventsNearestFirst, spotifyArtistUrl, asOpenerReviewRow, openedForLabel, type LatLng } from '@synth/shared';
 import { getViewerLocationQuiet } from '@/lib/viewerLocation';
 import {
@@ -42,13 +42,13 @@ const PAST_EVENTS_LIMIT = 200;
 async function fetchUpcomingEventPages(artistId: string, offset: number): Promise<any[]> {
   const rows: any[] = [];
   let from = offset;
-  const todayYmd = todayLocalYmd();
+  const todayStart = localStartOfTodayIso();
   while (true) {
     const { data, error } = await supabase
       .from('events')
       .select('*, venues:venue_id(name, latitude, longitude)')
       .eq('artist_id', artistId)
-      .gte('event_date', todayYmd)
+      .gte('event_date', todayStart)
       .order('event_date', { ascending: true })
       .range(from, from + UPCOMING_PAGE_SIZE - 1);
     if (error || !data?.length) break;
@@ -59,7 +59,11 @@ async function fetchUpcomingEventPages(artistId: string, offset: number): Promis
   return rows;
 }
 
-export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
+/** Remounts per artist, so one artist's photo, rating or late answer never shows on another's page. */
+export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = (props) =>
+  props.isOpen ? <ArtistDetailPage key={props.artistId} {...props} /> : null;
+
+const ArtistDetailPage: React.FC<ArtistDetailModalProps> = ({
   isOpen,
   onClose,
   artistId,
@@ -88,6 +92,7 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
   const [averageRating, setAverageRating] = useState<number | null>(null);
   const [totalReviews, setTotalReviews] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [upcomingShown, setUpcomingShown] = useState(INITIAL_UPCOMING_COUNT);
   const [pastShown, setPastShown] = useState(INITIAL_PAST_COUNT);
   const [reviewsShown, setReviewsShown] = useState(3);
@@ -198,6 +203,7 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
   const loadArtistData = async () => {
     try {
       setLoading(true);
+      setLoadFailed(false);
 
       // Wave 1: artist, upcoming events, past events, direct reviews in parallel.
       // Upcoming is queried separately so a large past-events backlog cannot
@@ -205,19 +211,22 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
       // still appear in Tour Tracker, which only fetches upcoming rows).
       // No public filter on reviews: RLS also returns friends-only ones to friends, and the card labels them.
       // They stay out of the average and the count.
-      const todayYmd = todayLocalYmd();
+      const todayStart = localStartOfTodayIso();
       const [artistRes, upcomingRes, pastRes, directReviewsRes, openerReviewsRes] = await Promise.all([
         supabase.from('artists').select('id, name, image_url, external_identifiers').eq('id', artistId).maybeSingle(),
-        supabase.from('events').select('*, venues:venue_id(name, latitude, longitude)').eq('artist_id', artistId).gte('event_date', todayYmd).order('event_date', { ascending: true }).limit(UPCOMING_PAGE_SIZE),
+        supabase.from('events').select('*, venues:venue_id(name, latitude, longitude)').eq('artist_id', artistId).gte('event_date', todayStart).order('event_date', { ascending: true }).limit(UPCOMING_PAGE_SIZE),
         // Capped: artists with long histories returned thousands of rows here, and every id
         // then went into the event-linked reviews query below.
-        supabase.from('events').select('*, venues:venue_id(name)').eq('artist_id', artistId).lt('event_date', todayYmd).order('event_date', { ascending: false }).limit(PAST_EVENTS_LIMIT),
+        supabase.from('events').select('*, venues:venue_id(name)').eq('artist_id', artistId).lt('event_date', todayStart).order('event_date', { ascending: false }).limit(PAST_EVENTS_LIMIT),
         supabase.from('reviews').select(reviewSelect).eq('artist_id', artistId).eq('is_draft', false).order('created_at', { ascending: false }),
         // Shows where this artist opened: their score is the opener rating, not the night's (same as mobile).
         supabase.from('reviews').select(`${reviewSelect}, opener_rating, opener_feedback, artists:artist_id(name)`)
           .eq('opener_artist_id', artistId).eq('is_draft', false).not('opener_rating', 'is', null)
           .order('created_at', { ascending: false }).limit(50),
       ]);
+
+      const failed = [artistRes, upcomingRes, pastRes, directReviewsRes].find(res => res.error);
+      if (failed) throw failed.error;
 
       const artistData = artistRes.data;
       const upcomingData = upcomingRes.data || [];
@@ -230,7 +239,9 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
       setHasMoreUpcomingToFetch(upcomingData.length >= UPCOMING_PAGE_SIZE);
       setEvents(eventsData);
 
-      const eventIds = eventsData.map(e => e.id);
+      // Past shows only: nobody reviews a show that has not happened, and hundreds of ids
+      // make a web address too long to send.
+      const eventIds = pastData.map(e => e.id);
 
       // Wave 2: event-linked reviews
       let eventLinkedReviews: any[] = [];
@@ -350,6 +361,7 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
 
     } catch (error) {
       console.error('Error loading artist data:', error);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -363,7 +375,7 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
     }
     setLoadingAllUpcoming(true);
     try {
-      const extra = await fetchUpcomingEventPages(artistId, events.filter(e => new Date(e.event_date) >= new Date()).length);
+      const extra = await fetchUpcomingEventPages(artistId, events.filter(e => isEventUpcomingLocalDay(e.event_date)).length);
       if (extra.length > 0) {
         setEvents(prev => {
           const seen = new Set(prev.map(e => e.id));
@@ -383,10 +395,10 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
 
   // Nearest to the viewer first, then by date (date order when location is unknown).
   const upcomingEvents = sortEventsNearestFirst(
-    events.filter(e => new Date(e.event_date) >= new Date()),
+    events.filter(e => isEventUpcomingLocalDay(e.event_date)),
     viewerOrigin,
   );
-  const pastEvents = events.filter(e => new Date(e.event_date) < new Date());
+  const pastEvents = events.filter(e => !isEventUpcomingLocalDay(e.event_date));
 
   const hasMoreUpcoming = upcomingEvents.length > upcomingShown;
   const hasMorePast = pastEvents.length > pastShown;
@@ -556,6 +568,13 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
                 }}
               />
               <span className="sr-only">Loading artist information...</span>
+            </div>
+        ) : loadFailed ? (
+            <div role="alert" style={{ padding: '60px 0', textAlign: 'center' }}>
+              <p style={{ ...textStyles.body, color: 'var(--neutral-600)' }}>Could not load this artist. Check your connection.</p>
+              <button type="button" onClick={() => void loadArtistData()} style={{ ...loadMoreButtonStyle, margin: '0 auto' }}>
+                Try again
+              </button>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
@@ -769,10 +788,7 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
                             return;
                           }
                           
-                          // Otherwise use our approach: store full event payload and dispatch
-                          const eventPayload = { ...event, id: eventId };
-                          localStorage.setItem('selectedEvent', JSON.stringify(eventPayload));
-                          window.dispatchEvent(new CustomEvent('open-event-details', { detail: { event: eventPayload } }));
+                          window.dispatchEvent(new CustomEvent('open-event-details', { detail: { eventId } }));
                         }}
                       />
                     ))}
@@ -816,10 +832,7 @@ export const ArtistDetailModal: React.FC<ArtistDetailModalProps> = ({
                             return;
                           }
                           
-                          // Otherwise use our approach: store full event payload and dispatch
-                          const eventPayload = { ...event, id: eventId };
-                          localStorage.setItem('selectedEvent', JSON.stringify(eventPayload));
-                          window.dispatchEvent(new CustomEvent('open-event-details', { detail: { event: eventPayload } }));
+                          window.dispatchEvent(new CustomEvent('open-event-details', { detail: { eventId } }));
                         }}
                       />
                     ))}

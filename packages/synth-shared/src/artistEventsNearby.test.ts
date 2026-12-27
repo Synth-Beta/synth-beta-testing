@@ -97,3 +97,12 @@ test('fetch: no location -> date-ordered page, no RPC call', async () => {
   assert.deepEqual(out.map((r) => r.id), ['b', 'c']);
   assert.deepEqual(c.calls, ['range:1-2']);
 });
+
+test('a failed load throws instead of looking like an artist with no shows', async () => {
+  const down = { from: () => down, select: () => down, in: () => down, gte: () => down, order: () => down,
+    range: () => Promise.resolve({ data: null, error: { message: 'offline' } }),
+    rpc: () => Promise.resolve({ data: null, error: { message: 'offline' } }) } as any;
+  for (const origin of [null, { latitude: 40, longitude: -74 }]) {
+    await assert.rejects(fetchArtistUpcomingEvents(down, { artistIds: ['x'], fromIso: '2026-11-19', origin, limit: 20 }), { message: 'offline' });
+  }
+});

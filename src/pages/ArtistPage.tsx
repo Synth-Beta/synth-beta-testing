@@ -45,15 +45,16 @@ export default function ArtistPage() {
 
         if (isUuid(decodedParam)) {
           // UUID route param: use directly.
-          const { data: artist } = await supabase
+          const { data: artist, error } = await supabase
             .from('artists')
             .select('id, name')
             .eq('id', decodedParam)
             .maybeSingle();
 
           if (!cancelled) {
-            setResolvedArtistId(decodedParam);
-            setResolvedArtistName(artist?.name || '');
+            // A failed lookup still opens the page, which offers a retry; a missing artist is "not found".
+            setResolvedArtistId(artist?.id || (error ? decodedParam : null));
+            setResolvedArtistName(artist?.name || (error ? 'Artist' : ''));
           }
           return;
         }
