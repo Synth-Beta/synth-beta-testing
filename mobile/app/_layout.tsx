@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, type AppStateStatus } from 'react-native';
+import { Alert, AppState, DeviceEventEmitter, type AppStateStatus } from 'react-native';
 import { ForceUpdateScreen, useUpdateRequired } from '../src/components/ForceUpdateGate';
 import { Stack, useRouter, useSegments, type Href } from 'expo-router';
 import * as Linking from 'expo-linking';
@@ -20,6 +20,7 @@ import { OnboardingService } from '../src/services/onboardingService';
 import { ensureExpoPushNotificationHandler } from '../lib/registerPushNotifications';
 import { syncExpoPushTokenWithBackend } from '../lib/pushTokenSync';
 import { NotificationService } from '../src/services/notificationService';
+import { CHAT_READ_EVENT } from '../src/hooks/useUnreadMessageCount';
 import { useShareDeepLink } from '../lib/useShareDeepLink';
 import { loadPendingShareLink } from '../lib/shareDeepLinkStorage';
 import { loadPendingRewind } from '../lib/rewindDeepLinkStorage';
@@ -583,6 +584,22 @@ function RootLayout() {
     const sub = AppState.addEventListener('change', maybeSync);
     return () => sub.remove();
   }, [session]);
+
+  // Reading a chat clears its notifications in the database, so bring the app icon's number
+  // down with it. Also on return to the app: things may have been read on the web meanwhile.
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!userId) return;
+    const refresh = () => void NotificationService.syncExpoBadgeToUnread(userId);
+    const chatRead = DeviceEventEmitter.addListener(CHAT_READ_EVENT, refresh);
+    const opened = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refresh();
+    });
+    return () => {
+      chatRead.remove();
+      opened.remove();
+    };
+  }, [session?.user?.id]);
 
   // Log app opens (cold start + every foreground) for the churn-score re-engagement
   // pushes. The RPC collapses opens within 30 min server-side, so no client throttle.

@@ -38,7 +38,7 @@ export class NotificationService {
      * This is required because the mobile service marks rows as read in the DB,
      * but does not automatically clear the system badge.
      */
-    private static async syncExpoBadgeToUnread(userId: string): Promise<void> {
+    static async syncExpoBadgeToUnread(userId: string): Promise<void> {
         if (Platform.OS === 'web') return;
 
         try {
@@ -84,7 +84,8 @@ export class NotificationService {
             return (pending.count || 0) + (other.count || 0);
         } catch (error) {
             console.error('Error fetching unread notification count:', error);
-            return 0;
+            // Offline: keep the number already on the app icon rather than clearing it.
+            return Notifications.getBadgeCountAsync().catch(() => 0);
         }
     }
 
@@ -211,12 +212,21 @@ export class NotificationService {
         }
     }
 
+    /** Answering a request lowers the unread count, so the app icon must follow. */
+    private static async thenSyncBadge<T extends { ok: boolean }>(result: T): Promise<T> {
+        if (result.ok) {
+            const { data } = await supabase.auth.getSession();
+            if (data.session) void NotificationService.syncExpoBadgeToUnread(data.session.user.id);
+        }
+        return result;
+    }
+
     static async acceptFriendRequest(requestId: string): Promise<{ ok: boolean; error?: string }> {
-        return acceptFriendRequestShared(supabase, requestId);
+        return NotificationService.thenSyncBadge(await acceptFriendRequestShared(supabase, requestId));
     }
 
     static async declineFriendRequest(requestId: string): Promise<{ ok: boolean; error?: string }> {
-        return declineFriendRequestShared(supabase, requestId);
+        return NotificationService.thenSyncBadge(await declineFriendRequestShared(supabase, requestId));
     }
 
     static async pruneStaleFriendRequestNotifications(
