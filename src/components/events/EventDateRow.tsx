@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import React from 'react';
 import { ChevronRight } from 'lucide-react';
 
@@ -15,7 +16,7 @@ interface EventDateRowProps {
  * pages, where a full event card per show would repeat the same photo.
  */
 export function EventDateRow({ eventDate, title, subtitle, onClick }: EventDateRowProps) {
-  const d = eventDate ? new Date(eventDate) : null;
+  const d = showDate(eventDate);
   const valid = !!d && Number.isFinite(d.getTime());
   const year = valid && d!.getFullYear() !== new Date().getFullYear() ? String(d!.getFullYear()) : null;
   const meta = [valid ? d!.toLocaleDateString('en-US', { weekday: 'short' }) : null, subtitle, year]

@@ -1,3 +1,4 @@
+import { showYmd } from '@synth/shared';
 import React from 'react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -44,7 +45,7 @@ export function EventDetailsStep({ formData, errors, onUpdateFormData, onClose }
   }, [eventQuery]);
 
   const applyEventSelection = async (ev: any) => {
-    const eventDate = ev?.event_date ? String(ev.event_date).split('T')[0] : '';
+    const eventDate = showYmd(ev?.event_date);
     // Support both normalized and legacy column names
     const artistName = ev?.artist_name_normalized || ev?.artist_name;
     const selectedArtist = artistName ? ({ id: ev.artist_id || `manual-${artistName}`, name: artistName, is_from_database: !!ev.artist_id } as any) : null;

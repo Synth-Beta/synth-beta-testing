@@ -1,3 +1,4 @@
+import { showYmd } from '@synth/shared';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
@@ -435,7 +436,7 @@ export function EventReviewFlow({
                     venue = { id: prefill.venueId, name: 'Venue', is_from_database: true };
                 }
             }
-            const dt = prefill.eventDate ? String(prefill.eventDate).split('T')[0] : '';
+            const dt = showYmd(prefill.eventDate);
             if (artist || venue || dt) {
                 setFormData({
                     ...(artist ? { selectedArtist: artist } : {}),
@@ -500,7 +501,7 @@ export function EventReviewFlow({
         if (!initialEventId) return;
         void EventService.getEventById(initialEventId).then((ev) => {
             if (!ev) return;
-            const dt = ev.event_date ? String(ev.event_date).split('T')[0] : '';
+            const dt = showYmd(ev.event_date);
             const artist: ReviewArtist | null =
                 ev.artist_name && ev.artist_id
                     ? { id: ev.artist_id, name: ev.artist_name, is_from_database: true }
@@ -681,7 +682,7 @@ export function EventReviewFlow({
     };
 
     const applyPastEvent = async (ev: any) => {
-        const eventDate = ev?.event_date ? String(ev.event_date).split('T')[0] : '';
+        const eventDate = showYmd(ev?.event_date);
         const artistName = ev?.artist_name_normalized || ev?.artist_name;
         const artist: ReviewArtist | null = artistName
             ? {

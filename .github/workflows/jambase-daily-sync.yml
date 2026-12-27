@@ -5,6 +5,11 @@ on:
     # 09:00 UTC = 4am EST / 5am EDT. GitHub may start scheduled runs a few minutes late.
     - cron: '0 9 * * *'
   workflow_dispatch: # "Run workflow" button in the Actions tab
+    inputs:
+      since:
+        description: 'Re-fetch every show changed since this time (blank = since the last sync), e.g. 2026-12-18T00:00:00Z'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -16,7 +21,7 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 350 # a re-fetch of several weeks (see `since`) can take hours
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,6 +31,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: node scripts/sync-jambase-incremental-3nf.mjs
         env:
+          JAMBASE_INCREMENTAL_FROM: ${{ inputs.since }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           JAMBASE_API_KEY: ${{ secrets.JAMBASE_API_KEY }}

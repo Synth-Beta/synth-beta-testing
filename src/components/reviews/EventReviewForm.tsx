@@ -1,3 +1,4 @@
+import { showYmd } from '@synth/shared';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -473,8 +474,8 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
           const eventDateFromReview = (review as any).Event_date
             ? String((review as any).Event_date).split('T')[0]
             : eventDetails?.event_date
-            ? String(eventDetails.event_date).split('T')[0]
-            : (event?.event_date ? String(event.event_date).split('T')[0] : (review.created_at || '').split('T')[0]);
+            ? showYmd(eventDetails.event_date)
+            : (event?.event_date ? showYmd(event.event_date) : (review.created_at || '').split('T')[0]);
 
           // Normalize attendees: DB stores as TEXT[] (JSON strings), but the form expects attendee objects
           const attendees = Array.isArray((review as any).attendees)
@@ -543,8 +544,8 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
             const approxVenue = eventDetails?.venue_name || (event as any)?.venue_name || (event as any)?.venue?.name;
             const approxVenueId = eventDetails?.venue_id || review.venue_id || (event as any)?.venue?.id;
             const eventDateFromEvent = eventDetails?.event_date 
-              ? String(eventDetails.event_date).split('T')[0] 
-              : ((event as any)?.event_date ? String((event as any).event_date).split('T')[0] : null);
+              ? showYmd(eventDetails.event_date) 
+              : ((event as any)?.event_date ? showYmd((event as any).event_date) : null);
             
             const selectedArtist = approxArtist
               ? ({ 
@@ -599,7 +600,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
             const selectedVenue = approxVenue
               ? ({ id: approxVenueId || `manual-${approxVenue}`, name: approxVenue, is_from_database: !!approxVenueId } as any)
               : null;
-            const eventDate = approxDate ? String(approxDate).split('T')[0] : '';
+            const eventDate = showYmd(approxDate);
 
             setFormData({
               reviewType: 'event',

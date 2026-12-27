@@ -1,3 +1,5 @@
+import { showYmd } from '@synth/shared';
+
 export function toLocalYmd(date: Date): string {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -11,12 +13,7 @@ export function todayLocalYmd(now = new Date()): string {
 
 /** Local calendar yyyy-mm-dd for an event row `event_date` value. */
 export function eventDateToLocalYmd(raw: unknown): string | null {
-  const s = String(raw ?? '').trim();
-  if (!s) return null;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-  const d = new Date(s);
-  if (!Number.isFinite(d.getTime())) return null;
-  return toLocalYmd(d);
+  return showYmd(raw) || null;
 }
 
 /**

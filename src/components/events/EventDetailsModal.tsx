@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import React, { useCallback, useEffect, useState, useRef, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -606,7 +607,7 @@ export function EventDetailsModal({
   // Load attendance data for past events
   useEffect(() => {
     if (actualEvent && isOpen) {
-      const isPastEvent = new Date(actualEvent.event_date) < new Date();
+      const isPastEvent = (showDate(actualEvent.event_date) ?? new Date(NaN)) < new Date();
       if (isPastEvent) {
         loadAttendanceData();
       }
@@ -730,7 +731,7 @@ export function EventDetailsModal({
   useEffect(() => {
     if (!actualEvent || !isOpen) return;
 
-    const isPastEvent = new Date(actualEvent.event_date) < new Date();
+    const isPastEvent = (showDate(actualEvent.event_date) ?? new Date(NaN)) < new Date();
     const setlistData = actualEvent.setlist;
     const hasSetlist = setlistData &&
       setlistData !== null &&
@@ -746,7 +747,7 @@ export function EventDetailsModal({
         try {
 
           // Format date for setlist.fm (DD-MM-YYYY)
-          const eventDate = new Date(actualEvent.event_date);
+          const eventDate = showDate(actualEvent.event_date) ?? new Date(NaN);
           const formattedDate = `${String(eventDate.getDate()).padStart(2, '0')}-${String(eventDate.getMonth() + 1).padStart(2, '0')}-${eventDate.getFullYear()}`;
 
           // Try multiple search strategies for better results
@@ -781,7 +782,7 @@ export function EventDetailsModal({
             // First, try to match by exact date and venue
             let bestSetlist = setlists.find(s => {
               const setlistDate = new Date(s.eventDate);
-              const eventDate = new Date(actualEvent.event_date);
+              const eventDate = showDate(actualEvent.event_date) ?? new Date(NaN);
               const sameDate = setlistDate.toDateString() === eventDate.toDateString();
               const venueMatch = s.venue.name.toLowerCase().includes(actualEvent.venue_name?.toLowerCase() || '') ||
                 actualEvent.venue_name?.toLowerCase().includes(s.venue.name.toLowerCase());
@@ -792,7 +793,7 @@ export function EventDetailsModal({
             if (!bestSetlist) {
               bestSetlist = setlists.find(s => {
                 const setlistDate = new Date(s.eventDate);
-                const eventDate = new Date(actualEvent.event_date);
+                const eventDate = showDate(actualEvent.event_date) ?? new Date(NaN);
                 return setlistDate.toDateString() === eventDate.toDateString();
               });
             }
@@ -966,7 +967,7 @@ export function EventDetailsModal({
   const showViewMoreButton = interestedCountValue >= 5 || interestedCountValue > guestListAllUsers.length;
 
   const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
+    const date = showDate(dateString) ?? new Date(dateString);
     return date.toLocaleDateString('en-US', {
       weekday: 'long',
       year: 'numeric',
@@ -976,7 +977,7 @@ export function EventDetailsModal({
   };
 
   const formatTime = (dateString: string) => {
-    const date = new Date(dateString);
+    const date = showDate(dateString) ?? new Date(dateString);
     return date.toLocaleTimeString('en-US', {
       hour: 'numeric',
       minute: '2-digit',
@@ -986,7 +987,7 @@ export function EventDetailsModal({
 
   const formatDoorsTime = (doorsTime: string | null) => {
     if (!doorsTime) return null;
-    const date = new Date(doorsTime);
+    const date = showDate(doorsTime) ?? new Date(doorsTime);
     return date.toLocaleTimeString('en-US', {
       hour: 'numeric',
       minute: '2-digit',
@@ -994,8 +995,9 @@ export function EventDetailsModal({
     });
   };
 
-  const isPastEvent = new Date(actualEvent.event_date) < new Date();
-  const isUpcomingEvent = new Date(actualEvent.event_date) >= new Date();
+  const showStart = showDate(actualEvent.event_date) ?? new Date(NaN);
+  const isPastEvent = showStart < new Date();
+  const isUpcomingEvent = showStart >= new Date();
 
   const getLocationString = () => {
     const parts = [actualEvent.venue_city, actualEvent.venue_state].filter(Boolean);

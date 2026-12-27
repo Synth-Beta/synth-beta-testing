@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
     StyleSheet,
@@ -67,8 +68,8 @@ function EventRow({
     onPress: () => void;
 }) {
     const dateLabel = (() => {
-        const d = new Date(item.event_date);
-        if (!Number.isFinite(d.getTime())) return null;
+        const d = showDate(item.event_date);
+        if (!d) return null;
         return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     })();
     const sub =

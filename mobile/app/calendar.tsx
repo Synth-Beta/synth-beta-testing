@@ -1,3 +1,4 @@
+import { showDate, showYmd } from '@synth/shared';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, Pressable, ScrollView, Text } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
@@ -69,7 +70,7 @@ export default function CalendarScreen() {
     for (const row of (data ?? []) as any[]) {
       const e = row.events;
       if (!e) continue;
-      const ymd = toLocalYmd(new Date(e.event_date));
+      const ymd = showYmd(e.event_date);
       (byDate[ymd] ??= []).push({
         id: e.id,
         title: e.title,
@@ -177,7 +178,7 @@ export default function CalendarScreen() {
   );
 
   const jumpTo = (iso: string) => {
-    const d = new Date(iso);
+    const d = showDate(iso) ?? new Date(NaN);
     const target = { year: d.getFullYear(), month: d.getMonth(), day: d.getDate() };
     if (target.year === calYear && target.month === calMonth) {
       setSelection(target);
@@ -285,7 +286,7 @@ export default function CalendarScreen() {
             {nextSaved.map((ev) => (
               <Pressable key={ev.id} onPress={() => jumpTo(ev.event_date)} style={styles.mini}>
                 <Text style={styles.miniDate}>
-                  {new Date(ev.event_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toUpperCase()}
+                  {(showDate(ev.event_date) ?? new Date(NaN)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toUpperCase()}
                 </Text>
                 <Text style={styles.miniTitle} numberOfLines={1}>
                   {ev.artist_name || ev.title}
