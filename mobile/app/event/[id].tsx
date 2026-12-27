@@ -841,9 +841,11 @@ export default function EventDetailScreen() {
                                 ) : meetGuests.length === 0 ? (
                                     <View style={styles.meetEmptyWrap}>
                                         <Heart size={52} color={SynthTokens.colors.neutral400} />
-                                        <Text style={styles.comingSoonTitle}>No one yet</Text>
+                                        <Text style={styles.comingSoonTitle}>{guests?.length ? 'No one else yet' : 'No one yet'}</Text>
                                         <SynthText variant="meta" color="secondary" style={styles.comingSoonDesc}>
-                                            Be the first to mark yourself as interested and share with friends!
+                                            {guests?.length
+                                                ? 'You are the first on the list. Share it with friends!'
+                                                : 'Be the first to mark yourself as interested and share with friends!'}
                                         </SynthText>
                                     </View>
                                 ) : (

@@ -1,11 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
-import { EVENT, SAMPLE_GUESTS, fakeGuestListBackend, id, type FakeGuest } from './helpers/fakeGuestListBackend';
+import { EVENT, ME, SAMPLE_GUESTS, fakeGuestListBackend, id, type FakeGuest } from './helpers/fakeGuestListBackend';
 
 // Event page guest list. The backend is faked, so this needs no account and changes nothing real.
 
-async function openEvent(page: Page, guests: FakeGuest[], failFirst = false) {
+async function openEvent(page: Page, guests: FakeGuest[], failFirst = false, hold = false) {
   const backend = await fakeGuestListBackend(page, guests);
   backend.failGuests = failFirst;
+  if (hold) backend.holdGuests();
   await page.goto('/');
   const email = page.getByPlaceholder('Email');
   if (!(await email.isVisible().catch(() => false))) await page.getByRole('button', { name: /sign in/i }).first().click();
@@ -78,4 +79,20 @@ test('nobody is cut off a long list', async ({ page }) => {
   await page.getByRole('button', { name: 'Show more (130 left)' }).click();
   await page.getByRole('button', { name: 'Show more (30 left)' }).click();
   await expect(page.getByRole('region', { name: 'Going' }).getByRole('button')).toHaveCount(230);
+});
+
+test('Meet does not say "be the first" when you already are', async ({ page }) => {
+  await openEvent(page, [{ user_id: ME, name: 'Me Myself', rsvp: 'going' }]);
+  await expect(page.getByTestId('event-guests-row')).toContainText('1 going · 0 interested', { timeout: 30_000 });
+  await page.getByRole('button', { name: 'Meet (0)' }).click();
+  await expect(page.getByText('You are the first on the list. Share it with friends!')).toBeVisible();
+});
+
+test('the row offers nothing to tap until the list has loaded', async ({ page }) => {
+  const backend = await openEvent(page, SAMPLE_GUESTS, false, true);
+  const row = page.getByTestId('event-guests-row');
+  await expect(row).toContainText('Loading guest list', { timeout: 30_000 });
+  await expect(row).not.toContainText('See who');
+  backend.releaseGuests();
+  await expect(row).toContainText('2 going · 2 interested');
 });

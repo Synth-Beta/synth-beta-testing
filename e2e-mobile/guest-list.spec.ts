@@ -1,11 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
-import { EVENT, SAMPLE_GUESTS, fakeGuestListBackend, id, type FakeGuest } from '../e2e/helpers/fakeGuestListBackend';
+import { EVENT, ME, SAMPLE_GUESTS, fakeGuestListBackend, id, type FakeGuest } from '../e2e/helpers/fakeGuestListBackend';
 
 // Event page guest list (same checks as web). The backend is faked, so this needs no account and changes nothing real.
 
-async function openEvent(page: Page, guests: FakeGuest[], failFirst = false) {
+async function openEvent(page: Page, guests: FakeGuest[], failFirst = false, hold = false) {
   const backend = await fakeGuestListBackend(page, guests);
   backend.failGuests = failFirst;
+  if (hold) backend.holdGuests();
   await page.goto('/');
   await page.getByRole('button', { name: 'Continue with email' }).click();
   const submit = page.getByRole('button', { name: 'Sign in', exact: true });
@@ -76,4 +77,20 @@ test('nobody is cut off a long list', async ({ page }) => {
     await page.mouse.wheel(0, 4000);
     await expect(last).toBeVisible({ timeout: 200 });
   }).toPass({ timeout: 60_000, intervals: [50] });
+});
+
+test('Meet does not say "be the first" when you already are', async ({ page }) => {
+  await openEvent(page, [{ user_id: ME, name: 'Me Myself', rsvp: 'going' }]);
+  await expect(page.getByTestId('event-guests-row')).toContainText('1 going · 0 interested', { timeout: 90_000 });
+  await page.getByRole('tab', { name: 'Meet (0)' }).click();
+  await expect(page.getByText('You are the first on the list. Share it with friends!')).toBeVisible();
+});
+
+test('the row offers nothing to tap until the list has loaded', async ({ page }) => {
+  const backend = await openEvent(page, SAMPLE_GUESTS, false, true);
+  const row = page.getByTestId('event-guests-row');
+  await expect(row).toContainText('Loading guest list', { timeout: 90_000 });
+  await expect(row).not.toContainText('See who');
+  backend.releaseGuests();
+  await expect(row).toContainText('2 going · 2 interested');
 });

@@ -19,7 +19,15 @@ export type FakeGuest = {
 const b64 = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
 
 export async function fakeGuestListBackend(page: Page, guests: FakeGuest[]) {
-  const state = { guests: [...guests], failGuests: false };
+  let held: Promise<void> | null = null;
+  let release = () => {};
+  const state = {
+    guests: [...guests],
+    failGuests: false,
+    /** Keeps guest requests waiting, so a test can look at the loading state. */
+    holdGuests: () => { held = new Promise((resolve) => { release = resolve; }); },
+    releaseGuests: () => release(),
+  };
   const now = new Date().toISOString();
   const expires = Math.floor(Date.now() / 1000) + 86_400;
   const user = { id: ME, aud: 'authenticated', role: 'authenticated', email: 'fake@example.com', email_confirmed_at: now, created_at: now, app_metadata: {}, user_metadata: {} };
@@ -54,7 +62,7 @@ export async function fakeGuestListBackend(page: Page, guests: FakeGuest[]) {
 
   await page.route('**/functions/v1/**', (route) => reply(route, {}));
   await page.route('**/auth/v1/**', (route) => reply(route, /\/user(\?|$)/.test(route.request().url()) ? user : session));
-  await page.route('**/rest/v1/**', (route) => {
+  await page.route('**/rest/v1/**', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const path = url.pathname.split('/rest/v1/')[1];
@@ -76,6 +84,7 @@ export async function fakeGuestListBackend(page: Page, guests: FakeGuest[]) {
       if (q.get('user_id') === `eq.${ME}`) {
         return reply(route, state.guests.filter((g) => g.user_id === ME).map((g) => ({ relationship_type: g.rsvp })));
       }
+      if (held) await held;
       if (state.failGuests) return reply(route, { message: 'fake outage' }, 500);
       const ids = inList(q.get('user_id'));
       const publicOnly = q.get('users.is_public_profile') === 'eq.true';

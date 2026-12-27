@@ -16,7 +16,9 @@ export function EventGuestsRow({ guests, failed, onOpen, onRetry }: EventGuestsR
   const title = guests ? guestCountsLabel(groupGuests(guests)) : failed ? "Couldn't load the guest list" : 'Loading guest list…';
   const subtitle = failed
     ? 'Tap to try again'
-    : guests?.length === 0
+    : !guests
+      ? ' '
+    : guests.length === 0
       ? 'No one yet. Be the first!'
       : friendsLabel ?? 'See who';
 

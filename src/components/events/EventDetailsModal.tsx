@@ -2197,9 +2197,11 @@ export function EventDetailsModal({
                 ) : meetGuests.length === 0 ? (
                   <div className="flex flex-col items-center gap-3 py-10 text-center">
                     <Heart size={52} style={{ color: 'var(--neutral-300, #D1D5DB)' }} />
-                    <p className="font-semibold" style={{ color: 'var(--neutral-900)' }}>No One Yet</p>
+                    <p className="font-semibold" style={{ color: 'var(--neutral-900)' }}>{guests?.length ? 'No one else yet' : 'No One Yet'}</p>
                     <p className="text-sm" style={{ color: 'var(--neutral-600)' }}>
-                      Be the first to mark yourself as interested and share with friends!
+                      {guests?.length
+                        ? 'You are the first on the list. Share it with friends!'
+                        : 'Be the first to mark yourself as interested and share with friends!'}
                     </p>
                   </div>
                 ) : (
