@@ -76,33 +76,29 @@ export interface UserSearchRow {
     avatar_url?: string | null;
 }
 
+/** The name searches throw when the search fails, so a screen can tell that from "no results". */
 export class SearchService {
     static async searchEvents(keyword: string): Promise<SearchResult[]> {
-        try {
-            const rows = await searchEventsFuzzy(supabase, keyword, { limit: 40 });
-            return rows.map(event => {
-                const payload = event as unknown as Record<string, unknown>;
-                const rawImg =
-                    pickFeedImageUrlFromPayload(payload) ??
-                    (Array.isArray(event.images) ? (event.images as Array<{ url?: string }>)[0]?.url : undefined);
-                return {
-                    id: event.id,
-                    title: event.title ?? '',
-                    artist_name: event.artist_name ?? '',
-                    venue_name: event.venue_name ?? '',
-                    venue_city: event.venue_city ?? undefined,
-                    venue_state: typeof payload.venue_state === 'string' ? payload.venue_state : undefined,
-                    event_date: event.event_date ?? '',
-                    image_url: resolveFeedImageUri(rawImg ?? event.event_media_url ?? undefined) ?? undefined,
-                    artist_id: event.artist_id ?? undefined,
-                    venue_id: event.venue_id ?? undefined,
-                    ticket_url: getCompliantEventLinkFromPayload(payload) ?? undefined,
-                };
-            });
-        } catch (error) {
-            console.error('Error searching events:', error);
-            return [];
-        }
+        const rows = await searchEventsFuzzy(supabase, keyword, { limit: 40 });
+        return rows.map(event => {
+            const payload = event as unknown as Record<string, unknown>;
+            const rawImg =
+                pickFeedImageUrlFromPayload(payload) ??
+                (Array.isArray(event.images) ? (event.images as Array<{ url?: string }>)[0]?.url : undefined);
+            return {
+                id: event.id,
+                title: event.title ?? '',
+                artist_name: event.artist_name ?? '',
+                venue_name: event.venue_name ?? '',
+                venue_city: event.venue_city ?? undefined,
+                venue_state: typeof payload.venue_state === 'string' ? payload.venue_state : undefined,
+                event_date: event.event_date ?? '',
+                image_url: resolveFeedImageUri(rawImg ?? event.event_media_url ?? undefined) ?? undefined,
+                artist_id: event.artist_id ?? undefined,
+                venue_id: event.venue_id ?? undefined,
+                ticket_url: getCompliantEventLinkFromPayload(payload) ?? undefined,
+            };
+        });
     }
 
     /**
@@ -317,47 +313,32 @@ export class SearchService {
 
     static async searchArtists(keyword: string, limit = 20): Promise<ArtistSearchRow[]> {
         if (!keyword.trim()) return [];
-        try {
-            const rows = await searchArtistsFuzzy(supabase, keyword, limit);
-            return rows.map(row => ({
-                id: row.id,
-                name: row.name,
-                image_url: row.image_url ?? undefined,
-            }));
-        } catch (e) {
-            console.error('searchArtists', e);
-            return [];
-        }
+        const rows = await searchArtistsFuzzy(supabase, keyword, limit);
+        return rows.map(row => ({
+            id: row.id,
+            name: row.name,
+            image_url: row.image_url ?? undefined,
+        }));
     }
 
     static async searchVenues(keyword: string, limit = 20): Promise<VenueSearchRow[]> {
         if (!keyword.trim()) return [];
-        try {
-            const rows = await searchVenuesFuzzy(supabase, keyword, limit);
-            return rows.map(row => ({
-                id: row.id,
-                name: row.name,
-                city: row.city,
-            }));
-        } catch (e) {
-            console.error('searchVenues', e);
-            return [];
-        }
+        const rows = await searchVenuesFuzzy(supabase, keyword, limit);
+        return rows.map(row => ({
+            id: row.id,
+            name: row.name,
+            city: row.city,
+        }));
     }
 
     static async searchUsers(keyword: string, limit = 20): Promise<UserSearchRow[]> {
         if (!keyword.trim()) return [];
-        try {
-            const rows = await searchUsersFuzzy(supabase, keyword, { limit });
-            return rows.map(row => ({
-                user_id: row.user_id,
-                name: row.name,
-                username: row.username,
-                avatar_url: row.avatar_url,
-            }));
-        } catch (e) {
-            console.error('searchUsers', e);
-            return [];
-        }
+        const rows = await searchUsersFuzzy(supabase, keyword, { limit });
+        return rows.map(row => ({
+            user_id: row.user_id,
+            name: row.name,
+            username: row.username,
+            avatar_url: row.avatar_url,
+        }));
     }
 }

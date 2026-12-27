@@ -6,6 +6,7 @@ import { PICK5_LOGO_SRC } from '@/components/home/thread/pick5';
 import { ThreadReviewCard } from '@/components/home/thread/ThreadReviewCard';
 import { ReviewDetailView } from '@/components/reviews/ReviewDetailView';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 import type { ReviewWithEngagement } from '@/services/reviewService';
 import '@/components/home/thread/thread.css';
 
@@ -22,6 +23,7 @@ export const ConnectionsHub: React.FC<{
 }> = ({ currentUserId, onNavigateToProfile }) => {
   const [reviews, setReviews] = useState<CommunityReview[]>([]);
   const [loadingReviews, setLoadingReviews] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [openReviewId, setOpenReviewId] = useState<string | null>(null);
 
   const loadReviews = useCallback(async () => {
@@ -35,9 +37,11 @@ export const ConnectionsHub: React.FC<{
       .limit(24);
     if (error) {
       console.warn('[ConnectionsHub] reviews:', error.message);
+      setLoadFailed(true);
       setLoadingReviews(false);
       return;
     }
+    setLoadFailed(false);
     const rows = (data ?? []) as any[];
     const userIds = [...new Set(rows.map((r) => r.user_id).filter(Boolean))] as string[];
     const artistIds = [...new Set(rows.map((r) => r.artist_id).filter(Boolean))] as string[];
@@ -125,6 +129,11 @@ export const ConnectionsHub: React.FC<{
         </div>
         {loadingReviews ? (
           <div className="community-board__empty connection-card__status connection-card__status--muted">Loading reviews…</div>
+        ) : loadFailed && reviews.length === 0 ? (
+          <div role="alert" className="community-board__empty connection-card__status connection-card__status--muted">
+            <p style={{ margin: '0 0 12px' }}>Could not load reviews.</p>
+            <Button variant="outline" onClick={() => { setLoadingReviews(true); void loadReviews(); }}>Try again</Button>
+          </div>
         ) : reviews.length === 0 ? (
           <div className="community-board__empty connection-card__status connection-card__status--muted">No public reviews yet.</div>
         ) : (

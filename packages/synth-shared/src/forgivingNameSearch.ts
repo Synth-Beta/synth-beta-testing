@@ -219,6 +219,9 @@ async function fetchByNamePatterns(
       if (id && !byId.has(id)) byId.set(id, row);
     }
   }
+  // A lookup that failed is not the same answer as "nothing found".
+  const failed = results.find((r) => r.error);
+  if (byId.size === 0 && failed) throw failed.error;
   return [...byId.values()];
 }
 
@@ -365,7 +368,8 @@ export async function searchUsersFuzzy(
     request = request.neq('user_id', opts.excludeUserId);
   }
   const { data, error } = await request;
-  if (error || !data) return [];
+  if (error) throw error;
+  if (!data) return [];
 
   return (data as Array<Record<string, unknown>>)
     .map((row) => {
@@ -428,16 +432,25 @@ async function searchEventsFuzzyUncached(
   ].filter(Boolean) as string[];
   if (clauses.length === 0) return [];
 
-  const { data, error } = await client
-    .from('events')
-    .select(
-      'id, title, event_date, artist_id, venue_id, venue_city, event_media_url, images, ticket_urls, artists:artist_id(name), venues:venue_id(name, city)'
-    )
-    .or(clauses.join(','))
-    .limit(Math.max(capped + offset, FALLBACK_POOL));
-  if (error || !data) return [];
+  // Same order as search_events_fuzzy: upcoming shows first, soonest first, then recent past ones.
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const since = today.toISOString();
+  const matching = () =>
+    client
+      .from('events')
+      .select(
+        'id, title, event_date, artist_id, venue_id, venue_city, event_media_url, images, ticket_urls, artists:artist_id(name), venues:venue_id(name, city)'
+      )
+      .or(clauses.join(','));
+  const [upcoming, past] = await Promise.all([
+    matching().gte('event_date', since).order('event_date', { ascending: true }).limit(Math.max(capped + offset, FALLBACK_POOL)),
+    matching().lt('event_date', since).order('event_date', { ascending: false }).limit(20),
+  ]);
+  if (upcoming.error) throw upcoming.error;
+  if (artistsRes.error && venuesRes.error) throw artistsRes.error;
 
-  return (data as Array<Record<string, unknown>>)
+  const rows = (list: unknown) => ((list ?? []) as Array<Record<string, unknown>>)
     .map((row) => {
       const artistName =
         nestedName(row.artists) ||
@@ -462,8 +475,9 @@ async function searchEventsFuzzyUncached(
       });
     })
     .filter((row) => row.match_score > 5)
-    .sort((a, b) => b.match_score - a.match_score)
-    .slice(offset, offset + capped);
+    // The sort is stable, so equal matches keep their date order.
+    .sort((a, b) => b.match_score - a.match_score);
+  return [...rows(upcoming.data), ...rows(past.data)].slice(offset, offset + capped);
 }
 
 function nestedName(value: unknown): string {
