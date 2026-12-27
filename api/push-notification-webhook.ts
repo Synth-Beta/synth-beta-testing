@@ -17,6 +17,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { timingSafeEqual } from 'crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { buildPushData } from './_lib/pushData.js';
 import { handleBrevoWebhook, isBrevoWebhookRequest } from './_lib/brevoWebhookHandler.js';
 
 // Constant-time comparison so response timing can't leak secret prefixes
@@ -52,6 +53,7 @@ interface WebhookPayload {
     message: string;
     data?: Record<string, unknown>;
     is_read?: boolean;
+    actor_user_id?: string | null;
   };
   old_record: unknown;
 }
@@ -475,7 +477,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
   const devices = Array.from(newestPerPlatform.values());
 
-  const dataPayload = { ...(record.data || {}), type: record.type } as Record<string, unknown>;
+  const dataPayload = buildPushData(record);
 
   // App-icon badge = same formula as the in-app badges (mobile getUnreadCount):
   // pending friend requests + unread notifications other than friend_request.

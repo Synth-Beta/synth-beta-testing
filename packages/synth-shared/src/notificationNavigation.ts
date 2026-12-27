@@ -15,6 +15,43 @@ export type NotificationNavContext = {
   actorUserId?: string | null;
 };
 
+export type ReviewInvite = {
+  reviewId?: string;
+  artistId?: string;
+  artistName?: string;
+  venueId?: string;
+  venueName?: string;
+  /** The night of the show, YYYY-MM-DD. */
+  date?: string;
+};
+
+/** A "you were tagged in a review" row. The database writes the date as `Event_date`. */
+export function reviewInviteFromData(data: Record<string, unknown> | null | undefined): ReviewInvite {
+  const d = data ?? {};
+  return {
+    reviewId: str(d.review_id),
+    artistId: str(d.artist_id),
+    artistName: str(d.artist_name),
+    venueId: str(d.venue_id),
+    venueName: str(d.venue_name),
+    // Review dates are stored as midnight UTC: take the date itself, or US time zones show the day before.
+    date: (str(d.Event_date) ?? str(d.event_date))?.split('T')[0],
+  };
+}
+
+/** Which notification a tapped push belongs to. Pushes sent before this was added have none. */
+export function notificationIdFromPushData(data: Record<string, unknown> | null | undefined): string | null {
+  return str(data?.notification_id) ?? null;
+}
+
+/**
+ * A pending request with no notification is listed as `pending-<request id>`.
+ * Those rows are not in the database, so there is nothing to mark as read.
+ */
+export function isStoredNotificationId(id: string): boolean {
+  return !id.startsWith('pending-');
+}
+
 const EVENT_SUMMARY_TYPES = new Set([
   'event_interest',
   'event_attendance_reminder',
@@ -58,13 +95,11 @@ export function resolveNotificationExpoPath(
   }
 
   if (type === 'friend_tagged_in_review') {
-    const artist = str(d.artist_id);
-    const venue = str(d.venue_id);
+    const { artistId, venueId, date } = reviewInviteFromData(d);
     const q: string[] = [];
-    if (artist) q.push(`prefillArtistId=${encodeURIComponent(artist)}`);
-    if (venue) q.push(`prefillVenueId=${encodeURIComponent(venue)}`);
-    const eventDate = str(d.Event_date) || str((d as { event_date?: string }).event_date);
-    if (eventDate) q.push(`prefillDate=${encodeURIComponent(eventDate)}`);
+    if (artistId) q.push(`prefillArtistId=${encodeURIComponent(artistId)}`);
+    if (venueId) q.push(`prefillVenueId=${encodeURIComponent(venueId)}`);
+    if (date) q.push(`prefillDate=${encodeURIComponent(date)}`);
     return { path: q.length ? `/review-compose?${q.join('&')}` : '/review-compose' };
   }
 

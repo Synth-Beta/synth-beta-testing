@@ -10,13 +10,14 @@ import {
 } from 'react-native';
 import { SynthText } from '../SynthText';
 import { SynthTokens } from '../../tokens/SynthTokens';
-import { isFriendsHubNotificationType, resolveNotificationExpoPath } from '@synth/shared';
+import { isFriendsHubNotificationType, isStoredNotificationId, resolveNotificationExpoPath } from '@synth/shared';
 import { NotificationService, Notification } from '../../services/notificationService';
 import { supabase } from '../../integrations/supabase/client';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bell, ChevronLeft, UserPlus, Heart, MessageSquare, Menu, Music2, MapPin, CheckCheck, Award, Stamp, CheckCircle } from 'lucide-react-native';
 import { NotificationsSkeleton } from '../skeletons/NotificationsSkeleton';
+import { LoadFailed } from '../LoadFailed';
 import { showToast } from '../Toast';
 
 const PINK = SynthTokens.colors.brandPink500;
@@ -49,6 +50,7 @@ export function NotificationsFeed({ friendsOnly }: NotificationsFeedProps) {
   const channelSuffix = useRef(Math.random().toString(36).slice(2, 8)).current;
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [busyNotificationId, setBusyNotificationId] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -62,69 +64,74 @@ export function NotificationsFeed({ friendsOnly }: NotificationsFeedProps) {
     if (userRefresh) {
       setRefreshing(true);
     }
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    const user = session?.user ?? null;
-    if (!user) {
-      setNotifications([]);
-      setUnreadCount(0);
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const user = session?.user ?? null;
+      if (!user) {
+        setNotifications([]);
+        setUnreadCount(0);
+        return;
+      }
+
+      setCurrentUserId(user.id);
+      // Pill = the app-menu "Notifications" row (requests are counted on the Friends row).
+      const [data, unread] = await Promise.all([
+        NotificationService.getNotifications(user.id),
+        supabase
+          .from('notifications')
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', user.id)
+          .eq('is_read', false)
+          .neq('type', 'friend_request')
+          .then(r => r.count ?? 0),
+      ]);
+      const pruned = await NotificationService.pruneStaleFriendRequestNotifications(user.id, data);
+      if (friendsOnly) {
+        // The badge counts pending requests, but a request can lack a notification
+        // (old rows, or older than the 50 loaded). Show every pending request.
+        const listed = new Set(
+          pruned.filter(n => n.type === 'friend_request').map(n => String(n.data?.request_id ?? ''))
+        );
+        const { data: pending, error: pendingError } = await supabase
+          .from('user_relationships')
+          .select('id, user_id, created_at')
+          .eq('related_user_id', user.id)
+          .eq('relationship_type', 'friend')
+          .eq('status', 'pending');
+        if (pendingError) throw pendingError;
+        const missing = (pending ?? []).filter(r => !listed.has(String(r.id)));
+        if (missing.length) {
+          const { data: senders } = await supabase
+            .from('users')
+            .select('user_id, name')
+            .in('user_id', missing.map(r => r.user_id));
+          const nameOf = (id: string) => senders?.find(s => s.user_id === id)?.name || 'Someone';
+          pruned.push(
+            ...missing.map(r => ({
+              id: `pending-${r.id}`,
+              type: 'friend_request',
+              title: 'New Friend Request',
+              message: `${nameOf(r.user_id)} wants to connect with you!`,
+              actor_user_id: r.user_id,
+              created_at: r.created_at,
+              is_read: true,
+              data: { request_id: r.id, sender_id: r.user_id },
+            }))
+          );
+          pruned.sort((a, b) => b.created_at.localeCompare(a.created_at));
+        }
+      }
+      setNotifications(pruned);
+      setUnreadCount(unread);
+      setFailed(false);
+    } catch {
+      setFailed(true); // rows already on screen stay; only an empty list shows the message
+    } finally {
       setLoading(false);
       setRefreshing(false);
-      return;
     }
-
-    setCurrentUserId(user.id);
-    // Pill = the app-menu "Notifications" row (requests are counted on the Friends row).
-    const [data, unread] = await Promise.all([
-      NotificationService.getNotifications(user.id),
-      supabase
-        .from('notifications')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', user.id)
-        .eq('is_read', false)
-        .neq('type', 'friend_request')
-        .then(r => r.count ?? 0),
-    ]);
-    const pruned = await NotificationService.pruneStaleFriendRequestNotifications(user.id, data);
-    if (friendsOnly) {
-      // The badge counts pending requests, but a request can lack a notification
-      // (old rows, or older than the 50 loaded). Show every pending request.
-      const listed = new Set(
-        pruned.filter(n => n.type === 'friend_request').map(n => String(n.data?.request_id ?? ''))
-      );
-      const { data: pending } = await supabase
-        .from('user_relationships')
-        .select('id, user_id, created_at')
-        .eq('related_user_id', user.id)
-        .eq('relationship_type', 'friend')
-        .eq('status', 'pending');
-      const missing = (pending ?? []).filter(r => !listed.has(String(r.id)));
-      if (missing.length) {
-        const { data: senders } = await supabase
-          .from('users')
-          .select('user_id, name')
-          .in('user_id', missing.map(r => r.user_id));
-        const nameOf = (id: string) => senders?.find(s => s.user_id === id)?.name || 'Someone';
-        pruned.push(
-          ...missing.map(r => ({
-            id: `pending-${r.id}`,
-            type: 'friend_request',
-            title: 'New Friend Request',
-            message: `${nameOf(r.user_id)} wants to connect with you!`,
-            actor_user_id: r.user_id,
-            created_at: r.created_at,
-            is_read: true,
-            data: { request_id: r.id, sender_id: r.user_id },
-          }))
-        );
-        pruned.sort((a, b) => b.created_at.localeCompare(a.created_at));
-      }
-    }
-    setNotifications(pruned);
-    setUnreadCount(unread);
-    setLoading(false);
-    setRefreshing(false);
   }, [friendsOnly]);
 
   useEffect(() => {
@@ -146,6 +153,12 @@ export function NotificationsFeed({ friendsOnly }: NotificationsFeedProps) {
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [currentUserId, loadNotifications]);
+
+  const retry = useCallback(() => {
+    setLoading(true);
+    setFailed(false);
+    void loadNotifications(false);
+  }, [loadNotifications]);
 
   const onUserRefresh = useCallback(() => {
     void loadNotifications(true);
@@ -298,10 +311,11 @@ export function NotificationsFeed({ friendsOnly }: NotificationsFeedProps) {
     return (
       <View style={[styles.row, !item.is_read && styles.rowUnread]}>
         <Pressable
-          onPress={async () => {
+          onPress={() => {
+            // Open the screen now; saving "read" and recounting the badge takes several requests.
+            if (isStoredNotificationId(item.id)) void NotificationService.markAsRead(item.id);
+            setNotifications(prev => prev.map(n => (n.id === item.id ? { ...n, is_read: true } : n)));
             if (item.type === 'friend_request') {
-              await NotificationService.markAsRead(item.id);
-              setNotifications(prev => prev.map(n => (n.id === item.id ? { ...n, is_read: true } : n)));
               const actorId =
                 item.actor_user_id ||
                 (item.data?.actor_user_id != null ? String(item.data.actor_user_id) : '');
@@ -312,8 +326,6 @@ export function NotificationsFeed({ friendsOnly }: NotificationsFeedProps) {
               }
               return;
             }
-            await NotificationService.markAsRead(item.id);
-            setNotifications(prev => prev.map(n => (n.id === item.id ? { ...n, is_read: true } : n)));
             if (!item.is_read) setUnreadCount(prev => Math.max(0, prev - 1));
 
             let dest = resolveNotificationExpoPath(item.type, item.data, {
@@ -425,6 +437,11 @@ export function NotificationsFeed({ friendsOnly }: NotificationsFeedProps) {
         ListEmptyComponent={
           loading ? (
             <NotificationsSkeleton />
+          ) : failed ? (
+            <LoadFailed
+              message={friendsOnly ? "Couldn't load your friend requests" : "Couldn't load your notifications"}
+              onRetry={retry}
+            />
           ) : (
             <View style={styles.empty}>
               <SynthText variant="body" color="secondary">

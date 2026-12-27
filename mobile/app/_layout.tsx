@@ -34,7 +34,7 @@ import { AppLoadingSkeleton } from '../src/components/AppLoadingSkeleton';
 import { ensurePublicUserProfile } from '../src/services/publicUserRecoveryService';
 import { InviteService, inviteCodeFromUrl, INVITE_PENDING_KEY } from '../src/services/inviteService';
 import { installAppIssueReporter, setAppIssueRoute } from '../src/services/clientIssueReporter';
-import { describeEmailLinkError, needsContactEmail, resolveNotificationExpoPath, SYNTH_REWIND_YEAR } from '@synth/shared';
+import { describeEmailLinkError, needsContactEmail, notificationIdFromPushData, resolveNotificationExpoPath, SYNTH_REWIND_YEAR } from '@synth/shared';
 import { ToastHost } from '../src/components/Toast';
 import { TicketStubHost } from '../src/components/TicketStub';
 import { StatusBar } from 'expo-status-bar';
@@ -616,6 +616,9 @@ function RootLayout() {
       // Otherwise the next normal launch would replay this tap.
       void Notifications.clearLastNotificationResponseAsync().catch(() => {});
       const data = (response.notification.request.content.data ?? {}) as Record<string, unknown>;
+      // Opening it from the lock screen counts as reading it, same as tapping it in the list.
+      const notificationId = notificationIdFromPushData(data);
+      if (notificationId) void NotificationService.markAsRead(notificationId);
       const dest = resolveNotificationExpoPath(String(data.type ?? ''), data);
       if (!dest) return;
       if (appReadyForPushNav) router.push(dest.path as never);

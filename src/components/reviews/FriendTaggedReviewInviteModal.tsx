@@ -9,6 +9,8 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Music2, MapPin, Calendar, Users } from 'lucide-react';
+import { reviewInviteFromData } from '@synth/shared';
+import { NotificationService } from '@/services/notificationService';
 import type { NotificationWithDetails } from '@/types/notifications';
 
 export interface FriendTaggedReviewInviteData {
@@ -44,7 +46,7 @@ function formatEventDate(dateStr?: string): string {
   if (!dateStr) return '';
   const d = new Date(dateStr + 'T00:00:00Z');
   if (Number.isNaN(d.getTime())) return dateStr;
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 }
 
 export function FriendTaggedReviewInviteModal({
@@ -57,7 +59,8 @@ export function FriendTaggedReviewInviteModal({
   const actorName = notification.actor_name || data.actor_name || 'Someone';
   const artistName = data.artist_name || 'the artist';
   const venueName = data.venue_name || 'the venue';
-  const eventDate = data.event_date ? formatEventDate(data.event_date) : '';
+  const showDate = reviewInviteFromData(notification.data).date;
+  const eventDate = formatEventDate(showDate);
 
   const handleWriteReview = () => {
     const prefillEvent: PrefillEvent = {
@@ -66,9 +69,11 @@ export function FriendTaggedReviewInviteModal({
       artist_name: data.artist_name,
       venue_id: data.venue_id,
       venue_name: data.venue_name,
-      event_date: data.event_date,
+      event_date: showDate,
       attendees: data.attendees,
     };
+    // Answered, so it must not pop up again at the next sign-in.
+    NotificationService.markAsRead(notification.id).catch(() => {});
     onWriteReview(prefillEvent);
     onClose();
   };

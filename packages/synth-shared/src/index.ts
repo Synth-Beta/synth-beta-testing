@@ -89,6 +89,10 @@ export {
   resolveNotificationExpoPath,
   type NotificationNavResult,
   type NotificationNavContext,
+  type ReviewInvite,
+  reviewInviteFromData,
+  notificationIdFromPushData,
+  isStoredNotificationId,
 } from './notificationNavigation';
 export {
   COMMENT_MENTION_TOKEN_RE,
