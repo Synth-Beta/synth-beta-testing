@@ -13,6 +13,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { ChevronLeft, Music, MapPin } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SynthText } from '../src/components/SynthText';
+import { LoadFailed } from '../src/components/LoadFailed';
 import { SynthTokens } from '../src/tokens/SynthTokens';
 import { supabase } from '../src/integrations/supabase/client';
 import {
@@ -34,6 +35,7 @@ export default function ProfileFollowingScreen() {
   const [venues, setVenues] = useState<FollowedVenueRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
     const {
@@ -47,12 +49,18 @@ export default function ProfileFollowingScreen() {
       setRefreshing(false);
       return;
     }
-    const [a, v] = await Promise.all([
-      getUserFollowedArtistsForProfile(user.id),
-      getUserFollowedVenuesForProfile(user.id),
-    ]);
-    setArtists(a);
-    setVenues(v);
+    try {
+      const [a, v] = await Promise.all([
+        getUserFollowedArtistsForProfile(user.id),
+        getUserFollowedVenuesForProfile(user.id),
+      ]);
+      setArtists(a);
+      setVenues(v);
+      setFailed(false);
+    } catch (e) {
+      console.warn('[profileFollowing]', e);
+      setFailed(true);
+    }
     setLoading(false);
     setRefreshing(false);
   }, []);
@@ -103,9 +111,13 @@ export default function ProfileFollowingScreen() {
             <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} tintColor={PINK} />
           }
           ListEmptyComponent={
-            <SynthText variant="body" color="secondary" style={styles.empty}>
-              You are not following any artists yet.
-            </SynthText>
+            failed ? (
+              <LoadFailed message="Could not load who you follow." onRetry={() => { setLoading(true); void load(); }} />
+            ) : (
+              <SynthText variant="body" color="secondary" style={styles.empty}>
+                You are not following any artists yet.
+              </SynthText>
+            )
           }
           renderItem={({ item }) => (
             <Pressable style={styles.row} onPress={() => router.push(`/artist/${item.artist_id}`)}>
@@ -132,9 +144,13 @@ export default function ProfileFollowingScreen() {
             <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} tintColor={PINK} />
           }
           ListEmptyComponent={
-            <SynthText variant="body" color="secondary" style={styles.empty}>
-              You are not following any venues yet.
-            </SynthText>
+            failed ? (
+              <LoadFailed message="Could not load who you follow." onRetry={() => { setLoading(true); void load(); }} />
+            ) : (
+              <SynthText variant="body" color="secondary" style={styles.empty}>
+                You are not following any venues yet.
+              </SynthText>
+            )
           }
           renderItem={({ item }) => (
             <Pressable style={styles.row} onPress={() => router.push(`/venue/${item.venue_id}`)}>

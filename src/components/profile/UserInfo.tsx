@@ -167,7 +167,8 @@ export const UserInfo: React.FC<UserInfoProps> = ({
                   style={{ background: 'none', border: 'none', padding: 0, cursor: onFollowersClick || onFollowingClick || onEventsClick ? 'pointer' : 'default', textAlign: 'center' }}
                 >
                   <span className="user-info__stat-value">
-                    {stat.value ?? 0}
+                    {/* A count that did not load is a dash, not zero. */}
+                    {stat.value ?? '–'}
                   </span>
                   <span className="user-info__stat-label">
                     {stat.label}

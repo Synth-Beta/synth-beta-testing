@@ -2768,14 +2768,8 @@ export function EventDetailsModal({
               }
             }}
             onAddFriend={async (friendUserId: string) => {
-              try {
-                const fr = await createFriendRequest(supabase, friendUserId);
-                if (fr.ok || fr.kind === 'business') {
-                  console.log('✅ Friend request sent successfully');
-                }
-              } catch (error) {
-                console.error('❌ Failed to send friend request:', error);
-              }
+              const fr = await createFriendRequest(supabase, friendUserId);
+              if (!fr.ok && fr.kind === 'network') throw new Error('Friend request not sent');
             }}
           />
         )}

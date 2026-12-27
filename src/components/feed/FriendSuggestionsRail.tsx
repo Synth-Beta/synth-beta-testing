@@ -21,6 +21,7 @@ interface FriendSuggestionsRailProps {
   suggestions: FriendSuggestion[];
   onUserClick?: (userId: string) => void;
   onDismiss?: () => void;
+  /** Must reject when the request was not sent: the card then says so instead of "Sent". */
   onAddFriend?: (userId: string) => Promise<void>;
   /** 'rail' scrolls sideways inside the feed; 'list' stacks rows for the desktop side panel. */
   layout?: 'rail' | 'list';
@@ -44,6 +45,7 @@ export const FriendSuggestionsRail: React.FC<FriendSuggestionsRailProps> = ({
   const [exclusionsLoaded, setExclusionsLoaded] = useState(false);
   // Track sent state: shows "Sent ✓" button while card is still visible
   const [sentUserIds, setSentUserIds] = useState<Set<string>>(new Set());
+  const [failedUserIds, setFailedUserIds] = useState<Set<string>>(new Set());
   // Track cards currently playing their fade-out animation before DOM removal
   const [removingUserIds, setRemovingUserIds] = useState<Set<string>>(new Set());
   // Dismissed via the card X — kept separate so a suggestions refresh doesn't bring them back
@@ -107,29 +109,30 @@ export const FriendSuggestionsRail: React.FC<FriendSuggestionsRailProps> = ({
     checkExistingRelationships();
   }, [suggestions]);
 
-  const handleAddFriend = (userId: string) => {
+  const handleAddFriend = async (userId: string) => {
     if (excludedUserIds.has(userId) || sentUserIds.has(userId)) return;
 
     hapticLight();
 
-    // Fire the request optimistically — don't block the animation on the network call
-    if (onAddFriend) {
-      onAddFriend(userId).catch((error: any) => {
-        console.error('Error sending friend request:', error);
-      });
-    }
-
-    // Immediately show "Sent ✓" state on the button
+    const without = (prev: Set<string>) => new Set([...prev].filter(id => id !== userId));
+    setFailedUserIds(without);
+    // Show "Sent ✓" straight away; it is taken back below if the request fails.
     setSentUserIds(prev => new Set(prev).add(userId));
 
-    // After 1.2s of "Sent ✓", begin the fade-out animation
+    try {
+      await Promise.all([onAddFriend?.(userId), new Promise(resolve => setTimeout(resolve, 1200))]);
+    } catch (error) {
+      console.error('Error sending friend request:', error);
+      setSentUserIds(without);
+      setFailedUserIds(prev => new Set(prev).add(userId));
+      return;
+    }
+
+    setRemovingUserIds(prev => new Set(prev).add(userId));
+    // After the 300ms CSS transition completes, remove the card from the DOM
     setTimeout(() => {
-      setRemovingUserIds(prev => new Set(prev).add(userId));
-      // After the 300ms CSS transition completes, remove the card from the DOM
-      setTimeout(() => {
-        setExcludedUserIds(prev => new Set(prev).add(userId));
-      }, 300);
-    }, 1200);
+      setExcludedUserIds(prev => new Set(prev).add(userId));
+    }, 300);
   };
 
   const handleDismissSuggestion = (userId: string) => {
@@ -226,7 +229,8 @@ export const FriendSuggestionsRail: React.FC<FriendSuggestionsRailProps> = ({
       {renderCards(visibleSuggestions.map((suggestion) => {
             const isSent = sentUserIds.has(suggestion.user_id);
             const isRemoving = removingUserIds.has(suggestion.user_id);
-            const reason = reasonFor(suggestion);
+            const failed = failedUserIds.has(suggestion.user_id);
+            const reason = failed ? 'Not sent. Try again.' : reasonFor(suggestion);
 
             return (
               <div
@@ -257,7 +261,14 @@ export const FriendSuggestionsRail: React.FC<FriendSuggestionsRailProps> = ({
 
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium leading-5 text-[var(--neutral-900)]">{suggestion.name}</p>
-                  {reason && <p className="truncate text-xs leading-4 text-[var(--neutral-600)]">{reason}</p>}
+                  {reason && (
+                    <p
+                      role={failed ? 'alert' : undefined}
+                      className={cn('truncate text-xs leading-4', failed ? 'text-red-600' : 'text-[var(--neutral-600)]')}
+                    >
+                      {reason}
+                    </p>
+                  )}
                 </div>
 
                 {onAddFriend && (
@@ -267,7 +278,7 @@ export const FriendSuggestionsRail: React.FC<FriendSuggestionsRailProps> = ({
                     disabled={isSent}
                     onClick={(e) => {
                       e.stopPropagation();
-                      handleAddFriend(suggestion.user_id);
+                      void handleAddFriend(suggestion.user_id);
                     }}
                     className={cn(
                       'flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-[background-color,transform] duration-150 active:scale-[0.96]',

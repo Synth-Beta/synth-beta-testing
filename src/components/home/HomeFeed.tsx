@@ -1329,14 +1329,8 @@ interface FriendEventInterest {
       } else if (result.kind === 'business') {
         shouldRemove = true;
       } else {
-        console.error('Network error sending friend request:', result.message);
-        return;
+        throw new Error(result.message || 'Friend request not sent');
       }
-    } catch (error: any) {
-      if (!shouldRemove) {
-        return;
-      }
-      console.error('Error sending friend request:', error);
     } finally {
       // Always clear sending state, even on network errors
       setSendingFriendRequests(prev => {

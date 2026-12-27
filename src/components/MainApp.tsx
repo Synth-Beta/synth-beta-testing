@@ -973,7 +973,8 @@ export const MainApp = ({ onSignOut }: MainAppProps) => {
       case 'profile':
         return (
           <ProfileView
-            key={profileKey}
+            // A new screen per person: a slow answer about the last one must not land on this one.
+            key={`${profileKey}:${profileUserId ?? 'me'}`}
             currentUserId={user.id}
             profileUserId={profileUserId}
             onBack={handleBack}

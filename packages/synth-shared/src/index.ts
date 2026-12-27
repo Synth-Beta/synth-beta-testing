@@ -34,6 +34,7 @@ export {
   declineFriendRequest,
   type MinimalFriendRequestNotification,
 } from './friendNotifications';
+export { fetchFriendStatus, type FriendStatus, type FriendStatusResult } from './friendStatus';
 export {
   type SharedFriendSuggestion,
   getRecommendedFriendsFallback,
