@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { ReviewService, type ReviewWithEngagement } from '@/services/reviewService';
 import { ReviewShareModal } from '@/components/reviews/ReviewShareModal';
 import { replaceJambasePlaceholder, getFallbackEventImage, getSynthPlaceholderImage } from '@/utils/eventImageFallbacks';
-import { reviewQuoteFor, type ReviewMatch } from '@synth/shared';
+import { reviewQuoteFor, type ReviewMatch, showLocalDate } from '@synth/shared';
 
 export interface ThreadReviewCardProps {
   review: ReviewWithEngagement;
@@ -63,8 +63,7 @@ export const ThreadReviewCard: React.FC<ThreadReviewCardProps> = ({
 
   // Event_date is set by the feed mappers but isn't on ReviewWithEngagement.
   const rawEventDate = (review as { Event_date?: string | Date }).Event_date;
-  const eventDate = rawEventDate ? new Date(rawEventDate) : null;
-  const validDate = eventDate && !Number.isNaN(eventDate.getTime()) ? eventDate : null;
+  const validDate = rawEventDate instanceof Date ? rawEventDate : showLocalDate(rawEventDate);
   const title = [review.artist_name, review.venue_name].filter(Boolean).join(' at ') || 'Concert review';
   const rating = typeof review.rating === 'number' ? Math.max(0, Math.min(5, review.rating)) : null;
   const text = reviewQuoteFor(review, match);

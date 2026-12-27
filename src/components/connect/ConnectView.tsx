@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useNavigate } from 'react-router-dom';
-import { createFriendRequest } from '@synth/shared';
+import { createFriendRequest, showLocalDate } from '@synth/shared';
 import { supabase } from '@/integrations/supabase/client';
 import { FriendsReviewService } from '@/services/friendsReviewService';
 import type { UnifiedFeedItem } from '@/services/unifiedFeedService';
@@ -1764,7 +1764,7 @@ export const ConnectView: React.FC<ConnectViewProps> = ({
                         </span>
                       )}
                       {selectedReviewDetail.event_info?.event_date && (
-                        <span>• {new Date(selectedReviewDetail.event_info.event_date).toLocaleDateString('en-US', { 
+                        <span>• {(showLocalDate(selectedReviewDetail.event_info.event_date) ?? new Date()).toLocaleDateString('en-US', { 
                           year: 'numeric', 
                           month: 'long', 
                           day: 'numeric' 

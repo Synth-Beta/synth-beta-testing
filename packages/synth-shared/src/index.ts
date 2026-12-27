@@ -255,6 +255,7 @@ export {
   seededRandom,
   dailySeed,
 } from './naturalWeave';
+export { clearEmptiedReviewFields, OtherNightReviewError, showLocalDate } from './reviewSave';
 export { type ReviewMatch, reviewEventMatch, reviewQuoteFor } from './reviewMatch';
 export {
   weaveJustAnnouncedIntoFeed,

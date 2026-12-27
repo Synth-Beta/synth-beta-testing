@@ -46,6 +46,7 @@ import {
     reviewCategoryRows,
     reviewOverallScore,
     withOpenerCategoryRow,
+    showLocalDate,
 } from '@synth/shared';
 import { SynthText } from '../../src/components/SynthText';
 import { SynthTokens } from '../../src/tokens/SynthTokens';
@@ -796,6 +797,8 @@ export default function ReviewDetailScreen() {
     const [review, setReview] = useState<ReviewRow | null>(null);
     const [loading, setLoading] = useState(true);
     const [forbidden, setForbidden] = useState(false);
+    const [loadFailed, setLoadFailed] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0);
     const [sessionUserId, setSessionUserId] = useState<string | null>(null);
     const [likesCount, setLikesCount] = useState(0);
     const [commentsCount, setCommentsCount] = useState(0);
@@ -880,6 +883,8 @@ export default function ReviewDetailScreen() {
                 if (cancelled) return;
 
                 if (error || !data) {
+                    // A malformed link is a missing review, not a connection problem.
+                    setLoadFailed(!!error && (error as { code?: string }).code !== '22P02');
                     const errObj = error as { code?: string; message?: string } | null;
                     setLastError({
                         code: errObj?.code,
@@ -1037,13 +1042,14 @@ export default function ReviewDetailScreen() {
                     setLastError({
                         message: err instanceof Error ? err.message : String(err),
                     });
+                    setLoadFailed(true);
                     setReview(null);
                     setLoading(false);
                 }
             }
         })();
         return () => { cancelled = true; };
-    }, [id]));
+    }, [id, reloadKey]));
 
     const onHelpful = async () => {
         if (!sessionUserId || !review || liking) return;
@@ -1200,13 +1206,28 @@ export default function ReviewDetailScreen() {
                     </View>
                     <View style={styles.centered}>
                         <SynthText variant="h2" style={{ marginBottom: 8 }}>
-                            {forbidden ? 'Friends-only review' : 'Review not found'}
+                            {forbidden ? 'Friends-only review' : loadFailed ? 'Could not load this review' : 'Review not found'}
                         </SynthText>
                         <SynthText variant="body" color="secondary" style={{ textAlign: 'center' }}>
                             {forbidden
                                 ? 'You do not have access to this review.'
-                                : 'This review may have been removed or the link is invalid.'}
+                                : loadFailed
+                                  ? 'Check your connection and try again.'
+                                  : 'This review may have been removed or the link is invalid.'}
                         </SynthText>
+                        {loadFailed && !forbidden ? (
+                            <Pressable
+                                onPress={() => {
+                                    setLoading(true);
+                                    setReloadKey((k) => k + 1);
+                                }}
+                                accessibilityRole="button"
+                                accessibilityLabel="Try again"
+                                style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, marginTop: 8 }}
+                            >
+                                <SynthText variant="body" style={{ color: SynthTokens.colors.brandPink500 }}>Try again</SynthText>
+                            </Pressable>
+                        ) : null}
                         {__DEV__ && lastError && (lastError.code || lastError.message) ? (
                             <SynthText
                                 variant="meta"
@@ -1230,9 +1251,9 @@ export default function ReviewDetailScreen() {
             : ev?.artist_name || ev?.venue_name || ev?.title?.trim() || 'Concert review';
     const titleText = ev?.artist_name || ev?.venue_name || ev?.title?.trim() || 'Concert review';
     const venueLine = ev?.artist_name && ev?.venue_name ? ev.venue_name : null;
-    const eventDate = ev?.event_date ? new Date(ev.event_date) : null;
+    const eventDate = showLocalDate(ev?.event_date);
     const dateLine =
-        eventDate && Number.isFinite(eventDate.getTime())
+        eventDate
             ? eventDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
             : null;
 

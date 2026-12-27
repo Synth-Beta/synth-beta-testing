@@ -1,4 +1,5 @@
 import React from 'react';
+import { showLocalDate } from '@synth/shared';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
@@ -43,8 +44,8 @@ export function PrivacySubmitStep({
 
   const formatDate = (dateString: string) => {
     if (!dateString) return 'Date TBD';
-    const parsed = new Date(dateString);
-    if (Number.isNaN(parsed.getTime())) return 'Date TBD';
+    const parsed = showLocalDate(dateString);
+    if (!parsed) return 'Date TBD';
     return parsed.toLocaleDateString('en-US', {
       weekday: 'long',
       year: 'numeric',

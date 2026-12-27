@@ -161,7 +161,8 @@ export async function submitEventReviewFromForm(
         review_text: formData.reviewText.trim() || undefined,
         photos: formData.photos?.length ? formData.photos : undefined,
         videos: formData.videos?.length ? formData.videos : undefined,
-        setlist: formData.selectedSetlist ?? undefined,
+        // While editing, null means the user removed it (undefined would keep the old one).
+        setlist: formData.selectedSetlist ?? (existingReviewId ? null : undefined),
         custom_setlist:
             formData.customSetlists && formData.customSetlists.length > 0
                 ? (formData.customSetlists as any)

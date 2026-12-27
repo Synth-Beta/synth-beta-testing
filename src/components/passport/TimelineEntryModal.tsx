@@ -1,3 +1,4 @@
+import { showLocalDate } from '@synth/shared';
 import React, { useState, useEffect } from 'react';
 import {
   Dialog,
@@ -224,7 +225,7 @@ useEffect(() => {
                           </span>
                           <span className="text-sm text-muted-foreground">
                             {review.event?.event_date
-                              ? format(new Date(review.event.event_date), 'MMM d, yyyy')
+                              ? format(showLocalDate(review.event.event_date) ?? new Date(review.created_at), 'MMM d, yyyy')
                               : format(new Date(review.created_at), 'MMM d, yyyy')}
                             {review.rating && ` • ${review.rating.toFixed(1)}⭐`}
                           </span>
@@ -242,7 +243,7 @@ useEffect(() => {
                   </div>
                   <div className="text-xs text-muted-foreground mt-1">
                     {selectedReview.event?.event_date
-                      ? format(new Date(selectedReview.event.event_date), 'MMM d, yyyy')
+                      ? format(showLocalDate(selectedReview.event.event_date) ?? new Date(selectedReview.created_at), 'MMM d, yyyy')
                       : format(new Date(selectedReview.created_at), 'MMM d, yyyy')}
                   </div>
                   {selectedReview.review_text && (

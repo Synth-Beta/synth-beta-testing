@@ -4,7 +4,7 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { reviewCategoryRows, reviewOverallScore, withOpenerCategoryRow } from '@synth/shared';
+import { reviewCategoryRows, reviewOverallScore, showLocalDate, withOpenerCategoryRow } from '@synth/shared';
 import { SetlistDisplay } from './SetlistDisplay';
 import { supabase } from '@/integrations/supabase/client';
 import { ReviewService, type ReviewWithEngagement } from '@/services/reviewService';
@@ -12,7 +12,6 @@ import { ReviewCommentsModal } from './ReviewCommentsModal';
 import { ReviewShareModal } from './ReviewShareModal';
 import { ReportContentModal } from '@/components/moderation/ReportContentModal';
 import { BlockUserModal } from '@/components/moderation/BlockUserModal';
-import { useToast } from '@/hooks/use-toast';
 
 interface ReviewDetailViewProps {
   reviewId: string;
@@ -97,7 +96,9 @@ export function ReviewDetailView({
   const [optionsMenuOpen, setOptionsMenuOpen] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const { toast } = useToast();
+  const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const optionsMenuContainerRef = useRef<HTMLDivElement | null>(null);
 
   // Normalize attendees: DB stores as TEXT[] (JSON strings), but UI expects attendee objects
@@ -131,6 +132,8 @@ export function ReviewDetailView({
     const fetchReviewData = async () => {
       try {
         setLoading(true);
+        setLoadFailed(false);
+        setNotFound(false);
         
         // Fetch review with all details
         const { data: review, error: reviewError } = await supabase
@@ -289,7 +292,9 @@ export function ReviewDetailView({
         }
       } catch (error) {
         console.error('Error fetching review data:', error);
-        setNotFound(true);
+        // A malformed link is a missing review, not a connection problem.
+        if ((error as { code?: string })?.code === '22P02') setNotFound(true);
+        else setLoadFailed(true);
       } finally {
         setLoading(false);
       }
@@ -298,12 +303,13 @@ export function ReviewDetailView({
     if (reviewId) {
       fetchReviewData();
     }
-  }, [reviewId, currentUserId]);
+  }, [reviewId, currentUserId, reloadKey]);
 
   const handleLike = async () => {
     if (!currentUserId || isLiking || !reviewData) return;
 
     setIsLiking(true);
+    setNotice(null);
     try {
       if (isLiked) {
         await ReviewService.unlikeReview(currentUserId, reviewId);
@@ -316,11 +322,7 @@ export function ReviewDetailView({
       }
     } catch (error) {
       console.error('Error toggling like:', error);
-      toast({
-        title: "Error",
-        description: "Failed to update like",
-        variant: "destructive",
-      });
+      setNotice({ error: true, text: 'Could not save your like. Try again.' });
     } finally {
       setIsLiking(false);
     }
@@ -406,11 +408,7 @@ export function ReviewDetailView({
 
     // block
     if (!currentUserId) {
-      toast({
-        title: 'Sign in required',
-        description: 'Please sign in to block users.',
-        variant: 'destructive',
-      });
+      setNotice({ error: true, text: 'Sign in to block people.' });
       return;
     }
 
@@ -426,21 +424,14 @@ export function ReviewDetailView({
     if (!currentUserId || !reviewData || isDeleting) return;
     try {
       setIsDeleting(true);
+      setNotice(null);
       await ReviewService.deleteEventReview(currentUserId, reviewId);
       await onDelete?.();
-      toast({
-        title: 'Deleted',
-        description: 'Your post has been deleted.',
-      });
       setDeleteConfirmOpen(false);
       onBack();
     } catch (error) {
       console.error('Error deleting review:', error);
-      toast({
-        title: 'Error',
-        description: 'Failed to delete post',
-        variant: 'destructive',
-      });
+      setNotice({ error: true, text: 'Could not delete this post. Try again.' });
     } finally {
       setIsDeleting(false);
     }
@@ -456,14 +447,14 @@ export function ReviewDetailView({
     );
   }
 
-  if (notFound || !reviewData) {
+  if (loadFailed || notFound || !reviewData) {
     return (
       <div role="dialog" aria-label="Review" className="fixed inset-0 z-50 flex items-center justify-center" style={{ backgroundColor: 'var(--neutral-50)' }}>
         <div className="text-center" style={{ padding: '32px' }}>
-          <p className="text-lg font-semibold" style={{ color: 'var(--neutral-800)', marginBottom: '8px' }}>Review not found</p>
-          <p className="text-sm" style={{ color: 'var(--neutral-500)', marginBottom: '24px' }}>This review may have been deleted or is unavailable.</p>
+          <p className="text-lg font-semibold" style={{ color: 'var(--neutral-800)', marginBottom: '8px' }}>{loadFailed ? 'Could not load this review' : 'Review not found'}</p>
+          <p className="text-sm" style={{ color: 'var(--neutral-500)', marginBottom: '24px' }}>{loadFailed ? 'Check your connection and try again.' : 'This review may have been deleted or is unavailable.'}</p>
           <button
-            onClick={onBack}
+            onClick={loadFailed ? () => setReloadKey((k) => k + 1) : onBack}
             style={{
               background: 'var(--brand-pink-500, #e91e8c)',
               color: '#FFFDFA',
@@ -475,8 +466,13 @@ export function ReviewDetailView({
               cursor: 'pointer',
             }}
           >
-            Go Back
+            {loadFailed ? 'Try again' : 'Go Back'}
           </button>
+          {loadFailed && (
+            <button onClick={onBack} style={{ display: 'block', margin: '12px auto 0', minHeight: 44, padding: '0 16px', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--neutral-600)' }}>
+              Go Back
+            </button>
+          )}
         </div>
       </div>
     );
@@ -490,7 +486,7 @@ export function ReviewDetailView({
   });
   const overallScore = reviewOverallScore(reviewData as unknown as Record<string, unknown>);
   const eventDateRaw = reviewData.event_info?.event_date;
-  const eventDate = eventDateRaw && !Number.isNaN(new Date(eventDateRaw).getTime()) ? new Date(eventDateRaw) : null;
+  const eventDate = showLocalDate(eventDateRaw);
   const reviewText = reviewData.review_text && reviewData.review_text !== 'ATTENDANCE_ONLY' ? reviewData.review_text : null;
   const price = reviewData.ticket_price_paid != null && Number(reviewData.ticket_price_paid) > 0 ? Number(reviewData.ticket_price_paid) : null;
   const priceLine = [
@@ -811,6 +807,12 @@ export function ReviewDetailView({
           {reviewData.setlist && <SetlistDisplay setlist={reviewData.setlist} type="api" />}
           {customSongs && <SetlistDisplay customSetlist={customSongs} type="custom" />}
 
+          {notice && (
+            <p role={notice.error ? 'alert' : 'status'} style={{ margin: 0, fontSize: 15, lineHeight: '20px', color: notice.error ? 'var(--status-error-500)' : 'var(--neutral-600)' }}>
+              {notice.text}
+            </p>
+          )}
+
           {/* Actions */}
           <div className="flex items-center" style={{ gap: 8 }}>
             <Button
@@ -923,10 +925,7 @@ export function ReviewDetailView({
             : reviewData.event_info?.artist_name || 'Review'}
           onReportSubmitted={() => {
             setReportModalOpen(false);
-            toast({
-              title: "Review Reported",
-              description: "Thank you for reporting this review. We'll review it shortly.",
-            });
+            setNotice({ error: false, text: 'Thanks for the report. We will look at this review.' });
           }}
         />
       )}
@@ -1014,6 +1013,10 @@ export function ReviewDetailView({
             >
               This action cannot be undone
             </p>
+
+            {notice?.error && (
+              <p role="alert" className="text-sm" style={{ color: 'var(--status-error-500)', margin: '0 0 12px' }}>{notice.text}</p>
+            )}
 
             {/* Delete Button */}
             <Button

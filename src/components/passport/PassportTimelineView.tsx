@@ -1,3 +1,4 @@
+import { showLocalDate } from '@synth/shared';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -258,7 +259,7 @@ useEffect(() => {
         {sortedTimeline.map((entry, index) => {
           const milestoneInfo = getMilestoneInfo(entry);
           const Icon = milestoneInfo.icon;
-          const eventDate = entry.review?.Event_date ? new Date(entry.review.Event_date) : new Date(entry.created_at);
+          const eventDate = showLocalDate(entry.review?.Event_date) ?? new Date(entry.created_at);
           const canEdit = !entry.is_auto_selected;
           
           return (
