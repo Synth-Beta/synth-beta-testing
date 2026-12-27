@@ -8,11 +8,10 @@ import { SafeImage } from '../../src/components/SafeImage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SynthText } from '../../src/components/SynthText';
 import { SynthTokens } from '../../src/tokens/SynthTokens';
-import { EventService, EventDetail, FriendAttending } from '../../src/services/eventService';
+import { EventService, EventDetail } from '../../src/services/eventService';
 import { supabase } from '../../src/integrations/supabase/client';
 import {
     ChevronLeft,
-    ChevronRight,
     Share as ShareIcon,
     Calendar,
     Users,
@@ -43,7 +42,10 @@ import {
     venueAddressPrimaryLine,
     formatCityState,
 } from '../../src/utils/eventDetailFormat';
-import { buildGoogleCalendarUrl } from '@synth/shared';
+import { buildGoogleCalendarUrl, groupGuests, sortGuests } from '@synth/shared';
+import { EventGuestsRow } from '../../src/components/events/EventGuestsRow';
+import { GuestRow } from '../../src/components/events/GuestRow';
+import { useEventGuests } from '../../src/hooks/useEventGuests';
 import { getExpoSiteUrl } from '../../src/utils/siteUrl';
 import { showToast } from '../../src/components/Toast';
 import { reportContent, REPORT_REASONS, type ReportReason } from '../../src/services/reportContentService';
@@ -54,12 +56,8 @@ const HERO_HEIGHT = SCREEN_HEIGHT * 0.38;
 const PINK = SynthTokens.colors.brandPink500;
 const MUTED_ICON = SynthTokens.colors.neutral400;
 
-interface MeetUser {
-    user_id: string;
-    name: string | null;
-    avatar_url: string | null;
-    bio: string | null;
-}
+/** People listed in the Meet tab before "See the full guest list". */
+const MEET_PREVIEW = 10;
 
 function mapSubtitleLine(e: EventDetail): string {
     const cityState = [e.venue_city, e.venue_state].filter(Boolean).join(', ');
@@ -84,7 +82,6 @@ export default function EventDetailScreen() {
     const { isInterested: isInterestedCtx, toggle: toggleInterested, rsvpOf, setRsvp } = useInterested();
 
     const [event, setEvent] = useState<EventDetail | null>(null);
-    const [friends, setFriends] = useState<FriendAttending[]>([]);
     const [loading, setLoading] = useState(true);
     const [reviews, setReviews] = useState<NetworkReview[]>([]);
     const [reviewsLoading, setReviewsLoading] = useState(false);
@@ -160,42 +157,8 @@ export default function EventDetailScreen() {
         }
     }, [sessionUserId, event, isInGroupChat, router]);
 
-    // Meet
-    const [meetLoading, setMeetLoading] = useState(false);
-    const [interestedCount, setInterestedCount] = useState<number | null>(null);
-    const [allInterestedUsers, setAllInterestedUsers] = useState<MeetUser[]>([]);
-
-    const loadMeetUsers = useCallback(async (eventId: string, uid: string) => {
-        setMeetLoading(true);
-        try {
-            const { data: rels } = await supabase
-                .from('user_event_relationships')
-                .select('user_id')
-                .eq('event_id', eventId)
-                .in('relationship_type', ['interested', 'going', 'maybe'])
-                .neq('user_id', uid);
-
-            const allUserIds = (rels || []).map(r => r.user_id as string);
-            setInterestedCount(allUserIds.length);
-
-            if (allUserIds.length === 0) {
-                setAllInterestedUsers([]);
-                return;
-            }
-
-            const { data: profiles } = await supabase
-                .from('users')
-                .select('user_id, name, avatar_url, bio')
-                .in('user_id', allUserIds)
-                .limit(50);
-            setAllInterestedUsers((profiles || []) as MeetUser[]);
-        } catch (e) {
-            console.error('[meet] loadMeetUsers', e);
-        } finally {
-            setMeetLoading(false);
-        }
-    }, []);
-
+    // One list feeds the guest row, the Meet tab and Friends going, so their counts always agree.
+    const { guests, failed: guestsFailed, reload: reloadGuests } = useEventGuests(event?.id, sessionUserId);
 
     const loadReviewsForEvent = useCallback(
         async (eventUuid: string, eventInfo: EventDetail, viewerId: string | null) => {
@@ -354,10 +317,7 @@ export default function EventDetailScreen() {
     const loadData = useCallback(async () => {
         setLoading(true);
         setReviews([]);
-        setFriends([]);
         setSessionUserId(null);
-        setAllInterestedUsers([]);
-        setInterestedCount(null);
         setActiveTab(null);
 
         try {
@@ -391,15 +351,7 @@ export default function EventDetailScreen() {
                 return;
             }
 
-            const friendsData = await EventService.getFriendsAttending(eventData.id, user.id);
-            setFriends(friendsData);
             void loadReviewsForEvent(eventData.id, eventData, user.id);
-
-            // Pre-load interested count for the Meet tab badge
-            const isUpcoming = eventData.event_date ? new Date(eventData.event_date) >= new Date() : false;
-            if (isUpcoming) {
-                void loadMeetUsers(eventData.id, user.id);
-            }
 
             setLoading(false);
         } catch (err) {
@@ -408,7 +360,7 @@ export default function EventDetailScreen() {
         } finally {
             setLoading(false);
         }
-    }, [eventRouteId, loadReviewsForEvent, loadMeetUsers]);
+    }, [eventRouteId, loadReviewsForEvent]);
 
     useEffect(() => {
         void loadData();
@@ -445,7 +397,8 @@ export default function EventDetailScreen() {
         }
         if (!event) return;
         await toggleInterested(event.id);
-    }, [sessionUserId, event, toggleInterested, router]);
+        void reloadGuests();
+    }, [sessionUserId, event, toggleInterested, router, reloadGuests]);
 
     const openTicketLink = async () => {
         const url = event?.ticket_url?.trim();
@@ -519,6 +472,10 @@ export default function EventDetailScreen() {
     const priceLine = formatEventDetailPrice(event);
     const doorsShort = formatDoorsTimeShort(event.doors_time, event.venue_timezone);
     const showTimePrimary = formatEventDetailTime(event.event_date, event.venue_timezone);
+    const openGuestList = () => router.push(`/event/guests/${event.id}` as any);
+    const friends = guests ? groupGuests(guests, 'friends').going : [];
+    // Meet is about other people; the guest list also includes you.
+    const meetGuests = guests ? sortGuests(guests.filter(g => !g.isSelf)) : null;
     const googleCalendarUrl =
         buildGoogleCalendarUrl({
             id: event.id,
@@ -594,7 +551,7 @@ export default function EventDetailScreen() {
                                     // Ladder: un-going falls back to interested, never to nothing.
                                     // Stepping down is a deliberate demotion, so it must force.
                                     const steppingDown = rsvp === 'going';
-                                    void setRsvp(event.id, steppingDown ? 'interested' : 'going', steppingDown);
+                                    void setRsvp(event.id, steppingDown ? 'interested' : 'going', steppingDown).then(reloadGuests);
                                 }}
                                 style={[styles.outlineAction, rsvp === 'going' && styles.outlineActionActiveNeutral]}
                                 accessibilityRole="button"
@@ -630,6 +587,15 @@ export default function EventDetailScreen() {
                             <Text style={styles.outlineActionText}>Report</Text>
                         </Pressable>
                     </View>
+
+                    {sessionUserId ? (
+                        <EventGuestsRow
+                            guests={guests}
+                            failed={guestsFailed}
+                            onOpen={openGuestList}
+                            onRetry={() => void reloadGuests()}
+                        />
+                    ) : null}
 
                     {/* Info card */}
                     <View style={styles.infoCard}>
@@ -807,7 +773,7 @@ export default function EventDetailScreen() {
                                         color={activeTab === 'meet' ? SynthTokens.colors.neutral0 : SynthTokens.colors.neutral600}
                                     />
                                     <Text style={[styles.tabText, activeTab === 'meet' && styles.tabTextActive]}>
-                                        Meet{interestedCount != null ? ` (${interestedCount})` : ''}
+                                        Meet{meetGuests ? ` (${meetGuests.length})` : ''}
                                     </Text>
                                 </PressableScale>
                             )}
@@ -853,7 +819,7 @@ export default function EventDetailScreen() {
                             </DirectionalSlide>
                         )}
 
-                        {/* Meet — list of all interested users */}
+                        {/* Meet: a short preview; the guest list has everyone. */}
                         {activeTab === 'meet' && isUpcomingEvent && (
                             <DirectionalSlide direction={tabSlideDir} fromClosed={tabOpenedFromClosed} style={styles.tabContent}>
                                 {!sessionUserId ? (
@@ -865,45 +831,36 @@ export default function EventDetailScreen() {
                                             Sign in to see who is interested in this event.
                                         </SynthText>
                                     </Pressable>
-                                ) : meetLoading ? (
+                                ) : guestsFailed ? (
+                                    <Pressable style={styles.meetEmptyWrap} onPress={() => void reloadGuests()} accessibilityRole="button">
+                                        <SynthText variant="body">Couldn't load who's going.</SynthText>
+                                        <SynthText variant="meta" style={styles.linkText}>Try again</SynthText>
+                                    </Pressable>
+                                ) : !meetGuests ? (
                                     <ActivityIndicator color={MUTED_ICON} size="large" style={{ paddingVertical: 32 }} />
-                                ) : allInterestedUsers.length === 0 ? (
+                                ) : meetGuests.length === 0 ? (
                                     <View style={styles.meetEmptyWrap}>
                                         <Heart size={52} color={SynthTokens.colors.neutral400} />
-                                        <Text style={styles.comingSoonTitle}>No one yet</Text>
+                                        <Text style={styles.comingSoonTitle}>{guests?.length ? 'No one else yet' : 'No one yet'}</Text>
                                         <SynthText variant="meta" color="secondary" style={styles.comingSoonDesc}>
-                                            Be the first to mark yourself as interested and share with friends!
+                                            {guests?.length
+                                                ? 'You are the first on the list. Share it with friends!'
+                                                : 'Be the first to mark yourself as interested and share with friends!'}
                                         </SynthText>
                                     </View>
                                 ) : (
                                     <View>
                                         <SynthText variant="meta" color="secondary" style={styles.meetListHeader}>
-                                            {interestedCount} {interestedCount === 1 ? 'person' : 'people'} interested — tap to view their profile
+                                            {meetGuests.length} {meetGuests.length === 1 ? 'person' : 'people'} going or interested. Tap to view their profile
                                         </SynthText>
-                                        {allInterestedUsers.map(u => (
-                                            <Pressable
-                                                key={u.user_id}
-                                                style={({ pressed }) => [styles.meetListRow, pressed && { opacity: 0.7 }]}
-                                                onPress={() => router.push(`/user/${u.user_id}` as any)}
-                                            >
-                                                {u.avatar_url ? (
-                                                    <Image source={{ uri: u.avatar_url }} style={styles.meetListAvatar} contentFit="cover" />
-                                                ) : (
-                                                    <View style={[styles.meetListAvatar, styles.meetListAvatarPlaceholder]}>
-                                                        <Text style={styles.meetListAvatarInitial}>{u.name?.charAt(0).toUpperCase() || '?'}</Text>
-                                                    </View>
-                                                )}
-                                                <View style={styles.meetListInfo}>
-                                                    <Text style={styles.meetListName}>{u.name || 'Synth User'}</Text>
-                                                    {u.bio ? (
-                                                        <SynthText variant="meta" color="secondary" numberOfLines={1} style={styles.meetListBio}>
-                                                            {u.bio}
-                                                        </SynthText>
-                                                    ) : null}
-                                                </View>
-                                                <ChevronRight size={18} color={SynthTokens.colors.neutral400} />
-                                            </Pressable>
+                                        {meetGuests.slice(0, MEET_PREVIEW).map(guest => (
+                                            <GuestRow key={guest.user_id} guest={guest} />
                                         ))}
+                                        {meetGuests.length > MEET_PREVIEW ? (
+                                            <Pressable onPress={openGuestList} accessibilityRole="button" style={styles.meetSeeAll}>
+                                                <SynthText variant="meta" style={styles.linkText}>See the full guest list</SynthText>
+                                            </Pressable>
+                                        ) : null}
                                     </View>
                                 )}
                             </DirectionalSlide>
@@ -919,7 +876,7 @@ export default function EventDetailScreen() {
                             </View>
                             <View style={styles.avatarsRow}>
                                 {friends.slice(0, 5).map(friend => (
-                                    <View key={friend.id} style={styles.avatarCircle}>
+                                    <View key={friend.user_id} style={styles.avatarCircle}>
                                         <Image
                                             source={
                                                 friend.avatar_url
@@ -1421,47 +1378,10 @@ const styles = StyleSheet.create({
         textAlign: 'center',
         maxWidth: 64,
     },
+    meetSeeAll: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
     meetListHeader: {
         marginBottom: 12,
         textAlign: 'center',
-    },
-    meetListRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingVertical: 12,
-        paddingHorizontal: 4,
-        borderBottomWidth: 1,
-        borderBottomColor: SynthTokens.colors.neutral200,
-        gap: 12,
-    },
-    meetListAvatar: {
-        width: 48,
-        height: 48,
-        borderRadius: 24,
-        overflow: 'hidden',
-        flexShrink: 0,
-    },
-    meetListAvatarPlaceholder: {
-        backgroundColor: SynthTokens.colors.neutral200,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    meetListAvatarInitial: {
-        fontSize: 18,
-        fontWeight: '700',
-        color: SynthTokens.colors.neutral600,
-    },
-    meetListInfo: {
-        flex: 1,
-        gap: 2,
-    },
-    meetListName: {
-        fontSize: 15,
-        fontWeight: '600',
-        color: SynthTokens.colors.neutral900,
-    },
-    meetListBio: {
-        fontSize: 13,
     },
     // Ticket section at bottom
     ticketSection: {
