@@ -87,17 +87,30 @@ function isPlaceholderContent(s: string): boolean {
 /** Security: Private chat-images bucket — resolve signed URL at render time. */
 function ChatImageBubble({ imageUrl, storagePath }: { imageUrl?: string | null; storagePath?: string | null }) {
     const [uri, setUri] = useState<string | null>(null);
+    const [failed, setFailed] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
-        resolveChatImageDisplayUrl(imageUrl, storagePath).then((resolved) => {
-            if (!cancelled) setUri(resolved);
-        });
+        setFailed(false);
+        resolveChatImageDisplayUrl(imageUrl, storagePath)
+            .catch(() => null)
+            .then((resolved) => {
+                if (cancelled) return;
+                setUri(resolved);
+                setFailed(!resolved);
+            });
         return () => {
             cancelled = true;
         };
     }, [imageUrl, storagePath]);
 
+    if (failed) {
+        return (
+            <View style={styles.photoFailed}>
+                <SynthText variant="meta" color="secondary">Photo could not be loaded</SynthText>
+            </View>
+        );
+    }
     if (!uri) return null;
 
     return (
@@ -176,6 +189,8 @@ export default function ChatThreadScreen() {
     const isDark = useColorScheme() === 'dark';
     const flatListRef = useRef<FlatList>(null);
     const stickToBottomRef = useRef(true);
+    const sharedEventsRef = useRef<Record<string, EventDetail | null>>({});
+    const sharedReviewsRef = useRef<Record<string, ReviewCardInfo>>({});
 
     /** Message the composer is replying to, and the one whose action sheet is open. */
     const [replyTo, setReplyTo] = useState<QuotedMessage | null>(null);
@@ -252,7 +267,6 @@ export default function ChatThreadScreen() {
         const data = await ChatService.getMessages(id, user.id);
         if (requestId !== loadSeqRef.current || !data) return;
         setMessages(data);
-        stickToBottomRef.current = true;
     }, [id]);
 
     useEffect(() => {
@@ -420,7 +434,6 @@ export default function ChatThreadScreen() {
                 'postgres_changes',
                 { event: 'INSERT', schema: 'public', table: 'messages', filter: `chat_id=eq.${id}` },
                 (payload: any) => {
-                    stickToBottomRef.current = true;
                     scheduleReload();
                     // Seen while the thread is open, so don't leave it counted as unread.
                     if (isFocusedRef.current && payload?.new?.sender_id !== userId) {
@@ -428,7 +441,8 @@ export default function ChatThreadScreen() {
                             if (!error) DeviceEventEmitter.emit(CHAT_READ_EVENT);
                         });
                     }
-                    setTimeout(() => scrollToLatest(true), 150);
+                    // Someone reading older messages stays where they are.
+                    setTimeout(() => { if (stickToBottomRef.current) scrollToLatest(true); }, 150);
                 }
             )
             .on(
@@ -470,16 +484,18 @@ export default function ChatThreadScreen() {
                 ),
             ];
 
-            const nextEvents: Record<string, EventDetail | null> = {};
+            // Every message and heart reloads the thread, so only look up cards not seen yet.
+            const events = sharedEventsRef.current;
+            const reviews = sharedReviewsRef.current;
             await Promise.all(
-                evIds.map(async eid => {
-                    nextEvents[eid] = await EventService.getEventById(eid);
+                evIds.filter(eid => !events[eid]).map(async eid => {
+                    events[eid] = await EventService.getEventById(eid);
                 })
             );
 
-            const nextReviews: Record<string, ReviewCardInfo> = {};
-            if (revIds.length > 0) {
-                const { data: revRows } = await supabase
+            const missingRevIds = revIds.filter(rid => !reviews[rid]);
+            if (missingRevIds.length > 0) {
+                const { data: revRows, error: revError } = await supabase
                     .from('reviews')
                     .select(
                         `
@@ -489,7 +505,7 @@ export default function ChatThreadScreen() {
             events ( title, venue_city, event_date, artists ( name ), venues ( name ) )
           `
                     )
-                    .in('id', revIds);
+                    .in('id', missingRevIds);
                 (revRows || []).forEach((row: any) => {
                     // events has no artist_name/venue_name columns; names come from the joins.
                     const ev = row.events
@@ -504,7 +520,7 @@ export default function ChatThreadScreen() {
                         typeof row.review_text === 'string' && row.review_text.trim()
                             ? row.review_text.trim().slice(0, 120) + (row.review_text.length > 120 ? '…' : '')
                             : '';
-                    nextReviews[row.id as string] = {
+                    reviews[row.id as string] = {
                         headline,
                         subtitle,
                         rating: typeof row.rating === 'number' ? row.rating : null,
@@ -514,16 +530,17 @@ export default function ChatThreadScreen() {
                         event_date: ev?.event_date ?? null,
                     };
                 });
-                revIds.forEach(rid => {
-                    if (!nextReviews[rid]) {
-                        nextReviews[rid] = { headline: 'Shared review', subtitle: '', rating: null, artist_name: null, venue_name: null, venue_city: null, event_date: null };
+                // A failed lookup is left out, so the next reload tries it again.
+                if (!revError) missingRevIds.forEach(rid => {
+                    if (!reviews[rid]) {
+                        reviews[rid] = { headline: 'Shared review', subtitle: '', rating: null, artist_name: null, venue_name: null, venue_city: null, event_date: null };
                     }
                 });
             }
 
             if (!cancelled) {
-                setEventById(nextEvents);
-                setReviewById(nextReviews);
+                setEventById({ ...events });
+                setReviewById({ ...reviews });
             }
         })();
         return () => {
@@ -1602,6 +1619,12 @@ const styles = StyleSheet.create({
     },
     sendDisabled: {
         opacity: 0.5,
+    },
+    photoFailed: {
+        paddingHorizontal: 14,
+        paddingVertical: 10,
+        borderRadius: 16,
+        backgroundColor: SynthTokens.colors.neutral100,
     },
     chatImage: {
         width: 220,

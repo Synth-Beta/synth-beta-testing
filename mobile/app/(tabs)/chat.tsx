@@ -99,6 +99,7 @@ export default function ChatListScreen() {
           if (!user) return;
           const ok = await ChatService.leaveChat(item.id, user.id);
           if (ok) setChats(prev => prev.filter(c => c.id !== item.id));
+          else Alert.alert('Could not remove chat', 'Please try again.');
         },
       },
     ]);

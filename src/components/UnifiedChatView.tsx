@@ -66,6 +66,7 @@ import {
   sendEncryptedMessage,
   decryptChatMessage,
   fetchChatSenderProfiles,
+  leaveChat,
   resolveSenderDisplayName,
 } from '@/services/chatService';
 import type { ReviewWithEngagement } from '@/services/reviewService';
@@ -124,17 +125,30 @@ const ChatImageMessage: React.FC<{
   alignSelf: string;
 }> = ({ imageUrl, storagePath, alignSelf }) => {
   const [src, setSrc] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    resolveChatImageDisplayUrl(imageUrl, storagePath).then((url) => {
-      if (!cancelled) setSrc(url);
-    });
+    setFailed(false);
+    resolveChatImageDisplayUrl(imageUrl, storagePath)
+      .catch(() => null)
+      .then((url) => {
+        if (cancelled) return;
+        setSrc(url);
+        setFailed(!url);
+      });
     return () => {
       cancelled = true;
     };
   }, [imageUrl, storagePath]);
 
+  if (failed) {
+    return (
+      <div style={{ alignSelf, borderRadius: 12, padding: '10px 14px', fontSize: 14, background: 'var(--neutral-100)', color: 'var(--neutral-600)' }}>
+        Photo could not be loaded
+      </div>
+    );
+  }
   if (!src) return null;
 
   return (
@@ -142,6 +156,7 @@ const ChatImageMessage: React.FC<{
       <img
         src={src}
         alt="Shared image"
+        onError={() => setFailed(true)}
         style={{
           maxWidth: 280,
           maxHeight: 320,
@@ -369,6 +384,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
   const [loadingReviewDetails, setLoadingReviewDetails] = useState(false);
   const [isDeleteChatModalOpen, setIsDeleteChatModalOpen] = useState(false);
   const [chatPendingDeletion, setChatPendingDeletion] = useState<Chat | null>(null);
+  const [removeChatError, setRemoveChatError] = useState(false);
   const [reviewDetailData, setReviewDetailData] = useState<{
     photos: string[];
     videos: string[];
@@ -419,6 +435,12 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
   const openChatIdRef = useRef<string | null>(null);
   const chatListRefreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const messagesScrollRef = useRef<HTMLDivElement>(null);
+  /** False while reading older messages, so a new one doesn't pull the reader away. */
+  const nearBottomRef = useRef(true);
+  /** Inline message above the composer; toasts are not drawn on the web app. */
+  const [chatNotice, setChatNotice] = useState('');
+  const [newChatError, setNewChatError] = useState('');
+  const [creatingChat, setCreatingChat] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const messageLongPressTimerRef = useRef<number | null>(null);
   const copyFeedbackTimerRef = useRef<number | null>(null);
@@ -578,7 +600,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
             : msg
         )
       );
-      toast({ title: 'Could not react', description: 'Please try again.', variant: 'destructive' });
+      setChatNotice('Could not add your reaction. Please try again.');
     }
   }, [selectedActionMessage, getHeartUserIds, currentUserId, setHeartUserIds, closeMessageActionMenu]);
 
@@ -599,7 +621,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
       copyFeedbackTimerRef.current = window.setTimeout(() => {
         copyFeedbackTimerRef.current = null;
         closeMessageActionMenu();
-        toast({ title: 'Copy failed', description: 'Could not copy this message.', variant: 'destructive' });
+        setChatNotice('Could not copy this message.');
       }, COPY_FEEDBACK_MS);
     }
   }, [selectedActionMessage, copyTextForMessage, closeMessageActionMenu]);
@@ -672,6 +694,8 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     openChatIdRef.current = selectedChat?.id ?? null;
+    nearBottomRef.current = true;
+    setChatNotice('');
     if (selectedChat) {
       setDidLoadMessages(false);
       setMessages(getChatViewCache(currentUserId).messages.get(selectedChat.id) ?? []);
@@ -726,6 +750,9 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
           // Refresh messages when new ones arrive
           if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE' || payload.eventType === 'DELETE') {
             fetchMessages(selectedChat.id);
+            // Read as it arrives, otherwise the open chat counts as unread.
+            const fromSomeoneElse = payload.eventType === 'INSERT' && (payload.new as { sender_id?: string }).sender_id !== currentUserId;
+            if (fromSomeoneElse && document.visibilityState === 'visible') await markChatAsRead(selectedChat.id);
             // Refresh chat list to update latest message
             scheduleChatListRefresh();
           }
@@ -739,7 +766,14 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
         }
       });
 
+    // Messages that arrived while the tab was in the background are read on return.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void markChatAsRead(selectedChat.id);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+
     return () => {
+      document.removeEventListener('visibilitychange', onVisible);
       supabase.removeChannel(channel);
     };
   }, [selectedChat?.id]);
@@ -798,6 +832,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
 
   // Fetch users when user search modal opens
   useEffect(() => {
+    setNewChatError('');
     if (showUserSearch) {
       fetchUsers();
     }
@@ -1142,6 +1177,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
   useEffect(() => {
     if (!selectedChat) return;
     if (messages.length === 0) return;
+    if (!nearBottomRef.current && messages[messages.length - 1].sender_id !== currentUserId) return;
     scrollMessagesToBottom();
   }, [messages.length, selectedChat?.id, scrollMessagesToBottom]);
 
@@ -1168,12 +1204,18 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !selectedChat) return;
+    const chatId = selectedChat.id;
+    const showPhotoFailed = () => {
+      // Don't show it in a different chat opened meanwhile.
+      if (openChatIdRef.current === chatId) setChatNotice('Photo not sent. Please try again.');
+    };
+    setChatNotice('');
     // Reset so the same file can be re-selected
     e.target.value = '';
 
     const MAX_MB = 8;
     if (file.size > MAX_MB * 1024 * 1024) {
-      toast({ title: 'File too large', description: `Images must be under ${MAX_MB}MB.`, variant: 'destructive' });
+      setChatNotice(`Photo not sent. Photos must be under ${MAX_MB}MB.`);
       return;
     }
 
@@ -1187,7 +1229,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
 
       if (error || !data) {
         console.error('[chat] image upload:', error);
-        toast({ title: 'Upload failed', description: 'Could not upload image. Please try again.', variant: 'destructive' });
+        showPhotoFailed();
         return;
       }
 
@@ -1198,7 +1240,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
 
       if (signError || !signedData?.signedUrl) {
         console.error('[chat] signed URL:', signError);
-        toast({ title: 'Upload failed', description: 'Could not finalize image upload.', variant: 'destructive' });
+        showPhotoFailed();
         return;
       }
 
@@ -1216,11 +1258,11 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
         await fetchMessages(selectedChat.id);
       } else {
         console.error('[chat] insert image message:', msgError);
-        toast({ title: 'Send failed', description: 'Could not send image. Please try again.', variant: 'destructive' });
+        showPhotoFailed();
       }
     } catch (err) {
       console.error('[chat] handleImageUpload:', err);
-      toast({ title: 'Upload failed', description: 'Something went wrong. Please try again.', variant: 'destructive' });
+      showPhotoFailed();
     } finally {
       setIsUploadingImage(false);
     }
@@ -1318,24 +1360,19 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
           ...((error as any).status ? { status: (error as any).status } : {})
         });
         
-        // Show more specific error message
-        let errorMessage = "Failed to create chat. Please try again.";
-        if (error.message) {
-          if (error.message.includes('permission') || error.message.includes('policy')) {
-            errorMessage = "Permission denied. Please check your account permissions.";
-          } else if (error.message.includes('foreign key') || error.message.includes('constraint')) {
-            errorMessage = "Invalid user information. Please try again.";
-          } else {
-            errorMessage = error.message;
-          }
-        }
-        
+        setNewChatError(
+          error.message?.includes('dm_restricted')
+            ? 'This person only accepts messages from friends.'
+            : 'Could not start the chat. Please try again.'
+        );
         return;
       }
 
       // Refresh chats and open the created/existing chat
       const updatedChats = await fetchChats();
       setShowUserSearch(false);
+      setSelectedUsers([]);
+      setSearchQuery('');
       const createdChat = updatedChats?.find(c => c.id === chatId) || null;
       if (createdChat) {
         setSelectedChat(createdChat);
@@ -1346,6 +1383,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
       
       } catch (error) {
       console.error('Error creating direct chat:', error);
+      setNewChatError('Could not start the chat. Please try again.');
       }
   };
 
@@ -1361,11 +1399,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
       user.account_type && user.account_type !== 'user' && user.account_type !== 'admin'
     );
     if (invalidUsers.length > 0) {
-      toast({
-        title: 'Cannot create group chat',
-        description: 'Only regular users can be added. Artists and venues cannot be in group chats.',
-        variant: 'destructive',
-      });
+      setNewChatError('Artists and venues cannot be in group chats. Remove them to create a group.');
       return null;
     }
 
@@ -1380,11 +1414,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
 
       if (error) {
         console.error('Error creating group chat:', error);
-        toast({
-          title: 'Could not create group chat',
-          description: error.message || 'Please try again.',
-          variant: 'destructive',
-        });
+        setNewChatError('Could not create the group chat. Please try again.');
         return null;
       }
 
@@ -1403,16 +1433,13 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
       return chatId;
       } catch (error) {
       console.error('Error creating group chat:', error);
-      toast({
-        title: 'Could not create group chat',
-        description: 'Something went wrong. Please try again.',
-        variant: 'destructive',
-      });
+      setNewChatError('Could not create the group chat. Please try again.');
       return null;
       }
   };
 
   const addUserToGroup = (user: User) => {
+    setNewChatError('');
     // Check if this user is actually a friend
     const isFriend = users.some(u => u.user_id === user.user_id);
     if (!isFriend) {
@@ -1424,11 +1451,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
     if (isBuildingGroup) {
       const canAddToGroup = !user.account_type || user.account_type === 'user' || user.account_type === 'admin';
       if (!canAddToGroup) {
-        toast({
-          title: 'Cannot add to group',
-          description: 'Only regular users can be in group chats. Artists and venues cannot be added.',
-          variant: 'destructive',
-        });
+        setNewChatError('Artists and venues cannot be added to group chats.');
         return;
       }
       // Validate existing selection - if first user is artist/venue, block adding more
@@ -1436,11 +1459,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
         u => u.account_type && u.account_type !== 'user' && u.account_type !== 'admin'
       );
       if (hasInvalidExisting) {
-        toast({
-          title: 'Cannot add more friends',
-          description: 'Artists and venues cannot be in group chats. Remove them first to create a group.',
-          variant: 'destructive',
-        });
+        setNewChatError('Artists and venues cannot be in group chats. Remove them to create a group.');
         return;
       }
     }
@@ -1451,34 +1470,11 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
   };
 
   const removeUserFromGroup = (userId: string) => {
+    setNewChatError('');
     setSelectedUsers(selectedUsers.filter(u => u.user_id !== userId));
   };
 
   // Remove the clearAllMockChats function - we don't want mock chats
-
-  const deleteChat = async (chatId: string) => {
-    try {
-      // Delete from database
-      const { error } = await supabase
-        .from('chats')
-        .delete()
-        .eq('id', chatId);
-
-      if (error) {
-        console.error('Error deleting chat:', error);
-        return;
-      }
-
-      setChats(prev => prev.filter(chat => chat.id !== chatId));
-      if (selectedChat?.id === chatId) {
-        setSelectedChat(null);
-        setMessages([]);
-      }
-
-      } catch (error) {
-      console.error('Error deleting chat:', error);
-      }
-  };
 
   // Filter users by search. For group chats we validate account_type at create time.
   const filteredUsers = users.filter(user =>
@@ -1811,11 +1807,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
     const { ok } = await setChatMuted(supabase, selectedChat.id, currentUserId, next);
     if (!ok) {
       setIsMuted(!next);
-      toast({
-        title: 'Could not update notifications',
-        description: 'Please try again.',
-        variant: 'destructive',
-      });
+      setChatNotice('Could not update notifications for this chat. Please try again.');
     }
   };
 
@@ -2029,7 +2021,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
             className="text-red-600 focus:text-red-600"
           >
             <Trash2 className="mr-2 h-4 w-4" />
-            <span>Delete Chat</span>
+            <span>Remove Chat</span>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -2059,6 +2051,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
     }
     if (!selectedChat) return;
     setChatPendingDeletion(selectedChat);
+    setRemoveChatError(false);
     // Close the dropdown menu first
     setShowSettingsMenu(false);
     // Small delay to ensure dropdown closes before dialog opens
@@ -2067,29 +2060,21 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
     }, 100);
   };
 
+  // Same as mobile: removes the chat from your list only. Everyone else keeps it.
   const confirmDeleteChat = async () => {
-    const chatToDelete = chatPendingDeletion ?? selectedChat;
-    if (!chatToDelete) return;
-    
-    try {
-      const { error } = await supabase
-        .from('chats')
-        .delete()
-        .eq('id', chatToDelete.id);
-      
-      if (error) {
-        console.error('Error deleting chat:', error);
-        return;
-      }
-      
-      // Close the chat and refresh list, then navigate back to messages
-      setSelectedChat(null);
-      closeDeleteChatModal();
-      fetchChats();
-      
-      } catch (error) {
-      console.error('Error deleting chat:', error);
-      }
+    const chatToRemove = chatPendingDeletion ?? selectedChat;
+    if (!chatToRemove) return;
+
+    setRemoveChatError(false);
+    if (!(await leaveChat(chatToRemove.id, currentUserId))) {
+      setRemoveChatError(true);
+      return;
+    }
+
+    setChats(prev => prev.filter(chat => chat.id !== chatToRemove.id));
+    setSelectedChat(null);
+    closeDeleteChatModal();
+    fetchChats();
   };
 
   const renderGroupedMessages = () => {
@@ -2731,6 +2716,10 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
             {/* Messages */}
               <div
                 ref={messagesScrollRef}
+                onScroll={(e) => {
+                  const el = e.currentTarget;
+                  nearBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+                }}
                 className="overflow-y-auto"
                 aria-busy={isFetchingMessages}
                 aria-label="Chat messages"
@@ -2797,6 +2786,10 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
                 </div>
               )}
             </div>
+
+            {chatNotice && (
+              <p role="alert" className="px-5 pt-2 text-sm font-medium text-[var(--status-error-500)]">{chatNotice}</p>
+            )}
 
             {/* Message Input */}
             <div 
@@ -3137,13 +3130,16 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
               )}
               </div>
 
+              {newChatError && (
+                <p role="alert" className="text-sm font-medium text-[var(--status-error-500)]">{newChatError}</p>
+              )}
+
               <Button
                 onClick={async () => {
+                  setNewChatError('');
+                  setCreatingChat(true);
                   if (selectedUsers.length === 1) {
-                    createDirectChat(selectedUsers[0].user_id);
-                    setShowUserSearch(false);
-                    setSelectedUsers([]);
-                    setSearchQuery('');
+                    await createDirectChat(selectedUsers[0].user_id);
                   } else if (selectedUsers.length >= 2) {
                     const chatId = await createGroupChat();
                     if (chatId) {
@@ -3152,8 +3148,9 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
                       setSearchQuery('');
                     }
                   }
+                  setCreatingChat(false);
                 }}
-                disabled={selectedUsers.length === 0}
+                disabled={selectedUsers.length === 0 || creatingChat}
                 className="w-full mt-4 py-6 font-semibold rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
                 style={{ backgroundColor: 'var(--brand-pink-500)', color: 'var(--on-accent)' }}
               >
@@ -3515,7 +3512,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
         }}
       />
 
-      {/* Delete Chat Confirmation Modal (custom, fixed + centered to guarantee visibility) */}
+      {/* Remove Chat Confirmation Modal (custom, fixed + centered to guarantee visibility) */}
       {isDeleteChatModalOpen && (
         <div
           style={{
@@ -3541,10 +3538,10 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Delete chat confirmation"
+            aria-label="Remove chat confirmation"
             style={{
               width: '100%',
-              maxWidth: 'var(--size-popup-width, calc(100vw - 40px))',
+              maxWidth: 'min(480px, var(--size-popup-width, calc(100vw - 40px)))',
               backgroundColor: 'var(--neutral-50)',
               border: '1px solid var(--neutral-200)',
               borderRadius: 'var(--radius-corner, 10px)',
@@ -3596,7 +3593,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
                 paddingRight: '44px', // Account for X button space
               }}
             >
-              Are you sure you want to delete this chat?
+              Remove this chat?
             </h2>
 
             {/* Subtitle */}
@@ -3611,10 +3608,25 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
                 marginBottom: 'var(--spacing-small, 12px)',
               }}
             >
-              This action cannot be undone
+              It will be removed from your list. Other people in the chat keep it.
             </p>
 
-            {/* Delete Button */}
+            {removeChatError && (
+              <p
+                role="alert"
+                style={{
+                  fontFamily: 'var(--font-family)',
+                  fontSize: 'var(--typography-meta-size, 16px)',
+                  color: 'var(--status-error-500)',
+                  margin: 0,
+                  marginBottom: 'var(--spacing-small, 12px)',
+                }}
+              >
+                Could not remove this chat. Please try again.
+              </p>
+            )}
+
+            {/* Remove Button */}
             <SynthButton
               variant="primary"
               size="standard"
@@ -3623,7 +3635,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
               onClick={confirmDeleteChat}
               style={{ width: '100%' }}
             >
-              Delete
+              Remove
             </SynthButton>
           </div>
         </div>
