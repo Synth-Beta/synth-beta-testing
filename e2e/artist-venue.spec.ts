@@ -52,8 +52,12 @@ test('one artist never shows another artist\'s photo or rating', async ({ page }
   await expect(card.locator('img[alt="Second Band"]')).toHaveCount(0);
 });
 
+test.describe('in Eastern time, like the saved show times', () => {
+test.use({ timezoneId: 'America/New_York' });
 test('a show that started earlier today is still listed as upcoming', async ({ page }) => {
-  const earlier = new Date(); earlier.setHours(0, 1, 0, 0);
+  // 12:01 AM today in New York, whatever zone the tests run in.
+  const [h, m] = new Date().toLocaleTimeString('en-GB', { timeZone: 'America/New_York' }).split(':').map(Number);
+  const earlier = new Date(Date.now() - (h * 60 + m - 1) * 60_000);
   await fakeBackend(page, { tables: { artists, events: ({ url }) =>
     // Only the upcoming query asks for "from today on".
     (url.searchParams.getAll('event_date').some((v) => v.startsWith('gte')) ? [{ id: uuid(31), artist_id: uuid(12), event_date: earlier.toISOString(), venue_name: 'Tonight Hall' }] : []) } });
@@ -63,6 +67,7 @@ test('a show that started earlier today is still listed as upcoming', async ({ p
   await expect(card.getByText('Tonight Hall')).toBeVisible();
   await expect(card.getByRole('heading', { name: /Upcoming shows/ })).toBeVisible();
   await expect(card.getByRole('heading', { name: /Past shows/ })).toHaveCount(0);
+});
 });
 
 for (const kind of ['artist', 'venue'] as const) {
