@@ -1,5 +1,6 @@
 import { todayLocalYmd } from '../utils/localYmd';
 import { supabase } from '../integrations/supabase/client';
+import { clearEmptiedReviewFields, OtherNightReviewError } from '@synth/shared';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const isValidUuid = (value?: string | null): value is string =>
@@ -268,68 +269,18 @@ export class EventReviewSubmitService {
       if (isValidUuid(existingReviewId)) {
         existingReview = { id: existingReviewId, is_draft: false };
       } else {
-        // Check by artist (catalog or user-created) + venue_id when event_id is not provided
-        const publishedResult = await (supabase as any)
+        // Same show = same artist, venue and night. Another night is its own review and must not be replaced.
+        const sameNight = await (supabase as any)
           .from('reviews')
           .select('id, is_draft')
           .eq('user_id', userId)
-          .is('event_id', null)
           .eq('is_draft', false)
+          .eq('Event_date', eventDate)
           .or(artistOrFilter)
           .or(venueOrFilter)
-          .maybeSingle();
-
-        const draftResult = await (supabase as any)
-          .from('reviews')
-          .select('id, is_draft')
-          .eq('user_id', userId)
-          .is('event_id', null)
-          .eq('is_draft', true)
-          .or(artistOrFilter)
-          .or(venueOrFilter)
-          .maybeSingle();
-        
-        const publishedReview = publishedResult.data;
-        const draftReview = draftResult.data;
-        
-        console.log('🔍 ReviewService: Checked for existing reviews by artist_id + venue_id:', { 
-          published: !!publishedReview, 
-          published_id: publishedReview?.id,
-          draft: !!draftReview,
-          draft_id: draftReview?.id
-        });
-        
-        // If there's a published review, use that (and we'll delete drafts)
-        if (publishedReview) {
-          existingReview = publishedReview;
-          checkError = publishedResult.error;
-          
-          // Delete any drafts that exist for this artist+venue (cleanup bad state)
-          if (draftReview) {
-            console.log('⚠️ ReviewService: Found both published review and draft - deleting draft:', draftReview.id);
-            try {
-              const { error: deleteError } = await supabase
-                .from('reviews')
-                .delete()
-                .eq('id', draftReview.id);
-              if (deleteError) {
-                console.warn('⚠️ Failed to delete draft:', deleteError);
-              } else {
-                console.log('✅ Deleted draft:', draftReview.id);
-              }
-            } catch (error) {
-              console.warn('⚠️ Error deleting draft:', error);
-            }
-          }
-        } else if (draftReview) {
-          // Only a draft exists, use that
-          existingReview = draftReview;
-          checkError = draftResult.error;
-        } else {
-          // No review exists at all
-          existingReview = null;
-          checkError = null;
-        }
+          .limit(1);
+        existingReview = sameNight.data?.[0] ?? null;
+        checkError = sameNight.error;
       }
 
       if (checkError && checkError.code !== 'PGRST116' && (checkError as any).status !== 406) {
@@ -410,7 +361,7 @@ export class EventReviewSubmitService {
 
           // Update existing review
           // Save all 5 category ratings and feedback directly to database
-          const fullUpdate: any = {
+          let fullUpdate: any = {
             ...(normalizedVenueId ? { venue_id: normalizedVenueId } : {}),
             ...(normalizedUserCreatedVenueId ? { user_created_venue_id: normalizedUserCreatedVenueId } : {}),
             ...(normalizedArtistId ? { artist_id: normalizedArtistId } : {}),
@@ -459,23 +410,7 @@ export class EventReviewSubmitService {
           updated_at: new Date().toISOString()
           };
 
-          // Editing: a field the user emptied must clear, not keep the old value. Ratings are left out on purpose.
-          if (isValidUuid(existingReviewId)) {
-            for (const key of [
-              'artist_performance_feedback',
-              'production_feedback',
-              'venue_feedback',
-              'location_feedback',
-              'value_feedback',
-              'ticket_price_paid',
-              'recommend_at_price',
-            ]) {
-              if (fullUpdate[key] === undefined) fullUpdate[key] = null;
-            }
-            for (const key of ['photos', 'videos', 'attendees']) {
-              if (fullUpdate[key] === undefined) fullUpdate[key] = [];
-            }
-          }
+          if (isValidUuid(existingReviewId)) fullUpdate = clearEmptiedReviewFields(fullUpdate);
 
           console.log('🔍 ReviewService: Update payload category ratings:', {
           artist_performance_rating: fullUpdate.artist_performance_rating,
@@ -745,17 +680,21 @@ export class EventReviewSubmitService {
         .maybeSingle();
 
       if (error) {
-        // If duplicate key (user_id, artist_id, venue_id) already exists, fallback to update instead of failing
         const err: any = error as any;
         if (err?.code === '23505' || /duplicate key/i.test(err?.message || '')) {
-          const upd = await supabase
+          const { data: taken } = await (supabase as any)
             .from('reviews')
-            .update(insertPayload as any)
+            .select('id, Event_date')
             .eq('user_id', userId)
+            .eq('is_draft', false)
             .or(artistOrFilter)
-            .or(venueOrFilter)
-            .select()
-            .maybeSingle();
+            .or(venueOrFilter);
+          const night = (r: any) => String(r.Event_date ?? '').slice(0, 10);
+          const sameNight = (taken ?? []).find((r: any) => night(r) === eventDate);
+          // Another night holds the slot: replacing it would destroy that review.
+          if (!sameNight) throw new OtherNightReviewError(taken?.[0]?.Event_date);
+          // Same night: this review was saved twice at once, so finish as an update.
+          const upd = await supabase.from('reviews').update(insertPayload as any).eq('id', sameNight.id).select().maybeSingle();
           data = upd.data as any;
           error = upd.error as any;
         }
@@ -899,6 +838,7 @@ export class EventReviewSubmitService {
       
       return data as any as UserReview;
     } catch (error) {
+      if (error instanceof OtherNightReviewError) throw error;
       // Surface deeper Supabase details when possible
       const errObj: any = error as any;
       const message = errObj?.message || errObj?.error_description || errObj?.details || errObj?.hint || JSON.stringify(errObj);

@@ -1,3 +1,4 @@
+import { showLocalDate } from '@synth/shared';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     Animated,
@@ -52,7 +53,7 @@ function openDirections(lat: number, lng: number, label: string) {
 }
 
 function formatDate(iso: string): string {
-    return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    return (showLocalDate(iso) ?? new Date(iso)).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 /** Frosted pill — real blur on iOS, translucent ink on Android (expo-blur is iOS-first). */
