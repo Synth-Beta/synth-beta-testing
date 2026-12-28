@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 
 import { Skeleton } from '@/components/ui/skeleton';
 import { getMapboxToken } from '@/utils/mapboxToken';
-import { groupTravelPinsByLocation, type TravelLocationGroup } from '@synth/shared';
+import { groupTravelPinsByLocation, type TravelLocationGroup, showLocalDate } from '@synth/shared';
 
 // Fix for default markers in React Leaflet
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
@@ -473,7 +473,7 @@ export const PassportTravelTracker: React.FC<PassportTravelTrackerProps> = ({ us
                                 {show.venue_name || 'Show'}
                               </div>
                               <div style={{ color: 'var(--neutral-600)', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                {format(new Date(show.Event_date), 'MMM d, yyyy')}
+                                {format(showLocalDate(show.Event_date) ?? new Date(), 'MMM d, yyyy')}
                                 {show.rating != null && (
                                   <>
                                     <span>·</span>
@@ -560,7 +560,7 @@ export const PassportTravelTracker: React.FC<PassportTravelTrackerProps> = ({ us
 
                   <div className="flex items-start gap-2 text-sm">
   <Calendar className="w-4 h-4 text-muted-foreground" style={{ marginTop: 2, flexShrink: 0 }} aria-hidden="true" />
-                    <span>{format(new Date(selectedReview.Event_date), 'MMMM d, yyyy')}</span>
+                    <span>{format(showLocalDate(selectedReview.Event_date) ?? new Date(), 'MMMM d, yyyy')}</span>
                   </div>
                   {selectedReview.rating && (
                     <div className="flex items-center gap-2">

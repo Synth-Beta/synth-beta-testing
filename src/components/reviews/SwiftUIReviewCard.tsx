@@ -32,8 +32,7 @@ import {
   mergeVisibleReplyCounts,
   DEFAULT_VISIBLE_REPLIES,
   nextVisibleReplyCount,
-  reviewOverallScore,
-} from '@synth/shared';
+  reviewOverallScore, showLocalDate } from '@synth/shared';
 import { ReviewWithEngagement, ReviewService, CommentWithUser } from '@/services/reviewService';
 import { ReviewShareModal } from '@/components/reviews/ReviewShareModal';
 import { CommentMentionText } from '@/components/comments/CommentMentionText';
@@ -470,7 +469,7 @@ export function SwiftUIReviewCard({
     : (typeof review.rating === 'number' ? review.rating : null);
 
   // Format event date for display
-  const eventDate = (review as any).Event_date ? new Date((review as any).Event_date) : null;
+  const eventDate = showLocalDate((review as any).Event_date);
   const formatEventDate = (date: Date | null) => {
     if (!date) return '';
     return format(date, 'EEE, MMM d, yyyy');

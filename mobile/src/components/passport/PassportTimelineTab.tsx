@@ -1,3 +1,4 @@
+import { showLocalDate } from '@synth/shared';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -94,7 +95,7 @@ export function PassportTimelineTab({
     const renderItem = (item: ProfileTimelineItem, index: number, count: number, inPinnedSection: boolean) => {
         const m = meta.get(item.id);
         const isPinned = !!m?.isPinned;
-        const date = new Date(item.date).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+        const date = (showLocalDate(item.date) ?? new Date()).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 
         return (
             <View key={`${inPinnedSection ? 'pin-' : ''}${item.id}`} style={styles.item}>
