@@ -1,4 +1,5 @@
 import { buildShareLandingUrl } from './shareUrl.ts';
+import { venueTimeZone } from './venueTimeZone.ts';
 
 /** Default length when Synth has a start time but no end time. */
 export const GOOGLE_CALENDAR_DEFAULT_DURATION_MS = 2 * 60 * 60 * 1000;
@@ -11,15 +12,16 @@ export interface GoogleCalendarEventInput {
   id: string;
   title?: string | null;
   artistName?: string | null;
-  /** ISO timestamptz or YYYY-MM-DD. */
+  /** The event row's `event_date` (venue's clock stored as Eastern, see showDate.ts) or YYYY-MM-DD. */
   eventDate?: string | null;
   /**
    * Optional real end instant (ISO) or exclusive end calendar day (YYYY-MM-DD)
    * for multi-day / known-end events. When omitted, timed events get a 2h placeholder.
    */
   endDate?: string | null;
-  /** IANA venue timezone when known (e.g. America/New_York). */
-  venueTimezone?: string | null;
+  /** With venueState, tells which time zone the venue is in. */
+  latitude?: number | string | null;
+  longitude?: number | string | null;
   venueName?: string | null;
   venueAddress?: string | null;
   venueCity?: string | null;
@@ -103,15 +105,6 @@ export function buildGoogleCalendarDetails(input: {
   return lines.join('\n').trim();
 }
 
-function isValidTimeZone(timeZone: string): boolean {
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone }).format(new Date());
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 type ZonedParts = {
   year: string;
   month: string;
@@ -150,13 +143,6 @@ function zonedDateTimeParts(date: Date, timeZone: string): ZonedParts {
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0');
-}
-
-function formatUtcCompact(date: Date): string {
-  return (
-    `${date.getUTCFullYear()}${pad2(date.getUTCMonth() + 1)}${pad2(date.getUTCDate())}` +
-    `T${pad2(date.getUTCHours())}${pad2(date.getUTCMinutes())}${pad2(date.getUTCSeconds())}Z`
-  );
 }
 
 function formatLocalCompact(parts: ZonedParts): string {
@@ -240,19 +226,13 @@ export function buildGoogleCalendarUrl(
       end = new Date(start.getTime() + GOOGLE_CALENDAR_DEFAULT_DURATION_MS);
     }
 
-    const tz = trimOrEmpty(input.venueTimezone);
-    if (tz && isValidTimeZone(tz)) {
-      ctz = tz;
-      dates = `${formatLocalCompact(zonedDateTimeParts(start, tz))}/${formatLocalCompact(
-        zonedDateTimeParts(end, tz)
-      )}`;
-      params.set('dates', dates);
-      params.set('ctz', tz);
-    } else {
-      // Absolute UTC instants — Google converts to the user's calendar timezone.
-      dates = `${formatUtcCompact(start)}/${formatUtcCompact(end)}`;
-      params.set('dates', dates);
-    }
+    // Read back the venue's own clock, then name the venue's real zone.
+    const wall = (at: Date) => formatLocalCompact(zonedDateTimeParts(at, 'America/New_York'));
+    dates = `${wall(start)}/${wall(end)}`;
+    params.set('dates', dates);
+    // Without a known zone Google uses the viewer's own, which is right for anyone near the venue.
+    ctz = venueTimeZone({ state: input.venueState, latitude: input.latitude, longitude: input.longitude }) ?? undefined;
+    if (ctz) params.set('ctz', ctz);
   }
 
   return {

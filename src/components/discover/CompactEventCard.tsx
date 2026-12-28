@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -29,7 +30,7 @@ export const CompactEventCard: React.FC<CompactEventCardProps> = ({
 }) => {
   const formatDate = (dateString: string) => {
     try {
-      return format(new Date(dateString), 'MMM d');
+      return format((showDate(dateString) ?? new Date(NaN)), 'MMM d');
     } catch {
       return '';
     }

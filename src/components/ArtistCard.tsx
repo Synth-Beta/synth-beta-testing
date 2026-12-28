@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
@@ -65,7 +66,7 @@ export function ArtistCard({
     }
   }, [userId]);
   const upcomingEvents = events.filter(event => 
-    new Date(event.event_date) > new Date()
+    (showDate(event.event_date) ?? new Date(NaN)) > new Date()
   );
   
   // Show all events or limit to 10 based on showAllEvents prop
@@ -77,7 +78,7 @@ export function ArtistCard({
   };
 
   const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
+    const date = showDate(dateString) ?? new Date(NaN);
     return date.toLocaleDateString('en-US', {
       weekday: 'short',
       year: 'numeric',
@@ -87,7 +88,7 @@ export function ArtistCard({
   };
 
   const formatTime = (dateString: string) => {
-    const date = new Date(dateString);
+    const date = showDate(dateString) ?? new Date(NaN);
     return date.toLocaleTimeString('en-US', {
       hour: 'numeric',
       minute: '2-digit',
@@ -97,7 +98,7 @@ export function ArtistCard({
 
   const formatDoorsTime = (doorsTime: string | null) => {
     if (!doorsTime) return null;
-    const date = new Date(doorsTime);
+    const date = showDate(doorsTime) ?? new Date(NaN);
     return date.toLocaleTimeString('en-US', {
       hour: 'numeric',
       minute: '2-digit',

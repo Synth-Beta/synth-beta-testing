@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 
@@ -59,7 +60,7 @@ const loadDrafts = async () => {
     const parts = [];
     if (draftData.selectedArtist?.name) parts.push(`Artist: ${draftData.selectedArtist.name}`);
     if (draftData.selectedVenue?.name) parts.push(`Venue: ${draftData.selectedVenue.name}`);
-    if (draftData.eventDate) parts.push(`Date: ${format(new Date(draftData.eventDate), 'MMM d, yyyy')}`);
+    if (draftData.eventDate) parts.push(`Date: ${format((showDate(draftData.eventDate) ?? new Date(NaN)), 'MMM d, yyyy')}`);
     if (draftData.performanceRating) parts.push(`Performance: ${draftData.performanceRating}/5`);
     if (draftData.venueRating) parts.push(`Venue: ${draftData.venueRating}/5`);
     if (draftData.overallExperienceRating) parts.push(`Overall: ${draftData.overallExperienceRating}/5`);
@@ -150,7 +151,7 @@ const loadDrafts = async () => {
                             {draft.event_date && (
                               <div className="flex items-center gap-1">
                                 <Calendar className="w-3 h-3" />
-                                {format(new Date(draft.event_date), 'MMM d, yyyy')}
+                                {format((showDate(draft.event_date) ?? new Date(NaN)), 'MMM d, yyyy')}
                               </div>
                             )}
                           </div>

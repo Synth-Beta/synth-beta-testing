@@ -10,6 +10,7 @@ import {
   isDateOnlyEventDate,
   GOOGLE_CALENDAR_DEFAULT_DURATION_MS,
 } from './googleCalendar.ts';
+import { venueTimeZone } from './venueTimeZone.ts';
 
 const SITE = 'https://join.getsynth.app';
 
@@ -45,14 +46,13 @@ test('date-only detection matches YYYY-MM-DD convention', () => {
   assert.equal(isDateOnlyEventDate(''), true);
 });
 
-test('timed event with venue timezone keeps local wall clock (no day shift)', () => {
+test('timed event in an Eastern venue keeps local wall clock (no day shift)', () => {
   // 8pm Eastern on Nov 15 = 01:00 UTC Nov 16
   const result = buildGoogleCalendarUrl({
     id: 'evt-1',
     title: 'And in the Darkness',
     artistName: 'Weyes Blood',
     eventDate: '2026-11-16T01:00:00.000Z',
-    venueTimezone: 'America/New_York',
     venueName: '9:30 Club',
     venueCity: 'Washington',
     venueState: 'DC',
@@ -76,13 +76,13 @@ test('timed event with venue timezone keeps local wall clock (no day shift)', ()
 });
 
 test('Pacific near-midnight start stays on the venue-local date', () => {
-  // 11:30pm PT Nov 14 = 07:30 UTC Nov 15
+  // An 11:30pm Los Angeles show is stored as 11:30pm Eastern = 04:30 UTC Nov 15
   const result = buildGoogleCalendarUrl({
     id: 'evt-midnight',
     title: 'Late Set',
     artistName: 'Local Band',
-    eventDate: '2026-11-15T07:30:00.000Z',
-    venueTimezone: 'America/Los_Angeles',
+    eventDate: '2026-11-15T04:30:00.000Z',
+    venueState: 'California',
     siteUrl: SITE,
   });
   assert.ok(result);
@@ -90,7 +90,7 @@ test('Pacific near-midnight start stays on the venue-local date', () => {
   assert.equal(result!.ctz, 'America/Los_Angeles');
 });
 
-test('without timezone uses UTC Z compact form', () => {
+test('a venue in an unknown zone keeps the ticket time with no zone', () => {
   const result = buildGoogleCalendarUrl({
     id: 'evt-2',
     title: 'Show',
@@ -100,7 +100,7 @@ test('without timezone uses UTC Z compact form', () => {
   });
   assert.ok(result);
   assert.equal(result!.ctz, undefined);
-  assert.equal(result!.dates, '20261116T010000Z/20261116T030000Z');
+  assert.equal(result!.dates, '20261115T200000/20261115T220000');
   const endDelta =
     Date.parse('2026-11-16T03:00:00.000Z') - Date.parse('2026-11-16T01:00:00.000Z');
   assert.equal(endDelta, GOOGLE_CALENDAR_DEFAULT_DURATION_MS);
@@ -116,7 +116,7 @@ test('explicit end time is preferred over the two-hour placeholder', () => {
     siteUrl: SITE,
   });
   assert.ok(result);
-  assert.equal(result!.dates, '20261116T010000Z/20261116T043000Z');
+  assert.equal(result!.dates, '20261115T200000/20261115T233000');
 });
 
 test('date-only events become all-day without inventing a start time', () => {
@@ -188,4 +188,28 @@ test('URL parameters are encoded', () => {
   assert.match(result!.url, /text=AC%2FDC/);
   assert.match(result!.url, /Rock%20%26%20Roll|Rock\+%26\+Roll/);
   assert.match(result!.url, /location=Madison/);
+});
+
+test('a 7 PM show is 7 PM at the venue in every zone, summer and winter', () => {
+  const link = (eventDate: string, venueState?: string, latitude?: number, longitude?: number) => {
+    const r = buildGoogleCalendarUrl({ id: 'x', eventDate, venueState, latitude, longitude, siteUrl: SITE })!;
+    return [r.dates.split('/')[0], r.ctz];
+  };
+  assert.deepEqual(link('2027-03-06T00:00:00Z', 'California'), ['20270305T190000', 'America/Los_Angeles']);
+  assert.deepEqual(link('2027-07-05T23:00:00Z', 'CA'), ['20270705T190000', 'America/Los_Angeles']);
+  assert.deepEqual(link('2027-07-05T23:00:00Z', 'New South Wales'), ['20270705T190000', 'Australia/Sydney']);
+  assert.deepEqual(link('2027-07-05T23:00:00Z', undefined, 51.5, -0.1), ['20270705T190000', undefined]);
+});
+
+test('towns across the line in split states get their own zone', () => {
+  const zone = (state: string, latitude?: number, longitude?: number) => venueTimeZone({ state, latitude, longitude });
+  assert.equal(zone('Tennessee', 36.16, -86.78), 'America/Chicago'); // Nashville
+  assert.equal(zone('Tennessee', 35.05, -85.31), 'America/New_York'); // Chattanooga
+  assert.equal(zone('TX', 31.76, -106.49), 'America/Denver'); // El Paso
+  assert.equal(zone('Florida', 30.42, -87.22), 'America/Chicago'); // Pensacola
+  assert.equal(zone('Indiana', 39.77, -86.16), 'America/New_York'); // Indianapolis
+  assert.equal(zone('Indiana', 37.97, -87.57), 'America/Chicago'); // Evansville
+  assert.equal(zone('Kentucky', 38.25, -85.76), 'America/New_York'); // Louisville
+  assert.equal(zone('Texas'), 'America/Chicago'); // no position
+  assert.equal(zone('Bavaria'), null);
 });

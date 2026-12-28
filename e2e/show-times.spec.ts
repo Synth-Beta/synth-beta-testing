@@ -22,3 +22,12 @@ for (const timezoneId of ['Europe/London', 'America/Los_Angeles']) {
     });
   });
 }
+
+test.describe('invite link opened in London', () => {
+  test.use({ timezoneId: 'Europe/London' });
+  test('names the day on the ticket', async ({ page }) => {
+    await fakeBackend(page, { rpcs: { get_invite: [{ inviter_name: 'Ann Lee', event_title: 'Echo', event_venue: 'The Hall', event_date: '2027-03-06T01:00:00+00:00' }] } });
+    await page.goto('/i/ABC234');
+    await expect(page.getByText(/Fri, Mar 5/)).toBeVisible();
+  });
+});
