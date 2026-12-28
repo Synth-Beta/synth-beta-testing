@@ -40,9 +40,23 @@ test('only reviews that are provably one day late move, and running it twice cha
     45: '2026-06-10 2026-06-01', // afternoon show, right day
     46: '2026-08-01 2026-06-01', // no show to compare with
   };
-  await db.exec(sql);
+  const triggers = async () => (await db.query(
+    `select tgname, tgenabled from pg_trigger where tgrelid = 'public.reviews'::regclass and not tgisinternal order by 1`)).rows;
+  await db.exec('alter table public.reviews disable trigger trg_review_signals');
+  const before = await triggers();
+  // Like the Supabase SQL Editor: owns the tables but is not a superuser.
+  const run = async () => {
+    await db.exec('set role sql_editor');
+    await db.exec(sql);
+    await db.exec('reset role');
+  };
+  await db.exec(`create role sql_editor bypassrls;
+    grant usage, create on schema public to sql_editor;
+    grant select on public.events to sql_editor;
+    alter table public.reviews owner to sql_editor;`);
+  await run();
   assert.deepEqual(await days(), want);
-  await db.exec(sql);
+  await run();
   assert.deepEqual(await days(), want);
-  assert.equal((await db.query('show session_replication_role')).rows[0].session_replication_role, 'origin');
+  assert.deepEqual(await triggers(), before); // the ones that were on are on again, the off one is still off
 });

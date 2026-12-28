@@ -8,9 +8,17 @@
 do $$
 declare
   moved integer;
+  paused name[];
+  t name;
 begin
-  -- Only the date changes, so skip the triggers that recount taste, scenes and notifications.
-  perform set_config('session_replication_role', 'replica', true);
+  -- Only the date changes, so pause the triggers that recount taste, scenes and notifications.
+  -- Only ones that are on now, so nothing already off gets switched on. An error undoes it all.
+  select coalesce(array_agg(tgname), '{}') into paused
+  from pg_trigger
+  where tgrelid = 'public.reviews'::regclass and not tgisinternal and tgenabled = 'O';
+  foreach t in array paused loop
+    execute format('alter table public.reviews disable trigger %I', t);
+  end loop;
 
   update public.reviews r
   set "Event_date" = r."Event_date" - 1
@@ -37,6 +45,8 @@ begin
     );
   get diagnostics moved = row_count;
 
-  perform set_config('session_replication_role', 'origin', true);
+  foreach t in array paused loop
+    execute format('alter table public.reviews enable trigger %I', t);
+  end loop;
   raise notice 'Reviews moved to the right night: %', moved;
 end $$;
