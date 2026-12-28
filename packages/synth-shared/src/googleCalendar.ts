@@ -1,4 +1,5 @@
 import { buildShareLandingUrl } from './shareUrl.ts';
+import { showDate, showYmd } from './showDate.ts';
 import { venueTimeZone } from './venueTimeZone.ts';
 
 /** Default length when Synth has a start time but no end time. */
@@ -176,8 +177,11 @@ export function isDateOnlyEventDate(raw: string | null | undefined): boolean {
 export function buildGoogleCalendarUrl(
   input: GoogleCalendarEventInput
 ): GoogleCalendarBuildResult | null {
-  const eventDateRaw = trimOrEmpty(input.eventDate);
+  let eventDateRaw = trimOrEmpty(input.eventDate);
   if (!eventDateRaw) return null;
+  // Shows JamBase lists without a time are stored as midnight: a whole day, not 12 to 2 AM.
+  const midnight = showDate(eventDateRaw);
+  if (midnight && midnight.getHours() + midnight.getMinutes() === 0) eventDateRaw = showYmd(eventDateRaw);
 
   const text = buildGoogleCalendarTitle(input.artistName, input.title);
   const location = buildGoogleCalendarLocation(input);

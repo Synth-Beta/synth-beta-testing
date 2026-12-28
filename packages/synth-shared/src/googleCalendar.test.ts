@@ -213,3 +213,8 @@ test('towns across the line in split states get their own zone', () => {
   assert.equal(zone('Texas'), 'America/Chicago'); // no position
   assert.equal(zone('Bavaria'), null);
 });
+
+test('a show stored as midnight has no known time, so it is all day', () => {
+  const r = buildGoogleCalendarUrl({ id: 'x', eventDate: '2027-07-05T04:00:00Z', venueState: 'CA', siteUrl: SITE })!;
+  assert.deepEqual([r.allDay, r.dates, r.ctz], [true, '20270705/20270706', undefined]);
+});
