@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -52,7 +53,7 @@ export default function InvitePage() {
     ? `${invite.event_title}${invite.event_venue && !invite.event_title.includes(invite.event_venue) ? ` at ${invite.event_venue}` : ''}`
     : null;
   const date = invite?.event_date
-    ? new Date(invite.event_date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+    ? (showDate(invite.event_date) ?? new Date(NaN)).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
     : null;
 
   return (

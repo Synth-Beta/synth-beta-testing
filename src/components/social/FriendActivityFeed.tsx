@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 /**
  * Friend Activity Feed
  * Shows what friends are interested in and attending
@@ -127,7 +128,7 @@ export function FriendActivityFeed({ limit = 10 }: { limit?: number }) {
   };
 
   const formatEventDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return (showDate(dateString) ?? new Date(NaN)).toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
     });

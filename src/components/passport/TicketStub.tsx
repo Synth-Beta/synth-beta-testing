@@ -2,6 +2,7 @@
  * "Review posted" moment: the show drops into your passport as a ticket stub, holds, then lifts away.
  * Call showTicketStub({ artist, venue, date }) from anywhere; <TicketStubHost /> is mounted once in App.
  */
+import { showDate } from '@synth/shared';
 import { useEffect, useState } from 'react';
 import './TicketStub.css';
 
@@ -21,8 +22,8 @@ export function showTicketStub(data: TicketStubData) {
 
 function formatShowDate(value?: string): string | undefined {
   if (!value) return undefined;
-  const d = new Date(value.length <= 10 ? `${value}T12:00:00` : value);
-  if (Number.isNaN(d.getTime())) return undefined;
+  const d = showDate(value);
+  if (!d) return undefined;
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 

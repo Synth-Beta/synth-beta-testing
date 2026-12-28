@@ -1,12 +1,10 @@
 /** Rules both apps use when saving a review, so an edit or a second night never loses anything. */
 
-/** Local calendar date for a show. A plain "2026-05-01" is that day everywhere, not UTC midnight (the evening before in the US). */
-export function showLocalDate(raw: string | null | undefined): Date | null {
-  if (!raw) return null;
-  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw.trim());
-  const date = day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(raw);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
+import { showDate } from './showDate.ts';
+
+/** The show's own day. A plain "2026-05-01" is that day everywhere, not UTC midnight (the evening before in the US). */
+export const showLocalDate = (raw: string | Date | null | undefined): Date | null =>
+  raw instanceof Date ? raw : showDate(raw); // a Date was already read as a local day
 
 const TEXT_FIELDS = [
   'artist_performance_feedback', 'production_feedback', 'venue_feedback', 'location_feedback', 'value_feedback',

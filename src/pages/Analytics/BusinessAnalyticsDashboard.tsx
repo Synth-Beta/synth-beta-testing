@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { 
@@ -814,7 +815,7 @@ export default function BusinessAnalyticsDashboard() {
                           <td className="py-3 px-4 font-medium text-gray-900">{event.title}</td>
                           <td className="py-3 px-4 var(--neutral-600)">{event.artist_name}</td>
                           <td className="py-3 px-4 var(--neutral-600)">
-                            {new Date(event.event_date).toLocaleDateString()}
+                            {(showDate(event.event_date) ?? new Date(NaN)).toLocaleDateString()}
                           </td>
                           <td className="py-3 px-4 text-right var(--neutral-600)">{event.total_views}</td>
                           <td className="py-3 px-4 text-right var(--neutral-600)">{event.total_interested}</td>

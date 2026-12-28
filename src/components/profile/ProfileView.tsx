@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -2620,7 +2621,7 @@ const { user, sessionExpired } = useAuth();
                                         </div>
                                         <div className="flex items-center gap-1">
                                           <Calendar className="w-4 h-4" />
-                                          <span>{new Date(event.event_date).toLocaleDateString()}</span>
+                                          <span>{(showDate(event.event_date) ?? new Date(NaN)).toLocaleDateString()}</span>
                                         </div>
                                       </div>
                                     </div>
@@ -2752,7 +2753,7 @@ const { user, sessionExpired } = useAuth();
                                         {draft.event_date && (
                                           <div className="flex items-center gap-1">
                                             <Calendar className="w-4 h-4" />
-                                            <span>{new Date(draft.event_date).toLocaleDateString()}</span>
+                                            <span>{(showDate(draft.event_date) ?? new Date(NaN)).toLocaleDateString()}</span>
                                           </div>
                                         )}
                                       </div>
@@ -3123,7 +3124,7 @@ const { user, sessionExpired } = useAuth();
                                   color: 'var(--neutral-900)'
                                 }}
                               >
-                                {new Date(ev.event_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                                {(showDate(ev.event_date) ?? new Date(NaN)).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                               </div>
                               {[ev.venue_city, ev.venue_state].filter(Boolean).length > 0 && (
                                 <p 

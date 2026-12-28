@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Calendar as CalendarPicker } from '@/components/ui/calendar';
 import { Card, CardContent } from '@/components/ui/card';
@@ -144,7 +145,7 @@ export const MapCalendarTourSection: React.FC<MapCalendarTourSectionProps> = ({
       // Group events by date
       const eventsByDate = new Map<string, JamBaseEvent[]>();
       filteredEvents.forEach((event: any) => {
-        const eventDate = new Date(event.event_date);
+        const eventDate = showDate(event.event_date) ?? new Date(NaN);
         const dateKey = format(eventDate, 'yyyy-MM-dd');
         if (!eventsByDate.has(dateKey)) {
           eventsByDate.set(dateKey, []);
@@ -352,7 +353,7 @@ export const MapCalendarTourSection: React.FC<MapCalendarTourSectionProps> = ({
                                   <h4 className="font-semibold">{event.title}</h4>
                                   <p className="text-sm text-muted-foreground">{event.venue_name}</p>
                                   <p className="text-xs text-muted-foreground mt-1">
-                                    {format(new Date(event.event_date), 'MMMM d, yyyy • h:mm a')}
+                                    {format((showDate(event.event_date) ?? new Date(NaN)), 'MMMM d, yyyy • h:mm a')}
                                   </p>
                                 </div>
                               </div>

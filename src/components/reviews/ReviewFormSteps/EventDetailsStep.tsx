@@ -1,4 +1,4 @@
-import { showYmd } from '@synth/shared';
+import { showDate, showYmd } from '@synth/shared';
 import React from 'react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -202,7 +202,7 @@ export function EventDetailsStep({ formData, errors, onUpdateFormData, onClose }
                   >
                     <div className="font-medium" style={{ color: 'var(--neutral-900)' }}>{ev.title || `${(ev as any).artist_name_normalized || ev.artist_name || 'Artist'} @ ${(ev as any).venue_name_normalized || ev.venue_name || 'Venue'}`}</div>
                     <div className="text-xs" style={{ color: 'var(--neutral-600)' }}>
-                      {(ev as any).venue_name_normalized || ev.venue_name || 'Venue'} · {new Date(ev.event_date).toLocaleDateString()}
+                      {(ev as any).venue_name_normalized || ev.venue_name || 'Venue'} · {(showDate(ev.event_date) ?? new Date(NaN)).toLocaleDateString()}
                     </div>
                   </button>
                 );

@@ -118,7 +118,8 @@ const calendarDate = (eventDate: string) => {
 export const formatEventWhen = (eventDate: string, state?: string | null, doorsTime?: string | null) => {
   const instant = calendarDate(eventDate) ?? new Date(eventDate);
   if (Number.isNaN(instant.getTime())) return "";
-  const timeZone = timeZoneForState(state);
+  // Show times are the venue's clock stored as Eastern (packages/synth-shared/src/showDate.ts).
+  const timeZone = "America/New_York";
   const date = new Intl.DateTimeFormat("en-US", {
     timeZone,
     month: "long",

@@ -9,12 +9,16 @@ test('a plain show day is that same day in every time zone', () => {
       process.env.TZ = tz;
       const d = showLocalDate('2026-05-01')!;
       assert.deepEqual([d.getFullYear(), d.getMonth(), d.getDate()], [2026, 4, 1], tz);
+      // 11 PM Eastern on May 1 is on the ticket as May 1, whatever the device says.
+      const late = showLocalDate('2026-05-02T03:00:00Z')!;
+      assert.deepEqual([late.getMonth(), late.getDate(), late.getHours()], [4, 1, 23], tz);
+      const read = new Date(2026, 4, 1);
+      assert.equal(showLocalDate(read), read, tz);
     }
   } finally {
     if (before === undefined) delete process.env.TZ;
     else process.env.TZ = before;
   }
-  assert.equal(showLocalDate('2026-05-02T03:00:00Z')!.toISOString(), '2026-05-02T03:00:00.000Z');
   assert.equal(showLocalDate(null), null);
   assert.equal(showLocalDate('soon'), null);
 });
