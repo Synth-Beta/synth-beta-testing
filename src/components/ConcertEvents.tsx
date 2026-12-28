@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import { useState, useEffect } from 'react';
 import { Search, MapPin, Calendar, Heart, Music, Filter } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -280,7 +281,7 @@ useEffect(() => {
                     <span className="line-clamp-1">
                       {(() => {
                         try {
-                          return format(parseISO(concert.event_date), 'MMM d, yyyy');
+                          return format(showDate(concert.event_date) ?? parseISO(concert.event_date), 'MMM d, yyyy');
                         } catch {
                           return concert.event_date;
                         }

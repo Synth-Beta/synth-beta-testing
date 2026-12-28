@@ -24,7 +24,7 @@ import {
   Plus,
   User
 } from 'lucide-react';
-import { acceptFriendRequest, createFriendRequest, declineFriendRequest } from '@synth/shared';
+import { showDate, acceptFriendRequest, createFriendRequest, declineFriendRequest } from '@synth/shared';
 import { supabase } from '@/integrations/supabase/client';
 import { FriendsService } from '@/services/friendsService';
 import { useAuth } from '@/hooks/useAuth';
@@ -762,7 +762,7 @@ const { sessionExpired } = useAuth();
                         <p className="text-sm var(--neutral-600) mb-2">
                           {review.venue_name} • {(() => {
                             try {
-                              return format(parseISO(review.event_date), 'MMM d, yyyy');
+                              return format(showDate(review.event_date) ?? parseISO(review.event_date), 'MMM d, yyyy');
                             } catch {
                               return review.event_date;
                             }
@@ -861,7 +861,7 @@ const { sessionExpired } = useAuth();
                         <p className="text-sm var(--neutral-600) mb-2">
                           {review.venue_name} • {(() => {
                             try {
-                              return format(parseISO(review.event_date), 'MMM d, yyyy');
+                              return format(showDate(review.event_date) ?? parseISO(review.event_date), 'MMM d, yyyy');
                             } catch {
                               return review.event_date;
                             }

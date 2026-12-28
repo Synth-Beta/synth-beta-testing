@@ -526,7 +526,8 @@ export default function EventDetailScreen() {
             title: event.title,
             artistName: event.artist_name,
             eventDate: event.event_date,
-            venueTimezone: event.venue_timezone,
+            latitude: event.latitude,
+            longitude: event.longitude,
             venueName: event.venue_name,
             venueAddress: event.venue_address,
             venueCity: event.venue_city,
@@ -557,7 +558,7 @@ export default function EventDetailScreen() {
                         <Pressable onPress={() => router.back()} style={styles.circleButton}>
                             <ChevronLeft size={24} color="#FFFDFA" />
                         </Pressable>
-                        <Pressable onPress={handleShare} style={styles.circleButton}>
+                        <Pressable onPress={handleShare} style={styles.circleButton} accessibilityRole="button" accessibilityLabel="Share event">
                             <ShareIcon size={20} color="#FFFDFA" />
                         </Pressable>
                     </View>

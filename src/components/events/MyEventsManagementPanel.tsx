@@ -4,6 +4,7 @@
  * No claiming logic - just simple event management
  */
 
+import { showDate } from '@synth/shared';
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -67,7 +68,7 @@ const [createdEvents, setCreatedEvents] = useState<any[]>([]);
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return (showDate(dateString) ?? new Date(NaN)).toLocaleDateString('en-US', {
       weekday: 'long',
       year: 'numeric',
       month: 'long',
@@ -76,7 +77,7 @@ const [createdEvents, setCreatedEvents] = useState<any[]>([]);
   };
 
   const formatTime = (dateString: string) => {
-    return new Date(dateString).toLocaleTimeString('en-US', {
+    return (showDate(dateString) ?? new Date(NaN)).toLocaleTimeString('en-US', {
       hour: 'numeric',
       minute: '2-digit',
       hour12: true,

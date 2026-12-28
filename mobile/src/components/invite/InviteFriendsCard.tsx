@@ -1,3 +1,5 @@
+import { todayLocalYmd } from '../../utils/localYmd';
+import { showYmd, showDate } from '@synth/shared';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -32,8 +34,8 @@ function showLabel(e: InterestedEventItem): string {
 }
 
 function shortDate(iso: string): string {
-  const d = new Date(iso);
-  return Number.isFinite(d.getTime()) ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+  const d = showDate(iso);
+  return d ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
 }
 
 /**
@@ -50,9 +52,9 @@ export function InviteFriendsButton({ userId }: { userId: string | null }) {
 
   useEffect(() => {
     if (!userId) return;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayLocalYmd();
     MyEventsService.getInterestedEvents(userId)
-      .then((rows) => setShows(rows.filter((e) => e.event_date?.slice(0, 10) >= today).slice(0, 12)))
+      .then((rows) => setShows(rows.filter((e) => showYmd(e.event_date) >= today).slice(0, 12)))
       .catch(() => setShows([]));
   }, [userId]);
 

@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import React, {
   forwardRef,
   useCallback,
@@ -38,19 +39,7 @@ const PLACEHOLDER = require('../../../assets/Synth_Placeholder.png');
 
 /** Match web `ProfileStarBuckets` local-date display (YYYY-MM-DD → local calendar day). */
 function formatCompactReviewDate(ymdOrIso: string | undefined): string {
-    if (!ymdOrIso?.trim()) return '';
-    const s = ymdOrIso.trim();
-    const datePart = s.split('T')[0] ?? '';
-    const nums = datePart.split('-').map(Number);
-    if (nums.length === 3 && nums.every(n => Number.isFinite(n))) {
-        const [y, m, d] = nums;
-        if (y > 0 && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
-            const dt = new Date(y, m - 1, d);
-            if (Number.isFinite(dt.getTime())) return dt.toLocaleDateString();
-        }
-    }
-    const dt = new Date(s);
-    return Number.isFinite(dt.getTime()) ? dt.toLocaleDateString() : s;
+    return showDate(ymdOrIso)?.toLocaleDateString() ?? '';
 }
 
 export type ProfileMyEventsViewMode = 'reviews' | 'bucket' | 'unreviewed';

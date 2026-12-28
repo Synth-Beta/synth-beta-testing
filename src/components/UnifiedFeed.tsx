@@ -105,7 +105,7 @@ import { useBrowseLocation } from '@/contexts/BrowseLocationContext';
 import { useNavigate } from 'react-router-dom';
 import type { JamBaseEventResponse, JamBaseEvent } from '@/types/eventTypes';
 import { UnifiedEventSearchService, type UnifiedEvent } from '@/services/unifiedEventSearchService';
-import { createFriendRequest } from '@synth/shared';
+import { showDate, createFriendRequest } from '@synth/shared';
 import { supabase } from '@/integrations/supabase/client';
 
 const DEFAULT_MAP_CENTER: [number, number] = [39.8283, -98.5795];
@@ -2218,7 +2218,7 @@ export const UnifiedFeed = ({
                       </div>
                       <div className="flex items-center gap-2">
                         <Calendar className="w-4 h-4 text-synth-pink" />
-                        <span>{format(parseISO(item.event_data.event_date), 'EEEE, MMMM d, yyyy')}</span>
+                        <span>{format(showDate(item.event_data.event_date) ?? parseISO(item.event_data.event_date), 'EEEE, MMMM d, yyyy')}</span>
                       </div>
                       {(() => {
                         const event = item.event_data as any;
@@ -2728,7 +2728,7 @@ export const UnifiedFeed = ({
                         </div>
                           <div className="flex items-center gap-2">
                             <Calendar className="w-4 h-4 text-synth-pink" />
-                            <span>{format(parseISO(item.event_data.event_date), 'EEEE, MMMM d, yyyy')}</span>
+                            <span>{format(showDate(item.event_data.event_date) ?? parseISO(item.event_data.event_date), 'EEEE, MMMM d, yyyy')}</span>
                           </div>
                           {(() => {
                             const event = item.event_data as any;

@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import React, { useState, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { 
@@ -132,7 +133,7 @@ const [isInterested, setIsInterested] = useState(propIsInterested ?? false);
   }, [propIsInterested]);
 
   // Parse dates
-  const eventDate = event.event_date ? new Date(event.event_date) : null;
+  const eventDate = showDate(event.event_date);
   const doorsTime = 'doors_time' in event && event.doors_time ? new Date(event.doors_time) : null;
   const isPastEvent = eventDate ? eventDate < new Date() : false;
   const isUpcomingEvent = eventDate ? eventDate >= new Date() : false;

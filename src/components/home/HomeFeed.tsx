@@ -8,7 +8,7 @@ import { UserEventService } from '@/services/userEventService';
 import { fetchEventForModal } from '@/services/eventLookupService';
 import { SimpleEventRecommendationService } from '@/services/simpleEventRecommendationService';
 import { UserVisibilityService } from '@/services/userVisibilityService';
-import { createFriendRequest, rankFriendSuggestionsForRail } from '@synth/shared';
+import { showDate, createFriendRequest, rankFriendSuggestionsForRail } from '@synth/shared';
 import { supabase } from '@/integrations/supabase/client';
 import { HomeFeedHeader, type DateWindow } from './HomeFeedHeader';
 import { MobileHeader } from '@/components/Header/MobileHeader';
@@ -1113,7 +1113,7 @@ interface FriendEventInterest {
           console.log(`🔍 [FILTER] Event ${index} filtered out: no event_date`);
           return false;
         }
-        const eventDate = new Date(event.event_date);
+        const eventDate = showDate(event.event_date) ?? new Date(NaN);
         if (filterState.dateRange.from && eventDate < filterState.dateRange.from) {
           console.log(`🔍 [FILTER] Event ${index} filtered out: before date range`, eventDate);
           return false;
