@@ -5,7 +5,6 @@ import 'leaflet/dist/leaflet.css';
 import { Calendar, MapPin, Music, Ticket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-import { format, parseISO } from 'date-fns';
 import { JamBaseEventResponse } from '@/types/eventTypes';
 import { formatPrice } from '@/utils/currencyUtils';
 import { getCompliantEventLink } from '@/utils/jambaseLinkUtils';
@@ -259,7 +258,8 @@ export const EventMap: React.FC<EventMapProps> = ({ center, zoom, events, onEven
                     <span>
                       {(() => {
                         try {
-                          return format(parseISO(event.event_date), 'MMM d, yyyy h:mm a');
+                          // Shows are stored as the venue's clock in Eastern time.
+                          return new Date(event.event_date).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
                         } catch {
                           return event.event_date;
                         }
