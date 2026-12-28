@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import React, { useCallback, useEffect, useState, useRef, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -23,7 +24,6 @@ import {
   Loader2,
   ExternalLink,
   ChevronLeft,
-  ChevronRight,
   Share2,
   Camera,
   Building2,
@@ -31,9 +31,10 @@ import {
 } from 'lucide-react';
 import { EventCommentsModal } from './EventCommentsModal';
 import { UniversalShareModal } from '@/components/share/UniversalShareModal';
-import { EventInterestedUsersModal } from './EventInterestedUsersModal';
+import { EventGuestListModal, GuestRow } from './EventGuestListModal';
+import { EventGuestsRow } from './EventGuestsRow';
+import { useEventGuests } from '@/hooks/useEventGuests';
 import { ReportContentModal } from '../moderation/ReportContentModal';
-import { FriendsInterestedBadge } from '../social/FriendsInterestedBadge';
 import { TrendingBadge } from '../social/TrendingBadge';
 import { PopularityIndicator } from '../social/PopularityIndicator';
 import { ConcertBuddySwiper } from '../matching/ConcertBuddySwiper';
@@ -49,7 +50,7 @@ import { EventMap } from '@/components/EventMap';
 const ArtistDetailModal = React.lazy(() => import('@/components/discover/modals/ArtistDetailModal').then(m => ({ default: m.ArtistDetailModal })));
 const VenueDetailModal = React.lazy(() => import('@/components/discover/modals/VenueDetailModal').then(m => ({ default: m.VenueDetailModal })));
 import type { JamBaseEvent } from '@/types/eventTypes';
-import { buildGoogleCalendarUrl, createFriendRequest } from '@synth/shared';
+import { buildGoogleCalendarUrl, createFriendRequest, sortGuests } from '@synth/shared';
 import { supabase } from '@/integrations/supabase/client';
 import { trackInteraction } from '@/services/interactionTrackingService';
 import { PromotionTrackingService } from '@/services/promotionTrackingService';
@@ -120,8 +121,6 @@ export function EventDetailsModal({
   // The heart only knows saved/not-saved; this knows which rung of the ladder.
   const [localRsvp, setLocalRsvp] = useState<'interested' | 'going' | 'maybe' | null>(null);
 
-  // Debug: Check if navigation handlers are provided
-  const [interestedCount, setInterestedCount] = useState<number | null>(null);
   const [friendModalOpen, setFriendModalOpen] = useState(false);
   const [friendModalUser, setFriendModalUser] = useState<{ id: string; user_id: string; name: string; username: string; avatar_url?: string | null; bio?: string | null; created_at: string; gender?: string; birthday?: string } | null>(null);
   const [showInterestedUsers, setShowInterestedUsers] = useState(false);
@@ -160,21 +159,8 @@ export function EventDetailsModal({
   const [attendanceCount, setAttendanceCount] = useState<number | null>(null);
   const [attendanceLoading, setAttendanceLoading] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
-  const [interestedModalOpen, setInterestedModalOpen] = useState(false);
-  const [guestListLoading, setGuestListLoading] = useState(false);
-  const [guestListError, setGuestListError] = useState<string | null>(null);
-  const [guestListAllUsers, setGuestListAllUsers] = useState<Array<{
-    user_id: string;
-    name: string | null;
-    username: string | null;
-    avatar_url: string | null;
-  }>>([]);
-  const [guestListFriendUsers, setGuestListFriendUsers] = useState<Array<{
-    user_id: string;
-    name: string | null;
-    username: string | null;
-    avatar_url: string | null;
-  }>>([]);
+  const [guestListOpen, setGuestListOpen] = useState(false);
+  const { guests, failed: guestsFailed, reload: reloadGuests } = useEventGuests(actualEvent?.id, currentUserId, isOpen);
   const handleShareEvent = useCallback(() => {
     if (!actualEvent) {
       setShareModalOpen(true);
@@ -606,7 +592,7 @@ export function EventDetailsModal({
   // Load attendance data for past events
   useEffect(() => {
     if (actualEvent && isOpen) {
-      const isPastEvent = new Date(actualEvent.event_date) < new Date();
+      const isPastEvent = (showDate(actualEvent.event_date) ?? new Date(NaN)) < new Date();
       if (isPastEvent) {
         loadAttendanceData();
       }
@@ -730,7 +716,7 @@ export function EventDetailsModal({
   useEffect(() => {
     if (!actualEvent || !isOpen) return;
 
-    const isPastEvent = new Date(actualEvent.event_date) < new Date();
+    const isPastEvent = (showDate(actualEvent.event_date) ?? new Date(NaN)) < new Date();
     const setlistData = actualEvent.setlist;
     const hasSetlist = setlistData &&
       setlistData !== null &&
@@ -746,7 +732,7 @@ export function EventDetailsModal({
         try {
 
           // Format date for setlist.fm (DD-MM-YYYY)
-          const eventDate = new Date(actualEvent.event_date);
+          const eventDate = showDate(actualEvent.event_date) ?? new Date(NaN);
           const formattedDate = `${String(eventDate.getDate()).padStart(2, '0')}-${String(eventDate.getMonth() + 1).padStart(2, '0')}-${eventDate.getFullYear()}`;
 
           // Try multiple search strategies for better results
@@ -781,7 +767,7 @@ export function EventDetailsModal({
             // First, try to match by exact date and venue
             let bestSetlist = setlists.find(s => {
               const setlistDate = new Date(s.eventDate);
-              const eventDate = new Date(actualEvent.event_date);
+              const eventDate = showDate(actualEvent.event_date) ?? new Date(NaN);
               const sameDate = setlistDate.toDateString() === eventDate.toDateString();
               const venueMatch = s.venue.name.toLowerCase().includes(actualEvent.venue_name?.toLowerCase() || '') ||
                 actualEvent.venue_name?.toLowerCase().includes(s.venue.name.toLowerCase());
@@ -792,7 +778,7 @@ export function EventDetailsModal({
             if (!bestSetlist) {
               bestSetlist = setlists.find(s => {
                 const setlistDate = new Date(s.eventDate);
-                const eventDate = new Date(actualEvent.event_date);
+                const eventDate = showDate(actualEvent.event_date) ?? new Date(NaN);
                 return setlistDate.toDateString() === eventDate.toDateString();
               });
             }
@@ -845,29 +831,6 @@ export function EventDetailsModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [actualEvent?.id, actualEvent?.event_date, actualEvent?.artist_name, actualEvent?.venue_name, isOpen]);
 
-  // Fetch interested count using actualEvent
-  useEffect(() => {
-    // Fetching interested count
-    const fetchInterestedCount = async () => {
-      if (!actualEvent?.id) {
-        // Skipping fetch - no event ID
-        return;
-      }
-
-      try {
-        const counts = await UserEventService.getInterestedCountsByEventId(
-          [actualEvent.id],
-          currentUserId
-        );
-        setInterestedCount(counts.get(actualEvent.id) ?? 0);
-      } catch (error) {
-        console.error('🔍 Error fetching interested count:', error);
-        setInterestedCount(null);
-      }
-    };
-    fetchInterestedCount();
-  }, [actualEvent?.id, currentUserId]);
-
   // Load the caller's own RSVP so the Going control opens in the right state.
   // A tap on either control wins over a load still in flight.
   const rsvpTappedFor = useRef<string | null>(null);
@@ -888,85 +851,22 @@ export function EventDetailsModal({
     return () => { cancelled = true; };
   }, [actualEvent?.id, currentUserId]);
 
-  // Keep guest list data in sync with the Interested Users popup (same query/data source).
-  useEffect(() => {
-    const shouldLoad = Boolean(actualEvent?.id) && (showBuddyFinder || interestedModalOpen);
-    if (!shouldLoad) return;
-
-    const loadGuestList = async () => {
-      if (!actualEvent?.id || !currentUserId) return;
-
-      try {
-        setGuestListLoading(true);
-        setGuestListError(null);
-
-        const { data: friendsData, error: friendsDataError } = await supabase
-          .from('user_relationships')
-          .select('user_id, related_user_id')
-          .eq('relationship_type', 'friend')
-          .eq('status', 'accepted')
-          .or(`user_id.eq.${currentUserId},related_user_id.eq.${currentUserId}`);
-        if (friendsDataError) console.warn('[EventDetailsModal] friendsData query failed', friendsDataError);
-
-        const friendIds = (friendsData || [])
-          .map((f) => (f.user_id === currentUserId ? f.related_user_id : f.user_id))
-          .filter(Boolean) as string[];
-
-        const { data: interestedRows, error: interestedError } = await supabase
-          .from('user_event_relationships')
-          .select('user_id')
-          .eq('event_id', actualEvent.id)
-          .in('relationship_type', ['interested', 'going', 'maybe']);
-
-        if (interestedError) {
-          throw interestedError;
-        }
-
-        const interestedIds = Array.from(
-          new Set((interestedRows || []).map((row) => row.user_id).filter(Boolean))
-        ) as string[];
-
-        if (interestedIds.length === 0) {
-          setGuestListAllUsers([]);
-          setGuestListFriendUsers([]);
-          return;
-        }
-
-        const { data: profiles, error: profilesError } = await supabase
-          .from('users')
-          .select('user_id, name, username, avatar_url')
-          .in('user_id', interestedIds);
-
-        if (profilesError) {
-          throw profilesError;
-        }
-
-        const sanitizedProfiles = (profiles || []).filter((profile) => profile.user_id);
-        setGuestListAllUsers(sanitizedProfiles);
-        setGuestListFriendUsers(
-          sanitizedProfiles.filter((profile) => friendIds.includes(profile.user_id))
-        );
-      } catch (e) {
-        console.error('Error loading interested users (guest list):', e);
-        setGuestListError('Failed to load interested users');
-        setGuestListAllUsers([]);
-        setGuestListFriendUsers([]);
-      } finally {
-        setGuestListLoading(false);
-      }
-    };
-
-    loadGuestList();
-  }, [actualEvent?.id, currentUserId, showBuddyFinder, interestedModalOpen]);
-
   if (!actualEvent) return null;
   // All data is real; no demo flags
 
-  const interestedCountValue = interestedCount ?? 0;
-  const showViewMoreButton = interestedCountValue >= 5 || interestedCountValue > guestListAllUsers.length;
+  // Meet is about other people; the guest list also includes you.
+  const meetGuests = guests ? sortGuests(guests.filter((g) => !g.isSelf)) : null;
+  const MEET_PREVIEW = 10;
+
+  const openGuestProfile = (userId: string) => {
+    setGuestListOpen(false);
+    if (onNavigateToProfile) onNavigateToProfile(userId);
+    else window.dispatchEvent(new CustomEvent('open-user-profile', { detail: { userId } }));
+    onClose();
+  };
 
   const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
+    const date = showDate(dateString) ?? new Date(dateString);
     return date.toLocaleDateString('en-US', {
       weekday: 'long',
       year: 'numeric',
@@ -976,7 +876,7 @@ export function EventDetailsModal({
   };
 
   const formatTime = (dateString: string) => {
-    const date = new Date(dateString);
+    const date = showDate(dateString) ?? new Date(dateString);
     return date.toLocaleTimeString('en-US', {
       hour: 'numeric',
       minute: '2-digit',
@@ -986,7 +886,7 @@ export function EventDetailsModal({
 
   const formatDoorsTime = (doorsTime: string | null) => {
     if (!doorsTime) return null;
-    const date = new Date(doorsTime);
+    const date = showDate(doorsTime) ?? new Date(doorsTime);
     return date.toLocaleTimeString('en-US', {
       hour: 'numeric',
       minute: '2-digit',
@@ -994,8 +894,9 @@ export function EventDetailsModal({
     });
   };
 
-  const isPastEvent = new Date(actualEvent.event_date) < new Date();
-  const isUpcomingEvent = new Date(actualEvent.event_date) >= new Date();
+  const showStart = showDate(actualEvent.event_date) ?? new Date(NaN);
+  const isPastEvent = showStart < new Date();
+  const isUpcomingEvent = showStart >= new Date();
 
   const getLocationString = () => {
     const parts = [actualEvent.venue_city, actualEvent.venue_state].filter(Boolean);
@@ -1022,7 +923,8 @@ export function EventDetailsModal({
       title: actualEvent.title,
       artistName: actualEvent.artist_name,
       eventDate: actualEvent.event_date,
-      venueTimezone: actualEvent.venue_timezone,
+      latitude: actualEvent.latitude,
+      longitude: actualEvent.longitude,
       venueName: actualEvent.venue_name,
       venueAddress: actualEvent.venue_address,
       venueCity: actualEvent.venue_city,
@@ -1578,6 +1480,7 @@ export function EventDetailsModal({
 
                     try {
                       await onInterestToggle?.(actualEvent.id, newInterestState);
+                      void reloadGuests();
                     } catch (error) {
                       console.error('Error toggling interest:', error);
                       setLocalIsInterested(!newInterestState);
@@ -1643,6 +1546,7 @@ export function EventDetailsModal({
 
                     try {
                       await UserEventService.setEventRsvp(currentUserId, actualEvent.id, next, steppingDown);
+                      void reloadGuests();
                     } catch (error) {
                       console.error('Error setting going RSVP:', error);
                       setLocalRsvp(previousRsvp);
@@ -1710,6 +1614,14 @@ export function EventDetailsModal({
                 Report
               </Button>
             </div>
+            {currentUserId && (
+              <EventGuestsRow
+                guests={guests}
+                failed={guestsFailed}
+                onOpen={() => setGuestListOpen(true)}
+                onRetry={() => void reloadGuests()}
+              />
+            )}
             {/* Date/Time/Price Info Card - Glassmorphism */}
             <div
               style={{
@@ -1832,6 +1744,7 @@ export function EventDetailsModal({
                   }
                   // Explicit removal: clears 'going' too, which the heart path keeps.
                   if (currentUserId) await UserEventService.setEventRsvp(currentUserId, actualEvent.id, null);
+                  void reloadGuests();
                   onInterestToggle(actualEvent.id, false);
                 }}
                 style={{
@@ -1861,11 +1774,7 @@ export function EventDetailsModal({
             {/* Past Event badge removed per user request */}
             {/* Upcoming badge removed per user request */}
             <TrendingBadge eventId={actualEvent.id} />
-            <FriendsInterestedBadge
-              eventId={actualEvent.id}
-              onClick={() => setInterestedModalOpen(true)}
-            />
-            <PopularityIndicator interestedCount={interestedCount || 0} attendanceCount={attendanceCount || 0} />
+            <PopularityIndicator interestedCount={meetGuests?.length ?? 0} attendanceCount={attendanceCount || 0} />
           </div>
 
           {/* Artist and Venue Info - Swift-style buttons */}
@@ -2208,7 +2117,7 @@ export function EventDetailsModal({
                   }}
                 >
                   <Heart size={16} style={{ marginRight: 'var(--spacing-inline, 6px)', flexShrink: 0, color: showBuddyFinder ? 'var(--neutral-50)' : undefined }} />
-                  <span style={{ color: showBuddyFinder ? 'var(--neutral-50)' : undefined }}>Meet ({interestedCount !== null ? interestedCount : 0})</span>
+                  <span style={{ color: showBuddyFinder ? 'var(--neutral-50)' : undefined }}>Meet{meetGuests ? ` (${meetGuests.length})` : ''}</span>
                 </Button>
               )}
             </div>
@@ -2276,74 +2185,45 @@ export function EventDetailsModal({
               </div>
             )}
 
-            {/* Meet — list of all interested users */}
+            {/* Meet: a short preview; the guest list has everyone. */}
             {showBuddyFinder && (
               <div className="flex flex-col gap-3">
-                {guestListLoading ? (
+                {guestsFailed ? (
+                  <div className="flex flex-col items-center gap-3 py-10" role="alert">
+                    <p style={{ color: 'var(--neutral-900)' }}>Couldn't load who's going.</p>
+                    <Button variant="outline" onClick={() => void reloadGuests()}>Try again</Button>
+                  </div>
+                ) : !meetGuests ? (
                   <div className="flex items-center justify-center py-10">
                     <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2" style={{ borderColor: 'var(--neutral-400)' }} />
                   </div>
-                ) : guestListAllUsers.length === 0 ? (
+                ) : meetGuests.length === 0 ? (
                   <div className="flex flex-col items-center gap-3 py-10 text-center">
                     <Heart size={52} style={{ color: 'var(--neutral-300, #D1D5DB)' }} />
-                    <p className="font-semibold" style={{ color: 'var(--neutral-900)' }}>No One Yet</p>
+                    <p className="font-semibold" style={{ color: 'var(--neutral-900)' }}>{guests?.length ? 'No one else yet' : 'No One Yet'}</p>
                     <p className="text-sm" style={{ color: 'var(--neutral-600)' }}>
-                      Be the first to mark yourself as interested and share with friends!
+                      {guests?.length
+                        ? 'You are the first on the list. Share it with friends!'
+                        : 'Be the first to mark yourself as interested and share with friends!'}
                     </p>
                   </div>
                 ) : (
                   <>
                     <p className="text-sm text-center" style={{ color: 'var(--neutral-600)' }}>
-                      {guestListAllUsers.length} {guestListAllUsers.length === 1 ? 'person' : 'people'} interested — tap to view their profile
+                      {meetGuests.length} {meetGuests.length === 1 ? 'person' : 'people'} going or interested. Tap to view their profile
                     </p>
                     <div className="flex flex-col divide-y" style={{ borderColor: 'var(--neutral-200)' }}>
-                      {guestListAllUsers.map(u => (
-                        <button
-                          key={u.user_id}
-                          className="flex items-center gap-3 py-3 px-1 w-full text-left hover:bg-[color:var(--neutral-100)] transition-colors rounded-lg"
-                          onClick={() => {
-                            if (onNavigateToProfile) {
-                              onNavigateToProfile(u.user_id);
-                              onClose();
-                            }
-                          }}
-                        >
-                          {u.avatar_url ? (
-                            <img
-                              src={u.avatar_url}
-                              alt={u.name ?? 'User'}
-                              className="w-11 h-11 rounded-full object-cover flex-shrink-0"
-                              style={{ border: '2px solid var(--neutral-200)' }}
-                            />
-                          ) : (
-                            <div
-                              className="w-11 h-11 rounded-full flex items-center justify-center font-bold text-base flex-shrink-0"
-                              style={{ backgroundColor: 'var(--neutral-200)', color: 'var(--neutral-600)' }}
-                            >
-                              {(u.name ?? '?').charAt(0).toUpperCase()}
-                            </div>
-                          )}
-                          <div className="flex-1 min-w-0">
-                            <p className="font-semibold truncate" style={{ color: 'var(--neutral-900)' }}>
-                              {u.name ?? 'Synth User'}
-                            </p>
-                            {u.username && (
-                              <p className="text-sm truncate" style={{ color: 'var(--neutral-600)' }}>
-                                @{u.username}
-                              </p>
-                            )}
-                          </div>
-                          <ChevronRight size={18} style={{ color: 'var(--neutral-400)', flexShrink: 0 }} />
-                        </button>
+                      {meetGuests.slice(0, MEET_PREVIEW).map((guest) => (
+                        <GuestRow key={guest.user_id} guest={guest} onOpenProfile={openGuestProfile} />
                       ))}
                     </div>
-                    {showViewMoreButton && (
+                    {meetGuests.length > MEET_PREVIEW && (
                       <button
                         className="text-sm text-center underline cursor-pointer"
                         style={{ color: 'var(--neutral-900)' }}
-                        onClick={() => setInterestedModalOpen(true)}
+                        onClick={() => setGuestListOpen(true)}
                       >
-                        See all {interestedCount} interested →
+                        See the full guest list →
                       </button>
                     )}
                   </>
@@ -2768,14 +2648,8 @@ export function EventDetailsModal({
               }
             }}
             onAddFriend={async (friendUserId: string) => {
-              try {
-                const fr = await createFriendRequest(supabase, friendUserId);
-                if (fr.ok || fr.kind === 'business') {
-                  console.log('✅ Friend request sent successfully');
-                }
-              } catch (error) {
-                console.error('❌ Failed to send friend request:', error);
-              }
+              const fr = await createFriendRequest(supabase, friendUserId);
+              if (!fr.ok && fr.kind === 'network') throw new Error('Friend request not sent');
             }}
           />
         )}
@@ -2861,18 +2735,14 @@ export function EventDetailsModal({
         />
       )}
 
-      {/* Interested Users Modal */}
-      {actualEvent && (
-        <EventInterestedUsersModal
-          isOpen={interestedModalOpen}
-          onClose={() => setInterestedModalOpen(false)}
-          eventId={actualEvent.id}
-          loading={guestListLoading}
-          error={guestListError}
-          allUsers={guestListAllUsers}
-          friendUsers={guestListFriendUsers}
-        />
-      )}
+      <EventGuestListModal
+        isOpen={guestListOpen}
+        onClose={() => setGuestListOpen(false)}
+        guests={guests}
+        failed={guestsFailed}
+        onRetry={() => void reloadGuests()}
+        onOpenProfile={openGuestProfile}
+      />
     </>
   );
 }

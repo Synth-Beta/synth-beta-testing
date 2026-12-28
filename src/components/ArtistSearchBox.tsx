@@ -27,6 +27,7 @@ export function ArtistSearchBox({
   const [searchResults, setSearchResults] = useState<ArtistSearchResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const listRef = useRef<HTMLDivElement>(null);
   const isSelectingRef = useRef(false);
@@ -100,6 +101,7 @@ export function ArtistSearchBox({
   const performSearch = async (searchQuery: string) => {
     try {
       setIsLoading(true);
+      setSearchFailed(false);
       const results = await UnifiedArtistSearchService.searchArtists(searchQuery, 10);
       
       // Transform UnifiedArtistSearchService results to match expected format
@@ -127,6 +129,7 @@ export function ArtistSearchBox({
       onSearchStateChange?.(true);
     } catch (error) {
       console.error('Artist search error:', error);
+      setSearchFailed(true);
       setSearchResults({
         artists: [],
         totalFound: 0,
@@ -308,8 +311,8 @@ export function ArtistSearchBox({
               <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
                 <Music className="w-8 h-8 text-gray-400" />
               </div>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">No artists found</h3>
-              <p className="text-sm var(--neutral-600) mb-4">Try a different search term or add this artist:</p>
+              <h3 className="text-lg font-medium text-gray-900 mb-2">{searchFailed ? 'Search is not working right now' : 'No artists found'}</h3>
+              <p className="text-sm var(--neutral-600) mb-4">{searchFailed ? 'Check your connection and try again, or use the name as typed:' : 'Try a different search term or add this artist:'}</p>
               {query.trim() && (
                 <Button
                   type="button"

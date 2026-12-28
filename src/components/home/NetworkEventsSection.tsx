@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
@@ -116,7 +117,7 @@ export const NetworkEventsSection: React.FC<NetworkEventsSectionProps> = ({
               <p className="text-xs var(--neutral-600) mt-2 line-clamp-2">{event.review_text}</p>
             )}
             <p className="text-xs text-muted-foreground mt-2">
-              {format(new Date(event.event_date), 'MMM d, yyyy')}
+              {format((showDate(event.event_date) ?? new Date(NaN)), 'MMM d, yyyy')}
             </p>
           </div>
         </div>

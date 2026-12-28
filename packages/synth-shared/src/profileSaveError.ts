@@ -40,7 +40,8 @@ export function describeProfileSaveError(err: unknown): ProfileSaveError {
           : 'Some of these details are already used by another account.',
       };
     case '23514': {
-      const column = message.match(/constraint "users_([a-z_]+?)_check"/)?.[1];
+      // The username rules are named valid_username_format and username_format_check.
+      const column = /username/i.test(message) ? 'username' : message.match(/constraint "users_([a-z_]+?)_check"/)?.[1];
       return { code, message: `Please check your ${label(column)} and try again.` };
     }
     case '23502': {

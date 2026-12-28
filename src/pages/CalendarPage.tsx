@@ -1,5 +1,6 @@
+import { showDate, showYmd } from '@synth/shared';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { format, startOfMonth, isSameDay } from 'date-fns';
+import { endOfMonth, format, startOfMonth, isSameDay } from 'date-fns';
 import { ArrowLeft, CalendarDays, Heart, MapPin } from 'lucide-react';
 import PageShell from '@/components/layout/PageShell';
 import { Button } from '@/components/ui/button';
@@ -11,19 +12,16 @@ import { UserEventService } from '@/services/userEventService';
 import { useBrowseLocation } from '@/contexts/BrowseLocationContext';
 import { LocationFilterButton } from '@/components/search/LocationFilterButton';
 import type { JamBaseEvent } from '@/types/eventTypes';
-import { EMPTY_CALENDAR_TASTE, loadCalendarTaste, rankCalendarDayEvents, type CalendarTaste } from '@synth/shared';
+import { EMPTY_CALENDAR_TASTE, fetchCalendarRows, loadCalendarTaste, rankCalendarDayEvents, type CalendarTaste } from '@synth/shared';
 import { cn } from '@/lib/utils';
 import './CalendarPage.css';
-
-/** PostgREST caps responses at 1000 rows; get_calendar_events times out above that. */
-const POSTGREST_MAX_ROWS = 1000;
 
 type Scope = 'all' | 'mine';
 
 /** get_calendar_events and the saved-shows join both return event_media_url. */
 type CalEvent = JamBaseEvent & { event_media_url?: string | null };
 
-const dayKey = (d: Date | string) => format(new Date(d), 'yyyy-MM-dd');
+const dayKey = (d: Date | string) => (typeof d === 'string' ? showYmd(d) : format(d, 'yyyy-MM-dd'));
 
 interface CalendarPageProps {
   currentUserId: string;
@@ -49,7 +47,10 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
   const [savedByDay, setSavedByDay] = useState<Map<string, JamBaseEvent[]>>(new Map());
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [openEvent, setOpenEvent] = useState<JamBaseEvent | null>(null);
+  const [savedFailed, setSavedFailed] = useState(false);
 
   // Same location + radius the home feed uses (set from the location pill).
   const browse = useBrowseLocation();
@@ -65,11 +66,12 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
     const { data, error } = await supabase
       .from('user_event_relationships')
       .select(
-        'event_id, relationship_type, events!inner(id, title, event_date, venue_id, venue_city, venue_state, artist_id, event_media_url, ticket_urls, venues(name), artists(name))'
+        'event_id, relationship_type, events!inner(id, title, event_date, venue_id, venue_city, venue_state, artist_id, event_media_url, ticket_urls, venues(name), artists(name, image_url))'
       )
       .eq('user_id', currentUserId)
-      .in('relationship_type', ['interested', 'going'])
+      .in('relationship_type', ['interested', 'going', 'maybe'])
       .gte('events.event_date', new Date(new Date().setHours(0, 0, 0, 0)).toISOString());
+    setSavedFailed(!!error);
     if (error) {
       console.warn('[Calendar] saved shows:', error.message);
       return;
@@ -84,6 +86,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
         ...e,
         venue_name: e.venues?.name ?? undefined,
         artist_name: e.artists?.name ?? undefined,
+        event_media_url: e.event_media_url ?? e.artists?.image_url ?? undefined,
       } as JamBaseEvent;
       const k = dayKey(e.event_date);
       byDay.set(k, [...(byDay.get(k) ?? []), ev]);
@@ -108,25 +111,27 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
     let cancelled = false;
     const load = async () => {
       setLoading(true);
+      setLoadFailed(false);
       try {
         const today = new Date();
         today.setHours(0, 0, 0, 0);
         const monthStart = startOfMonth(month);
         const from = monthStart > today ? monthStart : today;
-        const { data, error } = await supabase.rpc('get_calendar_events', {
-          p_latitude: location?.lat ?? null,
-          p_longitude: location?.lng ?? null,
-          p_radius_miles: location ? radiusMiles : null,
-          p_min_date: from.toISOString(),
-          p_genres: null,
-          p_limit: POSTGREST_MAX_ROWS,
-          p_umbrella_slug: null,
-          p_max_depth: 5,
+        const { rows, error } = await fetchCalendarRows(supabase, {
+          latitude: location?.lat,
+          longitude: location?.lng,
+          radiusMiles,
+          minDate: from.toISOString(),
+          until: endOfMonth(month).toISOString(),
         });
-        if (error) throw error;
         if (cancelled) return;
+        // Pages loaded before a failure are real shows: keep them and still say it failed.
+        if (error) {
+          console.error('[Calendar] nearby shows:', error);
+          setLoadFailed(true);
+        }
         const byDay = new Map<string, JamBaseEvent[]>();
-        for (const e of (data ?? []) as JamBaseEvent[]) {
+        for (const e of rows as unknown as JamBaseEvent[]) {
           const k = dayKey(e.event_date);
           byDay.set(k, [...(byDay.get(k) ?? []), e]);
         }
@@ -137,6 +142,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
         });
       } catch (error) {
         console.error('[Calendar] nearby shows:', error);
+        if (!cancelled) setLoadFailed(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -145,7 +151,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [month, location, radiusMiles]);
+  }, [month, location, radiusMiles, retry]);
 
   const dayEvents = useMemo(() => {
     const k = dayKey(selectedDate);
@@ -217,13 +223,28 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
           </div>
         </div>
 
+        {savedFailed && (
+          <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 text-sm">
+            <span>Could not load the shows you saved.</span>
+            <Button variant="outline" size="sm" onClick={() => void loadSaved()}>
+              Reload saved shows
+            </Button>
+          </div>
+        )}
+
         <div className="flex w-full flex-col gap-6 lg:flex-row">
           <div className="w-full flex-shrink-0 lg:w-[440px]">
             <div className="calendar-page__card p-4">
               <CalendarPicker
                 mode="single"
                 selected={selectedDate}
-                onSelect={(d) => d && setSelectedDate(d)}
+                onSelect={(d) => {
+                  if (!d) return;
+                  setSelectedDate(d);
+                  // The greyed days at the edges belong to the next month, whose shows are not loaded yet.
+                  setMonth(startOfMonth(d));
+                }}
+                fromMonth={new Date()}
                 month={month}
                 onMonthChange={setMonth}
                 className="w-full"
@@ -270,11 +291,11 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                         type="button"
                         className="calendar-page__mini"
                         onClick={() => {
-                          setMonth(new Date(e.event_date));
-                          setSelectedDate(new Date(e.event_date));
+                          setMonth(showDate(e.event_date) ?? new Date());
+                          setSelectedDate(showDate(e.event_date) ?? new Date());
                         }}
                       >
-                        <span className="calendar-page__mini-date">{format(new Date(e.event_date), 'MMM d')}</span>
+                        <span className="calendar-page__mini-date">{format(showDate(e.event_date) ?? new Date(), 'MMM d')}</span>
                         <span className="truncate">{e.artist_name || e.title}</span>
                       </button>
                     </li>
@@ -293,9 +314,20 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
               </span>
             </h3>
 
-            {dayEvents.length === 0 ? (
+            {loadFailed && scope === 'all' && (
+              <div role="alert" className="mb-3 flex flex-wrap items-center gap-3 text-sm">
+                <span>Could not load shows near you.</span>
+                <Button variant="outline" size="sm" onClick={() => setRetry((n) => n + 1)}>
+                  Try again
+                </Button>
+              </div>
+            )}
+
+            {dayEvents.length === 0 && scope === 'all' && (loading || loadFailed) ? (
+              loading && <SynthLoadingInline text="Loading shows…" size="sm" />
+            ) : dayEvents.length === 0 ? (
               <div className="calendar-page__card flex min-h-[200px] items-center justify-center p-6 text-center text-muted-foreground">
-                {scope === 'mine' ? 'You have no saved shows this day.' : 'No shows found this day. Try another date.'}
+                {scope === 'mine' ? (savedFailed ? 'Your saved shows did not load.' : 'You have no saved shows this day.') : 'No shows found this day. Try another date.'}
               </div>
             ) : (
               <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -313,7 +345,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                           <MapPin className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
                           {[e.venue_name, e.venue_city].filter(Boolean).join(' · ') || 'Venue TBA'}
                         </span>
-                        <span className="block text-xs text-muted-foreground">{format(new Date(e.event_date), 'h:mm a')}</span>
+                        <span className="block text-xs text-muted-foreground">{format(showDate(e.event_date) ?? new Date(), 'h:mm a')}</span>
                       </span>
                       {savedIds.has(e.id) && (
                         <Heart className="h-4 w-4 flex-shrink-0 text-pink-600" fill="currentColor" aria-label="Saved" />
@@ -336,10 +368,10 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
         onInterestToggle={async (eventId, interested) => {
           try {
             await UserEventService.setEventInterest(currentUserId, eventId, interested);
-          } catch (error) {
-            console.error('[Calendar] interest toggle:', error);
+          } finally {
+            // A failure goes back to the event window, which puts the heart back.
+            void loadSaved();
           }
-          await loadSaved();
         }}
         onNavigateToProfile={onNavigateToProfile}
         onNavigateToChat={onNavigateToChat}

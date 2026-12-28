@@ -25,7 +25,7 @@ export class FriendsService {
   /**
    * Get list of friends for a user (deduplicated)
    * @param userId - The user ID to get friends for
-   * @returns Array of friend objects, deduplicated
+   * @returns Array of friend objects, deduplicated. Throws when they cannot be loaded.
    */
   static async getFriends(userId: string): Promise<Friend[]> {
     try {
@@ -40,8 +40,7 @@ export class FriendsService {
         .order('created_at', { ascending: false });
 
       if (friendsError) {
-        logger.error('Error fetching friends:', friendsError);
-        return [];
+        throw friendsError;
       }
 
       if (!friendships || friendships.length === 0) {
@@ -68,12 +67,11 @@ export class FriendsService {
       // Fetch the profiles for those users
       const { data: profiles, error: profilesError } = await supabase
         .from('users')
-        .select('id, name, avatar_url, bio, user_id, created_at, account_type')
+        .select('id, name, username, avatar_url, bio, user_id, created_at, account_type')
         .in('user_id', userIds);
 
       if (profilesError) {
-        logger.error('Error fetching friend profiles:', profilesError);
-        return [];
+        throw profilesError;
       }
 
       // Create a map to track which friends we've already added (deduplicate)
@@ -95,7 +93,7 @@ export class FriendsService {
           id: profile?.id || otherUserId,
           user_id: otherUserId,
           name: profile?.name || 'Unknown User',
-          username: (profile?.name || 'unknown').toLowerCase().replace(/\s+/g, ''),
+          username: profile?.username ?? undefined,
           avatar_url: profile?.avatar_url || null,
           bio: profile?.bio || null,
           account_type: profile?.account_type || 'user',
@@ -108,7 +106,7 @@ export class FriendsService {
       return Array.from(friendsMap.values());
     } catch (error) {
       logger.error('Error getting friends:', error);
-      return [];
+      throw error;
     }
   }
 
@@ -126,7 +124,7 @@ export class FriendsService {
       if (error) {
         // If friendship doesn't exist, that's okay - just log and continue
         // The function now returns silently instead of raising an error
-        if (error.message?.includes('Friendship does not exist') || error.code === 'P0001') {
+        if (error.message?.includes('Friendship does not exist')) {
           logger.debug('Friendship already removed or does not exist:', friendUserId);
           return; // Success - friendship is already gone
         }
@@ -135,7 +133,7 @@ export class FriendsService {
       }
     } catch (error: any) {
       // Handle case where friendship might already be deleted
-      if (error?.message?.includes('Friendship does not exist') || error?.code === 'P0001') {
+      if (error?.message?.includes('Friendship does not exist')) {
         logger.debug('Friendship already removed or does not exist:', friendUserId);
         return; // Success - friendship is already gone
       }

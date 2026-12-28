@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { Suspense, useState, useEffect, useRef } from 'react';
 import { SideMenu } from '@/components/SideMenu/SideMenu';
 import { BottomNavAdapter } from './BottomNavAdapter';
 import { WebAppShell } from '@/components/layout/WebAppShell';
@@ -9,21 +9,9 @@ import { getWebDesktopMainContentClass, type MainAppViewForLayout } from '@/util
 import { scrollAppToTop } from '@/utils/scrollAppToTop';
 import { useMenuNotificationBadgeCount } from '@/hooks/useMenuNotificationBadgeCount';
 import { useLockBodyScroll, releaseScrollLockIfUnheld } from '@/hooks/useLockBodyScroll';
-import { ConcertFeed } from './events/ConcertFeed';
-import { UnifiedFeed } from './UnifiedFeed';
-import { ProfileView } from './profile/ProfileView';
-import { ProfileEdit } from './profile/ProfileEdit';
-import { ConcertEvents } from './ConcertEvents';
 import { Event as EventCardEvent } from './EventCard';
 import Auth from '@/pages/Auth';
-import { EventSeeder } from './EventSeeder';
-import { SettingsModal, type SettingsModalView } from './SettingsModal';
-import { NotificationsPage } from './NotificationsPage';
-import { UnifiedChatView } from './UnifiedChatView';
-import { MyEventsManagementPanel } from './events/MyEventsManagementPanel';
 import { OnboardingReminderBanner } from './onboarding/OnboardingReminderBanner';
-import { OnboardingTour } from './onboarding/OnboardingTour';
-import { OnboardingFlow } from './onboarding/OnboardingFlow';
 import { UsernameRequiredModal } from './onboarding/UsernameRequiredModal';
 import { EmailRequiredModal } from './onboarding/EmailRequiredModal';
 import { needsContactEmail } from '@synth/shared';
@@ -32,19 +20,15 @@ import { useAuth } from '@/hooks/useAuth';
 import { useActivityTracker } from '@/hooks/useActivityTracker';
 import { useAccountType } from '@/hooks/useAccountType';
 import { OnboardingService } from '@/services/onboardingService';
-import CreatorAnalyticsDashboard from '@/pages/Analytics/CreatorAnalyticsDashboard';
-import BusinessAnalyticsDashboard from '@/pages/Analytics/BusinessAnalyticsDashboard';
-import AdminAnalyticsDashboard from '@/pages/Analytics/AdminAnalyticsDashboard';
-import { StreamingStatsPage } from '@/pages/StreamingStatsPage';
-import { CalendarPage } from '@/pages/CalendarPage';
 import { getFallbackEventImage } from '@/utils/eventImageFallbacks';
-import { DiscoverView } from './discover/DiscoverView';
 import { ConnectView } from './connect/ConnectView';
 import { HomeFeed } from './home/HomeFeed';
 import { streamingSyncService } from '@/services/streamingSyncService';
 import { runStreamingAutoSync } from '@/services/streamingAutoSyncService';
 import { getStreamingLinkStatus } from '@/services/streamingConnectionService';
-import { SynthStageLoader } from './ui/SynthLoader';
+import { SynthLoadingScreen, SynthStageLoader } from './ui/SynthLoader';
+import type { SettingsModalView } from './SettingsModal';
+import { lazyScreen, preloadScreens } from '@/utils/lazyScreen';
 import { PushTokenService } from '@/services/pushTokenService';
 import { UserEventService } from '@/services/userEventService';
 import { MobileHeader } from '@/components/Header/MobileHeader';
@@ -59,6 +43,23 @@ import { GlobalDetailModals } from './GlobalDetailModals';
 import { GlobalModals } from './GlobalModals';
 import { toast } from '@/hooks/use-toast';
 import { usePendingInviteRedeem } from '@/hooks/usePendingInviteRedeem';
+
+// Home ships with the app; every other screen downloads when needed.
+const UnifiedFeed = lazyScreen(() => import('./UnifiedFeed'), 'UnifiedFeed');
+const ProfileView = lazyScreen(() => import('./profile/ProfileView'), 'ProfileView', { soon: true });
+const ProfileEdit = lazyScreen(() => import('./profile/ProfileEdit'), 'ProfileEdit');
+const NotificationsPage = lazyScreen(() => import('./NotificationsPage'), 'NotificationsPage', { soon: true });
+const UnifiedChatView = lazyScreen(() => import('./UnifiedChatView'), 'UnifiedChatView', { soon: true });
+const MyEventsManagementPanel = lazyScreen(() => import('./events/MyEventsManagementPanel'), 'MyEventsManagementPanel');
+const OnboardingTour = lazyScreen(() => import('./onboarding/OnboardingTour'), 'OnboardingTour');
+const OnboardingFlow = lazyScreen(() => import('./onboarding/OnboardingFlow'), 'OnboardingFlow');
+const CreatorAnalyticsDashboard = lazyScreen(() => import('@/pages/Analytics/CreatorAnalyticsDashboard'), 'default');
+const BusinessAnalyticsDashboard = lazyScreen(() => import('@/pages/Analytics/BusinessAnalyticsDashboard'), 'default');
+const AdminAnalyticsDashboard = lazyScreen(() => import('@/pages/Analytics/AdminAnalyticsDashboard'), 'default');
+const StreamingStatsPage = lazyScreen(() => import('@/pages/StreamingStatsPage'), 'StreamingStatsPage');
+const CalendarPage = lazyScreen(() => import('@/pages/CalendarPage'), 'CalendarPage');
+const DiscoverView = lazyScreen(() => import('./discover/DiscoverView'), 'DiscoverView', { soon: true });
+const SettingsModal = lazyScreen(() => import('./SettingsModal'), 'SettingsModal');
 
 type ViewType =
   | 'feed'
@@ -98,6 +99,7 @@ export const MainApp = ({ onSignOut }: MainAppProps) => {
   const [refreshTrigger, setRefreshTrigger] = useState(0); // Trigger to refresh views when review is submitted
   // Remount the active tab's view on bottom-nav / rail re-tap (soft refresh).
   const [homeFeedKey, setHomeFeedKey] = useState(0);
+  const [reviewToOpen, setReviewToOpen] = useState<{ reviewId: string; commentId?: string } | null>(null);
   const [discoverKey, setDiscoverKey] = useState(0);
   const [chatKey, setChatKey] = useState(0);
   const [profileKey, setProfileKey] = useState(0);
@@ -125,7 +127,7 @@ export const MainApp = ({ onSignOut }: MainAppProps) => {
         const username: string = data.username ?? '';
         const { isAutoGeneratedUsername } = await import('@/utils/usernameUtils');
 
-        if (isAutoGeneratedUsername(username)) {
+        if (isAutoGeneratedUsername(username, user.email)) {
           setUsernameRequired(username || '(none)');
         }
       } catch (err) {
@@ -156,6 +158,13 @@ export const MainApp = ({ onSignOut }: MainAppProps) => {
     checkContactEmail();
   }, [user?.id, loading]);
 
+  // Fetch the other main tabs once Home has had the network to itself.
+  useEffect(() => {
+    if (!user?.id) return;
+    const timer = setTimeout(() => void preloadScreens(), 3000);
+    return () => clearTimeout(timer);
+  }, [user?.id]);
+
   const { accountInfo } = useAccountType();
   const navigate = useNavigate();
   const location = useLocation();
@@ -171,6 +180,7 @@ export const MainApp = ({ onSignOut }: MainAppProps) => {
 
   // Guard to prevent redirecting back into onboarding after skip/complete
   const onboardingExitInProgressRef = useRef(false);
+  const onboardingDoneForRef = useRef<string | null>(null);
 
   // Track user activity (updates last_active_at periodically)
   useActivityTracker();
@@ -275,9 +285,12 @@ export const MainApp = ({ onSignOut }: MainAppProps) => {
       if (onboardingExitInProgressRef.current) {
         return;
       }
+      // Finished both for good: this runs on every screen change, so stop asking.
+      if (onboardingDoneForRef.current === user.id) return;
 
       const status = await OnboardingService.checkOnboardingStatus(user.id);
       if (status) {
+        if (status.onboarding_completed && status.tour_completed) onboardingDoneForRef.current = user.id;
         // If onboarding_skipped is true, reset the guard after confirming it's persisted
         if (status.onboarding_skipped === true) {
           // Reset guard after confirming skip is persisted
@@ -789,12 +802,17 @@ export const MainApp = ({ onSignOut }: MainAppProps) => {
     }));
   };
 
-  const handleNavigateToReview = (reviewId: string) => {
+  const handleNavigateToReview = (reviewId: string, commentId?: string) => {
+    setReviewToOpen({ reviewId, commentId });
     setCurrentView('feed');
-    window.dispatchEvent(
-      new CustomEvent('open-review-by-id', { detail: { reviewId } })
-    );
   };
+
+  // Home opens the review, and only listens while it is on screen: wait until it is.
+  useEffect(() => {
+    if (!reviewToOpen || currentView !== 'feed') return;
+    window.dispatchEvent(new CustomEvent('open-review-by-id', { detail: reviewToOpen }));
+    setReviewToOpen(null);
+  }, [reviewToOpen, currentView]);
 
   // ── Share deep-link hook ────────────────────────────────────────────────────
   // Handles: URL param capture, Universal Links, native SynthDeepLinkRouter events,
@@ -961,7 +979,8 @@ export const MainApp = ({ onSignOut }: MainAppProps) => {
       case 'profile':
         return (
           <ProfileView
-            key={profileKey}
+            // A new screen per person: a slow answer about the last one must not land on this one.
+            key={`${profileKey}:${profileUserId ?? 'me'}`}
             currentUserId={user.id}
             profileUserId={profileUserId}
             onBack={handleBack}
@@ -1015,6 +1034,7 @@ export const MainApp = ({ onSignOut }: MainAppProps) => {
             onNavigateToArtist={handleNavigateToArtist}
             onNavigateToVenue={handleNavigateToVenue}
             onNavigateToChat={handleNavigateToChat}
+            onNavigateToReview={handleNavigateToReview}
             // Event-less notifications fall back to browsing shows, which live on Home now (not Community).
             onNavigateToDiscover={() => setCurrentView('feed')}
             onNavigateToVerification={() => openSettingsPage('verification')}
@@ -1110,7 +1130,7 @@ export const MainApp = ({ onSignOut }: MainAppProps) => {
 
   // Don't show normal UI if in onboarding/auth landing
   if (currentView === 'onboarding' || currentView === 'auth') {
-    return renderCurrentView();
+    return <Suspense fallback={<SynthStageLoader text="Loading Synth" />}>{renderCurrentView()}</Suspense>;
   }
 
   if (usernameRequired !== null) {
@@ -1157,8 +1177,8 @@ export const MainApp = ({ onSignOut }: MainAppProps) => {
           onDismiss={() => setShowOnboardingReminder(false)}
         />
       )}
-      {/* Global Discover-style header for artist/venue detail modals opened from anywhere */}
-      {isGlobalArtistOrVenueOpen && (
+      {/* Header for artist/venue pages opened from anywhere. On desktop the page draws its own. */}
+      {isGlobalArtistOrVenueOpen && layoutMode !== 'web-desktop' && (
         <MobileHeader
           alignLeft={true}
           leftIcon="left"
@@ -1265,7 +1285,7 @@ export const MainApp = ({ onSignOut }: MainAppProps) => {
         mainKey={currentView}
         transitionClass={transitionClass}
       >
-        {renderCurrentView()}
+        <Suspense fallback={<SynthLoadingScreen />}>{renderCurrentView()}</Suspense>
       </WebAppShell>
 
       <GlobalDetailModals
@@ -1362,7 +1382,11 @@ export const MainApp = ({ onSignOut }: MainAppProps) => {
       />
 
       {/* Onboarding Tour */}
-      <OnboardingTour run={runTour} onFinish={handleTourFinish} onViewChange={handleViewChange} />
+      {runTour ? (
+        <Suspense fallback={null}>
+          <OnboardingTour run={runTour} onFinish={handleTourFinish} onViewChange={handleViewChange} />
+        </Suspense>
+      ) : null}
     </div>
   );
 };

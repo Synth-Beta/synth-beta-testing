@@ -8,6 +8,7 @@ import {
     ActivityIndicator,
     ScrollView,
 } from 'react-native';
+import { showLocalDate } from '@synth/shared';
 import { PressableScale } from '../../motion';
 import { Image } from 'expo-image';
 import { SafeImage } from '../SafeImage';
@@ -43,8 +44,8 @@ export interface NetworkReviewCardProps {
 
 function formatEventDate(iso: string | undefined): string {
     if (!iso) return '';
-    const d = new Date(iso);
-    if (!Number.isFinite(d.getTime())) return '';
+    const d = showLocalDate(iso);
+    if (!d) return '';
     return d.toLocaleDateString('en-US', {
         weekday: 'short',
         month: 'short',

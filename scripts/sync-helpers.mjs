@@ -75,3 +75,36 @@ export function isUnchanged(existing, payload) {
   if (!existing) return false;
   return Object.keys(payload).every((key) => sameValue(existing[key], payload[key]));
 }
+
+const SHOW_TIME_ZONE = 'America/New_York';
+const showTimeParts = new Intl.DateTimeFormat('en-US', {
+  timeZone: SHOW_TIME_ZONE, hourCycle: 'h23',
+  year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
+});
+
+/**
+ * JamBase sends show times as the venue's wall clock with no zone ("2027-03-05T19:00:00").
+ * `new Date()` reads that in the zone of whatever machine runs the sync, so moving the sync
+ * from a laptop to GitHub (UTC) stored every show five hours early.
+ *
+ * Every show is stored as that wall clock in Eastern time, wherever the venue is. The apps
+ * read it back the same way (packages/synth-shared/src/showDate.ts): change both or neither.
+ */
+export function showTimeToIso(raw) {
+  const text = String(raw ?? '').trim();
+  if (!text) return null;
+  const local = text.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/);
+  if (!local) {
+    const exact = new Date(text);
+    return Number.isNaN(exact.getTime()) ? null : exact.toISOString();
+  }
+  const [y, mo, d, h, mi, s] = local.slice(1).map((n) => Number(n ?? 0));
+  const wall = Date.UTC(y, mo - 1, d, h, mi, s);
+  const offsetAt = (t) => {
+    const p = Object.fromEntries(showTimeParts.formatToParts(new Date(t)).map((x) => [x.type, Number(x.value)]));
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - t;
+  };
+  // Second pass settles times close to a clock change.
+  const guess = wall - offsetAt(wall);
+  return new Date(wall - offsetAt(guess)).toISOString();
+}

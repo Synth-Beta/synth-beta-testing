@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
     StyleSheet,
@@ -32,6 +33,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SearchResultsSkeleton } from './skeletons/SearchResultsSkeleton';
 import { EventService } from '../services/eventService';
 import { bottomSafeContentPadding } from './navigation/SynthTabBar';
+import { isEventPast } from '../utils/eventStatusUtils';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -67,12 +69,13 @@ function EventRow({
     onPress: () => void;
 }) {
     const dateLabel = (() => {
-        const d = new Date(item.event_date);
-        if (!Number.isFinite(d.getTime())) return null;
+        const d = showDate(item.event_date);
+        if (!d) return null;
         return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     })();
+    const past = !!item.event_date && isEventPast(item.event_date);
     const sub =
-        [item.artist_name, item.venue_name, item.venue_city].filter(Boolean).join(' · ') ||
+        [past ? `Past show, ${new Date(item.event_date).getFullYear()}` : null, item.artist_name, item.venue_name, item.venue_city].filter(Boolean).join(' · ') ||
         'Event';
 
     return (
@@ -220,6 +223,19 @@ function SectionHeader({
 
 // ─── Empty / helper states ─────────────────────────────────────────────────────
 
+function SearchFailed({ partial, onRetry }: { partial?: boolean; onRetry: () => void }) {
+    return (
+        <View style={styles.empty}>
+            <SynthText variant="body" color="secondary" style={styles.failedText}>
+                {partial ? 'Some results did not load.' : 'Search is not working right now. Check your connection.'}
+            </SynthText>
+            <Pressable style={styles.retryBtn} onPress={onRetry} accessibilityRole="button">
+                <SynthText variant="meta" style={styles.retryText}>Try again</SynthText>
+            </Pressable>
+        </View>
+    );
+}
+
 function EmptySearch({ query, scope }: { query: string; scope: SearchScope }) {
     if (!query || query.trim().length < 2) {
         return (
@@ -294,11 +310,14 @@ export default function SearchScreen({ initialQuery = '' }: SearchScreenProps) {
         }
     }, [initialQuery]);
 
+    const [failed, setFailed] = useState<Partial<Record<keyof AllResults, boolean>>>({});
+
     const runSearch = useCallback(async (q: string) => {
         const seq = ++searchSeqRef.current;
         const term = q.trim();
         if (term.length < 2) {
             setResults({ events: [], artists: [], venues: [], users: [] });
+            setFailed({});
             setLoading(false);
             return;
         }
@@ -315,17 +334,21 @@ export default function SearchScreen({ initialQuery = '' }: SearchScreenProps) {
                 ...(fresh ? { events: [], artists: [], venues: [], users: [] } : prev),
                 [key]: rows,
             }));
+            if (fresh) setFailed({});
         };
-        try {
-            await Promise.all([
-                SearchService.searchArtists(term).then(apply('artists')),
-                SearchService.searchVenues(term).then(apply('venues')),
-                SearchService.searchUsers(term).then(apply('users')),
-                SearchService.searchEvents(term).then(apply('events')),
-            ]);
-        } finally {
-            if (seq === searchSeqRef.current) setLoading(false);
-        }
+        const fail = (key: keyof AllResults) => (err: unknown) => {
+            console.warn('[Search]', key, err);
+            if (seq !== searchSeqRef.current) return;
+            apply(key)([]);
+            setFailed(prev => ({ ...prev, [key]: true }));
+        };
+        await Promise.all([
+            SearchService.searchArtists(term).then(apply('artists'), fail('artists')),
+            SearchService.searchVenues(term).then(apply('venues'), fail('venues')),
+            SearchService.searchUsers(term).then(apply('users'), fail('users')),
+            SearchService.searchEvents(term).then(apply('events'), fail('events')),
+        ]);
+        if (seq === searchSeqRef.current) setLoading(false);
     }, []);
 
     // Debounced search on keyword change (300ms, matching web)
@@ -399,7 +422,10 @@ export default function SearchScreen({ initialQuery = '' }: SearchScreenProps) {
                 </Pressable>
             );
         }
-        if (loading) return <SearchResultsSkeleton />;
+        // Show what has arrived; the rest fills in.
+        if (loading && totalResults === 0) return <SearchResultsSkeleton />;
+        const anyFailed = Object.values(failed).some(Boolean);
+        if (isEmpty && anyFailed) return <SearchFailed onRetry={() => void runSearch(keyword)} />;
         if (isEmpty) return <EmptySearch query={keyword} scope="all" />;
 
         return (
@@ -481,6 +507,7 @@ export default function SearchScreen({ initialQuery = '' }: SearchScreenProps) {
                         ))}
                     </View>
                 ) : null}
+                {anyFailed ? <SearchFailed partial onRetry={() => void runSearch(keyword)} /> : null}
             </ScrollView>
         );
     }
@@ -603,6 +630,8 @@ export default function SearchScreen({ initialQuery = '' }: SearchScreenProps) {
                     ListEmptyComponent={
                         loading && hasQuery ? (
                             <SearchResultsSkeleton />
+                        ) : hasQuery && failed[scope] ? (
+                            <SearchFailed onRetry={() => void runSearch(keyword)} />
                         ) : hasQuery ? (
                             <EmptySearch query={keyword} scope={scope} />
                         ) : (
@@ -751,6 +780,23 @@ const styles = StyleSheet.create({
     empty: {
         padding: SynthTokens.spacing.xl,
         alignItems: 'center',
+    },
+    failedText: {
+        textAlign: 'center',
+        marginBottom: 12,
+    },
+    retryBtn: {
+        minHeight: 44,
+        justifyContent: 'center',
+        paddingHorizontal: 20,
+        borderRadius: 22,
+        borderWidth: 1,
+        borderColor: SynthTokens.colors.neutral200,
+        backgroundColor: SynthTokens.colors.neutral0,
+    },
+    retryText: {
+        fontWeight: '600',
+        color: SynthTokens.colors.neutral900,
     },
     emptyState: {
         paddingTop: 64,

@@ -85,7 +85,7 @@ export function FollowingModal({
       console.log('✅ FollowingModal: Set artists:', sortedArtists.length, 'venues:', sortedVenues.length);
     } catch (error) {
       console.error('❌ FollowingModal: Error loading following:', error);
-      setError('Failed to load following');
+      setError('Could not load this list.');
     } finally {
       setLoading(false);
     }
@@ -161,7 +161,8 @@ export function FollowingModal({
     <>
       <Dialog open={isOpen} onOpenChange={onClose}>
         <DialogContent
-          className="sm:max-w-lg w-[95vw] max-h-[80vh] flex flex-col p-0 max-w-[393px] mx-auto"
+          className="max-h-[80vh] flex flex-col p-0"
+          style={{ maxWidth: 'min(480px, calc(100vw - 40px))' }}
           hideCloseButton={true}
         >
           <DialogHeader className="flex-shrink-0 px-6 pt-6 pb-4 border-b relative">
@@ -183,10 +184,10 @@ export function FollowingModal({
           >
             <TabsList className="w-full grid grid-cols-2 rounded-none border-b">
               <TabsTrigger value="artists" className="rounded-none">
-                Artists ({followedArtists.length})
+                Artists{loading || error ? '' : ` (${followedArtists.length})`}
               </TabsTrigger>
               <TabsTrigger value="venues" className="rounded-none">
-                Venues ({followedVenues.length})
+                Venues{loading || error ? '' : ` (${followedVenues.length})`}
               </TabsTrigger>
             </TabsList>
 
@@ -198,7 +199,8 @@ export function FollowingModal({
                 </div>
               ) : error ? (
                 <div className="text-center py-8">
-                  <p className="text-red-600">{error}</p>
+                  <p role="alert" className="mb-4 text-muted-foreground">{error}</p>
+                  <Button variant="secondary" onClick={() => void loadFollowing()}>Try again</Button>
                 </div>
               ) : (
                 <>

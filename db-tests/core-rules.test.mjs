@@ -10,6 +10,7 @@ const PENDING_MIGRATIONS = [
   '20261223150100_user_blocking.sql',
   '20261223150200_report_users_messages_comments.sql',
   '20261223160000_review_comments_follow_review_privacy.sql',
+  '20261227120000_chat_access_rules.sql',
 ];
 
 const id = (suffix) => `00000000-0000-4000-8000-0000000000${suffix}`;
@@ -296,5 +297,90 @@ test('reports about people and comments are saved, even from old app versions', 
     }
     assert.ok((await as(db, A, `insert into public.moderation_flags(flagged_by_user_id, content_type, content_id, flag_reason, flag_category, status)
       values ('${A}', 'review', '${EVENT}', 'spam', 'spam', 'pending')`)).denied, 'made-up id');
+  });
+});
+
+// ---------- Who can join, change and delete chats ----------
+
+test('chats: outsiders stay out, members cannot take over, and normal use still works', async () => {
+  await scratch(db, async () => {
+    const run = async (u, sql) => {
+      const r = await as(db, u, sql);
+      assert.ok(!r.denied, `${sql}: ${r.denied}`);
+      return r;
+    };
+    // Refused outright, or allowed but touching no rows.
+    const blockedFor = async (u, sql, what) => {
+      const r = await as(db, u, sql);
+      assert.ok(r.denied ? !/recursion/.test(r.denied) : r.length === 0, `${what}: ${JSON.stringify(r)}`);
+    };
+    const say = (u, chat, cols = '', vals = '') =>
+      `insert into public.messages(chat_id, sender_id, content${cols}) values ('${chat}', '${u}', 'hi'${vals}) returning id`;
+    const join = (u, chat, cols = '', vals = '') =>
+      `insert into public.chat_participants(chat_id, user_id${cols}) values ('${chat}', '${u}'${vals}) returning chat_id`;
+
+    const [{ id: dm }] = await run(A, `select public.create_direct_chat('${A}', '${B}') id`);
+    const [{ id: group }] = await run(A, `select public.create_group_chat('g', array['${B}']::uuid[], '${A}') id`);
+    const [{ id: genre }] = await run(A, `select public.get_or_create_genre_chat('rock-test', 'Rock') id`);
+    const [{ id: verified }] = await run(A, `select public.get_or_create_verified_chat('event', '${EVENT}', 'Show') id`);
+    for (const chat of [dm, group]) await run(A, say(A, chat));
+
+    // Outsider C, by every route into a private chat.
+    await blockedFor(C, `select public.create_direct_chat('${A}', '${B}')`, 'look up a chat between others');
+    await blockedFor(C, `select public.create_direct_chat(null, '${B}')`, 'null caller id');
+    await blockedFor(C, `select public.create_group_chat('fake', array['${B}']::uuid[], '${A}')`, 'group as someone else');
+    for (const chat of [dm, group]) {
+      await blockedFor(C, join(C, chat), 'join by insert');
+      await blockedFor(C, `select public.add_user_to_verified_chat('${chat}', '${C}')`, 'join by add_user_to_verified_chat');
+      await blockedFor(C, `select public.join_verified_chat('${chat}', '${C}')`, 'join by join_verified_chat');
+      await blockedFor(C, `select 1 from public.messages where chat_id = '${chat}'`, 'read');
+      await blockedFor(C, say(C, chat), 'post');
+    }
+    await blockedFor(C, `insert into public.chats(chat_name, is_group_chat, entity_type, entity_id, is_verified) values ('x', true, 'artist', 'zz', true)`, 'fake verified room');
+
+    // Public rooms stay joinable, but nobody becomes admin, renames or deletes them.
+    await run(C, join(C, genre));
+    await run(C, `select public.join_verified_chat('${verified}', '${C}')`);
+    await blockedFor(B, join(B, genre, ', is_admin', ', true'), 'join as admin');
+    await run(C, say(C, genre));
+    for (const chat of [genre, verified]) {
+      await blockedFor(C, `update public.chats set chat_name = 'hacked' where id = '${chat}' returning id`, 'rename public room');
+      await blockedFor(C, `delete from public.chats where id = '${chat}' returning id`, 'delete public room');
+    }
+
+    // Ordinary member B.
+    await blockedFor(B, `update public.chat_participants set is_admin = true where user_id = '${B}' returning id`, 'self-promote');
+    await blockedFor(B, `update public.chat_participants set chat_id = '${genre}' where chat_id = '${group}' and user_id = '${B}' returning id`, 'move membership');
+    await blockedFor(B, `update public.chat_participants set notifications_muted = true where user_id = '${A}' returning id`, 'mute for someone else');
+    await blockedFor(B, `delete from public.chat_participants where user_id = '${A}' returning id`, 'kick the admin');
+    await blockedFor(B, `update public.chats set group_admin_id = '${B}' where id = '${group}' returning id`, 'take the group');
+    for (const chat of [dm, group]) await blockedFor(B, `delete from public.chats where id = '${chat}' returning id`, 'delete for everyone');
+
+    // Pretending to be someone or something else.
+    await blockedFor(B, say(B, group, ', message_type', `, 'system'`), 'system message');
+    await blockedFor(B, say(B, group, ', author_type', `, 'system'`), 'system author');
+    for (const fake of ['{"sender_display_name":"ann"}', '{"author_type":"ai_scene_guide"}', '"{\\"sender_display_name\\":\\"ann\\"}"']) {
+      await blockedFor(B, say(B, group, ', metadata', `, '${fake}'`), `metadata ${fake}`);
+    }
+
+    // What the apps really do.
+    const [{ id: sent }] = await run(B, say(B, group, ', message_type, metadata', `, 'event_share', '{"event_id":"${EVENT}","share_context":"in_app_share"}'`));
+    await blockedFor(B, `update public.messages set metadata = '{"sender_display_name":"ann"}' where id = '${sent}' returning id`, 'edit after sending');
+    await run(A, `select public.toggle_message_heart('${sent}')`);
+    for (const [u, chat] of [[B, dm], [B, group], [C, genre]]) {
+      const muted = await run(u, `update public.chat_participants set notifications_muted = true where chat_id = '${chat}' and user_id = '${u}' returning notifications_muted m`);
+      assert.deepEqual(muted, [{ m: true }], 'mute');
+      await run(u, `select public.mark_chat_as_read('${chat}')`);
+    }
+    assert.equal((await run(B, `update public.chats set updated_at = now() where id = '${dm}' returning id`)).length, 1, 'bump');
+    assert.equal((await run(B, `update public.chats set chat_name = 'new' where id = '${group}' returning id`)).length, 1, 'rename own group');
+    assert.equal((await run(B, `select public.create_direct_chat('${B}', '${A}') id`))[0].id, dm, 'reopen own chat');
+
+    // Leaving affects only you; the admin adds, removes and can delete the group.
+    assert.equal((await run(B, `delete from public.chat_participants where chat_id = '${dm}' and user_id = '${B}' returning id`)).length, 1, 'leave');
+    assert.equal((await run(A, `select 1 from public.messages where chat_id = '${dm}'`)).length, 1, 'the other person keeps the messages');
+    await run(A, join(C, group));
+    assert.equal((await run(A, `delete from public.chat_participants where chat_id = '${group}' and user_id = '${C}' returning id`)).length, 1, 'admin removes');
+    assert.equal((await run(A, `delete from public.chats where id = '${group}' returning id`)).length, 1, 'admin deletes own group');
   });
 });

@@ -29,6 +29,7 @@ import {
   isPlaceholderName,
   isPlaceholderUsername,
   guessAcquisitionSource,
+  isValidUsernameFormat,
 } from '@synth/shared';
 import { PENDING_INVITE_KEY } from '@/hooks/usePendingInviteRedeem';
 
@@ -234,7 +235,7 @@ export const OnboardingFlow = ({ onComplete, onExit }: OnboardingFlowProps) => {
   useEffect(() => {
     if (!user?.id) return;
     const timer = setTimeout(() => {
-      const usernameOk = /^[a-z0-9_.]{3,30}$/i.test(profileData.username ?? '') && !/[_.]$/.test(profileData.username ?? '');
+      const usernameOk = isValidUsernameFormat(profileData.username ?? '');
       void OnboardingService.saveProfileDraft(user.id, {
         name: profileData.name,
         username: usernameOk ? profileData.username : undefined,

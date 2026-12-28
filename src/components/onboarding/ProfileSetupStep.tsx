@@ -15,7 +15,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { SinglePhotoUpload } from '@/components/ui/photo-upload';
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
-import { validateOnboardingProfile, GENDER_OPTIONS, ONBOARDING_UNDER_AGE_ERROR, AGE_GATE_LOCK_KEY, AGE_GATE_LOCKED_ERROR } from '@synth/shared';
+import { USERNAME_RULE_HINT, cleanUsernameInput, validateOnboardingProfile, GENDER_OPTIONS, ONBOARDING_UNDER_AGE_ERROR, AGE_GATE_LOCK_KEY, AGE_GATE_LOCKED_ERROR } from '@synth/shared';
 import { useBrowseLocation } from '@/contexts/BrowseLocationContext';
 
 export interface ProfileSetupFormData {
@@ -362,14 +362,7 @@ export const ProfileSetupStep = forwardRef<ProfileSetupStepRef, ProfileSetupStep
                 placeholder="username"
                 value={formData.username}
                 onChange={(e) => {
-                  // Sanitize input inline to match sanitizeUsername utility exactly
-                  let value = e.target.value.toLowerCase().trim();
-                  // Allow alphanumeric, underscore, period only
-                  value = value.replace(/[^a-z0-9_.]/g, '');
-                  // Remove leading periods/underscores; trailing ones are trimmed on blur/submit so "john_doe" can be typed
-                  value = value.replace(/^[_.]+/, '');
-                  // Replace multiple consecutive periods or underscores with single (matches sanitizeUsername)
-                  value = value.replace(/[_.]{2,}/g, (match) => match[0]);
+                  const value = cleanUsernameInput(e.target.value);
                   setFormData({ ...formData, username: value });
                   // Clear error when user starts typing
                   if (errors.username) {
@@ -397,7 +390,7 @@ export const ProfileSetupStep = forwardRef<ProfileSetupStepRef, ProfileSetupStep
             </p>
           )}
           <p className="text-[16px] font-medium leading-[1.5] text-muted-foreground">
-            Your unique username (3-30 characters, lowercase letters, numbers, underscores, and periods only)
+            {USERNAME_RULE_HINT}
           </p>
         </div>
 

@@ -19,7 +19,26 @@ export type OnboardingField = 'name' | 'username' | 'birthday' | 'acquisitionSou
 
 export const ONBOARDING_MIN_AGE = 13;
 export const ONBOARDING_BIO_MAX = 120;
-const USERNAME_RE = /^[a-z0-9_.]{3,30}$/;
+/**
+ * What the database accepts (constraints valid_username_format and username_format_check on
+ * public.users, checked against this in db-tests). Periods used to be allowed here and not
+ * there, so "john.smith" read "available" and then failed to save.
+ */
+const USERNAME_RE = /^[a-z0-9][a-z0-9_]{1,28}[a-z0-9]$/;
+export const USERNAME_RULE_HINT = '3-30 lowercase letters, numbers or _, starting and ending with a letter or number';
+
+export const isValidUsernameFormat = (username: string): boolean => USERNAME_RE.test(username);
+
+/** Cleans a username as it is typed. A trailing _ stays, so "john_doe" can be typed. */
+export function cleanUsernameInput(text: string): string {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/\./g, '_')
+    .replace(/[^a-z0-9_]/g, '')
+    .replace(/^_+/, '')
+    .slice(0, 30);
+}
 
 /**
  * iOS birthday is free text. Accept what people actually type (2000-1-5, 2000/01/05,
@@ -121,7 +140,7 @@ export function validateOnboardingProfile(
 
   const username = input.username?.trim() ?? '';
   if (!username) errors.username = 'Username is required';
-  else if (!USERNAME_RE.test(username)) errors.username = 'Use 3-30 lowercase letters, numbers, _ or .';
+  else if (!USERNAME_RE.test(username)) errors.username = `Use ${USERNAME_RULE_HINT}`;
   else if (RESERVED_USERNAMES.includes(username)) errors.username = 'This username is reserved and cannot be used';
 
   const birthday = input.birthday?.trim() ?? '';

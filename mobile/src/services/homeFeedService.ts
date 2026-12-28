@@ -1,4 +1,4 @@
-import { getSimilarUsersToFriend, rankFriendSuggestionsForRail, getEventsFromRankedArtists, JUST_ANNOUNCED_LABEL, FEED_HORIZON_DAYS } from '@synth/shared';
+import { shareInFlight, getSimilarUsersToFriend, rankFriendSuggestionsForRail, getEventsFromRankedArtists, JUST_ANNOUNCED_LABEL, FEED_HORIZON_DAYS } from '@synth/shared';
 import { supabase } from '../integrations/supabase/client';
 import { BucketListService } from './bucketListService';
 import { ReviewEngagementService } from './reviewEngagementService';
@@ -358,21 +358,7 @@ export class HomeFeedService {
                 }
             }
 
-            let mapped: UnifiedPersonalizedEvent[] = rows
-                .map((row: any) => this.mapFeedV5RowToUnifiedEvent(row))
-                .filter(e => e.id.length > 0 && isEventUpcomingForFeed(e.event_date));
-
-            // Independent lookups (artists vs venues): run together, then merge by index
-            // (both helpers return a same-order, same-length copy).
-            const [withImages, withVenues] = await Promise.all([
-                this.enrichUnifiedEventsWithArtistImages(mapped),
-                this.enrichUnifiedEventsWithVenueLocations(mapped),
-            ]);
-            mapped = withImages.map((e, i) => ({
-                ...e,
-                venue_city: withVenues[i].venue_city,
-                venue_state: withVenues[i].venue_state,
-            }));
+            const mapped = await this.feedRowsToEvents(rows);
 
             if (mapped.length === 0) {
                 const fallback = await this.getFallbackUpcomingEvents(limit, near);
@@ -391,6 +377,53 @@ export class HomeFeedService {
             }
             return fallback;
         }
+    }
+
+    /**
+     * The next shows after the first `offset`. `done` means the ranked feed has no more.
+     * Throws when loading fails, so the caller can offer another try.
+     */
+    static async getMorePersonalizedEvents(
+        userId: string,
+        offset: number,
+        limit: number,
+        cityLat: number | null,
+        cityLng: number | null,
+        radiusMiles: number
+    ): Promise<{ events: UnifiedPersonalizedEvent[]; done: boolean }> {
+        const { rows, error } = await this.fetchPersonalizedFeedV5Rows({
+            p_user_id: userId,
+            p_section: null,
+            p_limit: limit,
+            p_offset: offset,
+            p_city_lat: cityLat,
+            p_city_lng: cityLng,
+            p_radius_miles: radiusMiles,
+            p_include_past: false,
+            p_city_filter: null,
+            p_state_filter: null,
+            p_max_days_ahead: FEED_HORIZON_DAYS,
+        });
+        if (error) throw error;
+        return { events: await this.feedRowsToEvents(rows), done: rows.length < limit };
+    }
+
+    private static async feedRowsToEvents(rows: any[]): Promise<UnifiedPersonalizedEvent[]> {
+        const mapped: UnifiedPersonalizedEvent[] = rows
+            .map((row: any) => this.mapFeedV5RowToUnifiedEvent(row))
+            .filter(e => e.id.length > 0 && isEventUpcomingForFeed(e.event_date));
+
+        // Independent lookups (artists vs venues): run together, then merge by index
+        // (both helpers return a same-order, same-length copy).
+        const [withImages, withVenues] = await Promise.all([
+            this.enrichUnifiedEventsWithArtistImages(mapped),
+            this.enrichUnifiedEventsWithVenueLocations(mapped),
+        ]);
+        return withImages.map((e, i) => ({
+            ...e,
+            venue_city: withVenues[i].venue_city,
+            venue_state: withVenues[i].venue_state,
+        }));
     }
 
     private static async getFallbackUpcomingEvents(
@@ -514,22 +547,27 @@ export class HomeFeedService {
             });
     }
 
+    /** Accepted friends, stored in either direction. Home asks twice at once; that is one query. */
+    private static getFriendIds(userId: string): Promise<string[]> {
+        return shareInFlight(`home-friends:${userId}`, async () => {
+            const { data, error } = await supabase
+                .from('user_relationships')
+                .select('user_id, related_user_id')
+                .eq('relationship_type', 'friend')
+                .eq('status', 'accepted')
+                .or(`user_id.eq.${userId},related_user_id.eq.${userId}`);
+            if (error) throw error;
+            return (data ?? []).map(r => (r.user_id === userId ? r.related_user_id : r.user_id));
+        });
+    }
+
     /**
      * Recent public reviews from everyone except the viewer. Friends only change
      * connection_degree (1 = friend, 2 = anyone else) for the card label.
      */
     static async getNetworkReviews(userId: string, limit = 20): Promise<NetworkReview[]> {
         try {
-            const { data: friends, error: friendsError } = await supabase
-                .from('user_relationships')
-                .select('user_id, related_user_id')
-                .eq('relationship_type', 'friend')
-                .eq('status', 'accepted')
-                .or(`user_id.eq.${userId},related_user_id.eq.${userId}`);
-
-            if (friendsError) throw friendsError;
-
-            const friendIdSet = new Set((friends ?? []).map(f => (f.user_id === userId ? f.related_user_id : f.user_id)));
+            const friendIdSet = new Set(await this.getFriendIds(userId));
 
             const selectFields = `
           id,
@@ -675,18 +713,8 @@ export class HomeFeedService {
      */
     static async getNetworkEvents(userId: string, limit = 30): Promise<NetworkEvent[]> {
         try {
-            // Bidirectional friends query (relationship can be stored either direction)
-            const { data: rels, error: relsError } = await supabase
-                .from('user_relationships')
-                .select('user_id, related_user_id')
-                .eq('status', 'accepted')
-                .eq('relationship_type', 'friend')
-                .or(`user_id.eq.${userId},related_user_id.eq.${userId}`);
-            if (relsError) console.warn('[homeFeedService] rels query failed', relsError);
-
-            if (!rels || rels.length === 0) return [];
-
-            const friendIds = rels.map(r => r.user_id === userId ? r.related_user_id : r.user_id);
+            const friendIds = await this.getFriendIds(userId);
+            if (friendIds.length === 0) return [];
 
             // Get all interested/going rows for those friends, including event + user info
             const { data: rows, error } = await supabase
@@ -880,7 +908,7 @@ export class HomeFeedService {
             // rail item type. The bucket list informs what gets recommended; it is not its
             // own shelf. Web weaves these into the feed the same way, via the same shared
             // helper, so the two home pages stay in step.
-            return events.map((e: any) => ({
+            const shows: UnifiedPersonalizedEvent[] = events.map((e: any) => ({
                 id: String(e.id),
                 title: e.title ?? e.artist_name ?? '',
                 artist_name: e.artist_name ?? '',
@@ -888,10 +916,15 @@ export class HomeFeedService {
                 venue_city: e.venue_city || undefined,
                 venue_state: e.venue_state || undefined,
                 event_date: e.event_date,
+                image_url: resolveFeedImageUri(pickFeedImageUrlFromPayload(e)) ?? undefined,
+                artist_id: e.artist_id != null ? String(e.artist_id) : undefined,
+                venue_id: e.venue_id != null ? String(e.venue_id) : undefined,
+                ticket_url: getCompliantEventLinkFromPayload(e) ?? undefined,
                 feedLabel: 'RECOMMENDED',
                 interested_count: 0,
                 user_is_interested: false,
             }));
+            return await this.enrichUnifiedEventsWithArtistImages(shows);
         } catch (error) {
             console.error('Error loading bucket list events for feed:', error);
             return [];

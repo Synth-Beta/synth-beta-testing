@@ -1,9 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import {
   Bell,
   Heart,
@@ -23,6 +20,8 @@ import {
   declineFriendRequest as declineFriendRequestShared,
   deleteFriendRequestNotificationsByRequestId,
   isFriendsHubNotificationType,
+  isStoredNotificationId,
+  reviewInviteFromData,
 } from '@synth/shared';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -41,6 +40,7 @@ interface NotificationsPageProps {
   onNavigateToArtist?: (artistId: string) => void;
   onNavigateToVenue?: (venueName: string) => void;
   onNavigateToChat?: (chatId: string) => void;
+  onNavigateToReview?: (reviewId: string, commentId?: string) => void;
   onNavigateToDiscover?: () => void;
   onNavigateToVerification?: () => void;
   filter?: 'friends_only' | 'exclude_friends';
@@ -54,6 +54,7 @@ export const NotificationsPage = ({
   onNavigateToArtist,
   onNavigateToVenue,
   onNavigateToChat,
+  onNavigateToReview,
   onNavigateToDiscover,
   onNavigateToVerification,
   filter,
@@ -63,14 +64,14 @@ export const NotificationsPage = ({
 
   const queryClient = useQueryClient();
   const { sessionExpired } = useAuth();
+  const [busyId, setBusyId] = useState<string | null>(null);
+  // Shown inside that notification's card, or above the list for "Mark all read".
+  const [actionError, setActionError] = useState<{ id: string; text: string } | null>(null);
 
-  const { data: notificationsData, isLoading: loading, refetch: fetchNotifications } = useQuery({
+  const { data: notificationsData, isLoading: loading, isError, isFetching, refetch: fetchNotifications } = useQuery({
     queryKey: ['notifications', 'list', currentUserId, filter],
     queryFn: async () => {
-      const [result] = await Promise.all([
-        NotificationService.getNotifications({ limit: 50 }),
-        NotificationService.getUnreadCount()
-      ]);
+      const result = await NotificationService.getNotifications({ limit: 50 });
       const nonChatNotifications = result.notifications;
       let filtered = nonChatNotifications;
       if (filter === 'friends_only') {
@@ -135,12 +136,14 @@ export const NotificationsPage = ({
         const listed = new Set(
           filtered.filter(n => n.type === 'friend_request').map(n => String((n.data as any)?.request_id ?? ''))
         );
-        const { data: pending } = await supabase
+        const { data: pending, error: pendingError } = await supabase
           .from('user_relationships')
           .select('id, user_id, created_at')
           .eq('related_user_id', currentUserId)
           .eq('relationship_type', 'friend')
           .eq('status', 'pending');
+        // On Friends, an unanswered lookup would read as "no requests".
+        if (pendingError && filter === 'friends_only') throw pendingError;
         const missing = (pending ?? []).filter(r => !listed.has(String(r.id)));
         if (missing.length) {
           const { data: senders } = await supabase
@@ -189,6 +192,7 @@ export const NotificationsPage = ({
   };
 
   const markAsRead = async (notificationId: string) => {
+    if (!isStoredNotificationId(notificationId)) return;
     queryClient.setQueryData<typeof notificationsData>(listQueryKey, (old) =>
       old
         ? {
@@ -210,84 +214,19 @@ export const NotificationsPage = ({
   };
 
   const markAllAsRead = async () => {
+    setActionError(null);
     queryClient.setQueryData<typeof notificationsData>(listQueryKey, (old) =>
       old
         ? { ...old, notifications: old.notifications.map((n) => ({ ...n, is_read: true })), unreadCount: 0 }
         : old
     );
-    queryClient.setQueryData<number>(unreadQueryKey, 0);
     try {
-      await NotificationService.markAllAsRead();
+      await NotificationService.markAllAsRead(filter);
     } catch (error) {
+      setActionError({ id: 'ALL', text: "Couldn't mark these as read. Please try again." });
       console.error('Error marking all notifications as read:', error);
     } finally {
       revalidateNotifications();
-    }
-  };
-
-  const checkFriendRequestStatus = async (requestId: string) => {
-    try {
-      const { data, error } = await supabase
-        .from('user_relationships')
-        .select('status')
-        .eq('id', requestId)
-        .eq('relationship_type', 'friend')
-        .single();
-
-      if (error) {
-        // If 406 or RLS error, try alternative approach
-        // Check error message for 406 or RLS-related errors
-        const errorMessage = error.message || '';
-        if (error.code === 'PGRST301' || error.code === '42501' || errorMessage.includes('406') || errorMessage.includes('Not Acceptable')) {
-          console.log('🔍 RLS restriction, cannot check status directly');
-          
-          // Try to find the notification to get the sender_id, then check if we're friends with that specific person
-          const { data: { user } } = await supabase.auth.getUser();
-          if (user) {
-            // Find the notification for this request to get the sender_id
-            const { data: notification } = await supabase
-              .from('notifications')
-              .select('data')
-              .eq('type', 'friend_request')
-              .eq('user_id', user.id)
-              .eq('data->>request_id', requestId)
-              .single();
-            
-            if (notification?.data?.sender_id) {
-              const senderId = notification.data.sender_id;
-              
-              // Check if there's an accepted friendship specifically with this sender
-              // Query for relationships where current user is involved
-              const { data: friendships } = await supabase
-                .from('user_relationships')
-                .select('user_id, related_user_id, status')
-                .eq('relationship_type', 'friend')
-                .eq('status', 'accepted')
-                .or(`user_id.eq.${user.id},related_user_id.eq.${user.id}`);
-              
-              // Filter to find the specific friendship with the sender
-              if (friendships && friendships.length > 0) {
-                const friendshipWithSender = friendships.find(f => 
-                  (f.user_id === user.id && f.related_user_id === senderId) ||
-                  (f.user_id === senderId && f.related_user_id === user.id)
-                );
-                
-                if (friendshipWithSender) {
-                  return 'accepted';
-                }
-              }
-            }
-          }
-          return 'unknown'; // Can't determine
-        }
-        console.log('🔍 Request not found:', error);
-        return 'not_found';
-      }
-
-      return data?.status || 'not_found';
-    } catch (error) {
-      console.error('Error checking friend request status:', error);
-      return 'not_found';
     }
   };
 
@@ -302,50 +241,32 @@ export const NotificationsPage = ({
     }
   };
 
-  const handleAcceptFriendRequest = async (requestId: string) => {
-    if (!requestId) return;
+  const answerFriendRequest = async (notification: NotificationWithDetails, accept: boolean) => {
+    const requestId = String(notification.data?.request_id ?? '');
+    if (!requestId || busyId) return;
 
+    setBusyId(notification.id);
+    setActionError(null);
     try {
-      const uuidRequestId = typeof requestId === 'string' ? requestId : String(requestId);
-      const result = await acceptFriendRequestShared(supabase, uuidRequestId);
-      if (!result.ok) {
-        console.error('Error accepting friend request:', result.error);
-        return;
-      }
+      const answer = accept ? acceptFriendRequestShared : declineFriendRequestShared;
+      const result = await answer(supabase, requestId);
+      if (!result.ok) throw new Error(result.error);
 
       try {
         await deleteFriendRequestNotification(requestId);
       } catch (deleteError) {
         console.error('Failed to delete notification, but continuing:', deleteError);
       }
-
-      await new Promise(resolve => setTimeout(resolve, 500));
       await fetchNotifications();
-    } catch (error: any) {
-      console.error('Error accepting friend request:', error);
-    }
-  };
-
-  const handleDeclineFriendRequest = async (requestId: string) => {
-    if (!requestId) return;
-
-    try {
-      const result = await declineFriendRequestShared(supabase, requestId);
-      if (!result.ok) {
-        console.error('Error declining friend request:', result.error);
-        return;
-      }
-
-      try {
-        await deleteFriendRequestNotification(requestId);
-      } catch (deleteError) {
-        console.error('Failed to delete notification, but continuing:', deleteError);
-      }
-
-      await new Promise(resolve => setTimeout(resolve, 500));
-      await fetchNotifications();
-    } catch (error: any) {
-      console.error('Error declining friend request:', error);
+      window.dispatchEvent(new CustomEvent('synth-notifications-read')); // refreshes the menu badge
+    } catch (error) {
+      console.error('Error answering friend request:', error);
+      setActionError({
+        id: notification.id,
+        text: `Couldn't ${accept ? 'accept' : 'decline'} this request. Please try again.`,
+      });
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -420,13 +341,6 @@ export const NotificationsPage = ({
   };
 
   const handleNotificationClick = async (notification: NotificationWithDetails) => {
-    // Don't navigate for friend requests - they have Accept/Decline buttons
-    if (notification.type === 'friend_request') {
-      // Just mark as read, don't navigate
-      await markAsRead(notification.id);
-      return;
-    }
-
     // Mark as read first (don't await, navigate immediately)
     markAsRead(notification.id);
 
@@ -468,24 +382,27 @@ export const NotificationsPage = ({
         break;
 
       case 'friend_tagged_in_review':
-        // Open review form with artist, venue, date, and friends pre-filled
-        // Dispatch custom event that MainApp listens for to open EventReviewModal with prefill
-        if (data?.artist_id && data?.venue_id && data?.event_date) {
-          window.dispatchEvent(
-            new CustomEvent('open-review-invite', {
-              detail: {
-                artist_id: data.artist_id,
-                artist_name: data.artist_name,
-                venue_id: data.venue_id,
-                venue_name: data.venue_name,
-                event_date: data.event_date,
-                attendees: data.attendees,
-                review_id: data.review_id,
-              },
-            })
-          );
+        // MainApp opens the review form for the same artist, venue and night.
+        {
+          const invite = reviewInviteFromData(data);
+          if (invite.artistId && invite.venueId) {
+            window.dispatchEvent(
+              new CustomEvent('open-review-invite', {
+                detail: {
+                  artist_id: invite.artistId,
+                  artist_name: invite.artistName,
+                  venue_id: invite.venueId,
+                  venue_name: invite.venueName,
+                  event_date: invite.date,
+                  attendees: data?.attendees,
+                  review_id: invite.reviewId,
+                },
+              })
+            );
+          } else if (invite.reviewId) {
+            onNavigateToReview?.(invite.reviewId);
+          }
         }
-        await markAsRead(notification.id);
         break;
 
       case 'event_reminder_day_after': {
@@ -562,6 +479,8 @@ export const NotificationsPage = ({
           onNavigateToProfile(data.sender_id);
         } else if (data?.friend_id && onNavigateToProfile) {
           onNavigateToProfile(data.friend_id);
+        } else if (data?.from_user_id && onNavigateToProfile) {
+          onNavigateToProfile(data.from_user_id);
         } else if (notification.actor_user_id && onNavigateToProfile) {
           onNavigateToProfile(notification.actor_user_id);
         }
@@ -576,20 +495,7 @@ export const NotificationsPage = ({
             ? undefined
             : data?.comment_id || notification.comment_id;
         if (reviewId) {
-          // Open the review (and comments thread when a comment_id is present)
-          window.dispatchEvent(
-            new CustomEvent('open-review-by-id', {
-              detail: { reviewId, commentId: commentId || undefined },
-            })
-          );
-          if (commentId) {
-            // Also broadcast for surfaces that already have the review open
-            window.dispatchEvent(
-              new CustomEvent('open-review-comments', {
-                detail: { reviewId, commentId },
-              })
-            );
-          }
+          onNavigateToReview?.(reviewId, commentId || undefined);
           break;
         }
         if (data?.event_id && onNavigateToEvent) {
@@ -727,7 +633,7 @@ export const NotificationsPage = ({
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-            {notifications.length > 0 && unreadCount > 0 && (
+            {unreadCount > 0 && (
               <button
                 onClick={markAllAsRead}
                 type="button"
@@ -792,7 +698,26 @@ export const NotificationsPage = ({
         </div>
 
         {/* Notifications List */}
-        {notifications.length === 0 ? (
+        {actionError?.id === 'ALL' && (
+          <p role="alert" style={{ color: 'var(--status-error-500)', fontSize: 14, margin: '0 0 12px' }}>{actionError.text}</p>
+        )}
+        {isError && !notificationsData ? (
+          <div role="alert" style={{
+            backgroundColor: 'var(--neutral-50)',
+            border: 'var(--border-default)',
+            borderRadius: 'var(--radius-corner, 10px)',
+            boxShadow: 'var(--shadow-default)',
+            padding: 'var(--spacing-big-section, 60px) var(--spacing-grouped, 24px)',
+            textAlign: 'center',
+          }}>
+            <p style={{ fontSize: 'var(--typography-meta-size, 16px)', color: 'var(--neutral-900)', margin: '0 0 16px' }}>
+              {filter === 'friends_only' ? "Couldn't load your friend requests" : "Couldn't load your notifications"}
+            </p>
+            <Button variant="outline" disabled={isFetching} onClick={() => void fetchNotifications()}>
+              {isFetching ? 'Loading...' : 'Try again'}
+            </Button>
+          </div>
+        ) : notifications.length === 0 ? (
           <div style={{
             backgroundColor: 'var(--neutral-50)',
             border: 'var(--border-default)',
@@ -908,8 +833,9 @@ export const NotificationsPage = ({
                       {notification.message}
                     </p>
                     
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}>
                       <span style={{
+                        whiteSpace: 'nowrap',
                         fontFamily: 'var(--font-family)',
                         fontSize: 'var(--typography-meta-size, 16px)',
                         fontWeight: 'var(--typography-meta-weight, 500)',
@@ -919,14 +845,13 @@ export const NotificationsPage = ({
                         {formatTimeAgo(notification.created_at)}
                       </span>
                       
-                      {notification.type === 'friend_request' && (
-                        <div style={{ display: 'flex', gap: 8 }}>
+                      {/* An invite from a share link has no request to answer: tapping opens the person. */}
+                      {notification.type === 'friend_request' && (notification.data as any)?.request_id && (
+                        // A click here never opens the profile, even while the buttons are disabled.
+                        <div style={{ display: 'flex', gap: 8 }} onClick={(e) => e.stopPropagation()}>
                           <button
-                            onClick={async (e) => {
-                              e.stopPropagation();
-                              e.preventDefault();
-                              await handleAcceptFriendRequest((notification.data as any)?.request_id);
-                            }}
+                            disabled={busyId !== null}
+                            onClick={() => void answerFriendRequest(notification, true)}
                             style={{
                               display: 'flex',
                               alignItems: 'center',
@@ -947,11 +872,8 @@ export const NotificationsPage = ({
                             Accept
                           </button>
                           <button
-                            onClick={async (e) => {
-                              e.stopPropagation();
-                              e.preventDefault();
-                              await handleDeclineFriendRequest((notification.data as any)?.request_id);
-                            }}
+                            disabled={busyId !== null}
+                            onClick={() => void answerFriendRequest(notification, false)}
                             style={{
                               display: 'flex',
                               alignItems: 'center',
@@ -1039,6 +961,9 @@ export const NotificationsPage = ({
                         </div>
                       )}
                     </div>
+                    {actionError?.id === notification.id && (
+                      <p role="alert" style={{ color: 'var(--status-error-500)', fontSize: 14, margin: '8px 0 0' }}>{actionError.text}</p>
+                    )}
                   </div>
                 </div>
               </div>

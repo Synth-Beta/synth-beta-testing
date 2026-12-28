@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import React, { useState, useEffect } from 'react';
 import { Heart, Star, Calendar, MapPin } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -116,11 +117,11 @@ export function EventMessageCard({
   };
 
   const formatDate = (dateString: string) => {
-    try { return format(parseISO(dateString), 'EEE, MMM d, yyyy'); }
+    try { return format(showDate(dateString) ?? parseISO(dateString), 'EEE, MMM d, yyyy'); }
     catch { return dateString; }
   };
 
-  const isPastEvent = event ? new Date(event.event_date) < new Date() : false;
+  const isPastEvent = event ? (showDate(event.event_date) ?? new Date()) < new Date() : false;
   const isUpcomingEvent = !isPastEvent;
 
   const heroImage = event?.images?.[0]?.url ?? event?.images?.[0] ?? (event as any)?.event_media_url ?? null;

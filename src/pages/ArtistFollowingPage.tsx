@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -433,7 +434,7 @@ export function ArtistFollowingPage() {
                         <div className="flex items-center gap-4 text-sm var(--neutral-600) mb-2">
                           <div className="flex items-center gap-1">
                             <Calendar className="w-4 h-4" />
-                            {format(new Date(event.event_date), 'MMM d, yyyy')}
+                            {format((showDate(event.event_date) ?? new Date(NaN)), 'MMM d, yyyy')}
                           </div>
                           <div className="flex items-center gap-1">
                             <MapPin className="w-4 h-4" />
@@ -543,7 +544,7 @@ export function ArtistFollowingPage() {
                         <div className="flex items-center gap-4 text-sm var(--neutral-600) mb-2">
                           <div className="flex items-center gap-1">
                             <Calendar className="w-4 h-4" />
-                            {format(new Date(event.event_date), 'MMM d, yyyy')}
+                            {format((showDate(event.event_date) ?? new Date(NaN)), 'MMM d, yyyy')}
                           </div>
                         </div>
                         {event.description && event.description !== 'NULL' && (
@@ -696,7 +697,7 @@ export function ArtistFollowingPage() {
                     <div className="flex items-center gap-4 text-sm var(--neutral-600) mb-2">
                       <div className="flex items-center gap-1">
                         <Calendar className="w-4 h-4" />
-                        {format(new Date(event.event_date), 'MMM d, yyyy')}
+                        {format((showDate(event.event_date) ?? new Date(NaN)), 'MMM d, yyyy')}
                       </div>
                       <div className="flex items-center gap-1">
                         <MapPin className="w-4 h-4" />

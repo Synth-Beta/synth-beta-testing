@@ -32,6 +32,7 @@ export const PassportBucketListView: React.FC<PassportBucketListViewProps> = ({ 
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<ArtistHit[]>([]);
   const [searching, setSearching] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
   const [addingId, setAddingId] = useState<string | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -56,6 +57,10 @@ export const PassportBucketListView: React.FC<PassportBucketListViewProps> = ({ 
         try {
           const results = await UnifiedArtistSearchService.searchArtists(q, 8);
           setHits(results.map(r => ({ id: r.id, name: r.name, imageUrl: r.image_url })));
+          setSearchFailed(false);
+        } catch {
+          setHits([]);
+          setSearchFailed(true);
         } finally {
           setSearching(false);
         }
@@ -259,7 +264,7 @@ export const PassportBucketListView: React.FC<PassportBucketListViewProps> = ({ 
                   </div>
                 ) : query.trim().length >= 2 ? (
                   <p className="text-sm text-muted-foreground mt-3">
-                    No artists found for &quot;{query.trim()}&quot;.
+                    {searchFailed ? 'Search is not working right now. Check your connection and try again.' : `No artists found for "${query.trim()}".`}
                   </p>
                 ) : null}
               </div>

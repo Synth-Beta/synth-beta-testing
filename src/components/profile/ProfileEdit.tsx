@@ -19,6 +19,7 @@ import {
   getUsernameSuggestions 
 } from '@/services/usernameService';
 import { sanitizeUsername, validateUsernameFormat } from '@/utils/usernameUtils';
+import { USERNAME_RULE_HINT } from '@synth/shared';
 import { StreamingAccountSettings } from '@/components/streaming/StreamingAccountSettings';
 import { toast } from '@/hooks/use-toast';
 
@@ -470,7 +471,7 @@ useEffect(() => {
                 </p>
               </div>
               <p className="text-xs text-muted-foreground">
-                Your unique identifier. Can only be changed once every 30 days. 3-30 characters, lowercase letters, numbers, underscores, and periods only.
+                Your unique identifier. Can only be changed once every 30 days. {USERNAME_RULE_HINT}.
               </p>
             </div>
 

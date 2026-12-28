@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,7 +12,7 @@ import { ArrowLeft, Edit, Heart, MapPin, Calendar, Instagram, ExternalLink, Sett
 import { PassportBucketListView } from '@/components/passport/PassportBucketListView';
 import { FollowersModal } from './FollowersModal';
 import { FollowingModal } from './FollowingModal';
-import { acceptFriendRequest, createFriendRequest, rankFriendSuggestionsForRail } from '@synth/shared';
+import { acceptFriendRequest, createFriendRequest, fetchFriendStatus, type FriendStatus, rankFriendSuggestionsForRail } from '@synth/shared';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { format } from 'date-fns';
@@ -172,7 +173,7 @@ export const ProfileView = ({ currentUserId, profileUserId, onBack, onEdit, onSe
   const [showPastEvents, setShowPastEvents] = useState(false);
   const [showAddReview, setShowAddReview] = useState(false);
   const [reviews, setReviews] = useState<ConcertReview[]>([]);
-  const [reviewsCount, setReviewsCount] = useState<number>(0);
+  const [reviewsCount, setReviewsCount] = useState<number | undefined>(undefined);
   const [reviewModalEvent, setReviewModalEvent] = useState<any>(null);
   const [friends, setFriends] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState('my-events');
@@ -183,7 +184,6 @@ export const ProfileView = ({ currentUserId, profileUserId, onBack, onEdit, onSe
   const [draftReviewsLoading, setDraftReviewsLoading] = useState(false);
   
   // 🏆 Achievements state (removed - now in Passport)
-  const [canViewInterested, setCanViewInterested] = useState<boolean>(true);
   const [selectedEvent, setSelectedEvent] = useState<any>(null);
   const [selectedEventInterested, setSelectedEventInterested] = useState<boolean>(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -195,13 +195,17 @@ export const ProfileView = ({ currentUserId, profileUserId, onBack, onEdit, onSe
   const [showFollowersModal, setShowFollowersModal] = useState(false);
   const [followersModalType, setFollowersModalType] = useState<'followers' | 'following' | 'friends'>('friends');
   const [showFollowingModal, setShowFollowingModal] = useState(false);
-  const [friendStatus, setFriendStatus] = useState<'none' | 'friends' | 'pending_sent' | 'pending_received'>('none');
+  const [friendStatus, setFriendStatus] = useState<FriendStatus | 'unknown'>('unknown');
+  const [friendActionError, setFriendActionError] = useState<string | null>(null);
+  const [friendsState, setFriendsState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [profileMissing, setProfileMissing] = useState(false);
+  const [reloadCount, setReloadCount] = useState(0);
   const friendButtonRef = useRef<HTMLButtonElement>(null);
   const messageButtonRef = useRef<HTMLButtonElement>(null);
   const [pendingRequestId, setPendingRequestId] = useState<string | null>(null);
   const [friendActionConfirm, setFriendActionConfirm] = useState<'unfriend' | 'cancel_request' | null>(null);
-  const [followedArtistsCount, setFollowedArtistsCount] = useState(0);
-  const [followedVenuesCount, setFollowedVenuesCount] = useState(0);
+  const [followedArtistsCount, setFollowedArtistsCount] = useState<number | undefined>(undefined);
+  const [followedVenuesCount, setFollowedVenuesCount] = useState<number | undefined>(undefined);
   const [passportProgress, setPassportProgress] = useState({
     cities: 0,
     venues: 0,
@@ -236,6 +240,11 @@ const { user, sessionExpired } = useAuth();
       setEventsMode((m) => (m === 'unreviewed' ? false : m));
     }
   }, [isViewingOwnProfile, targetUserId]);
+
+  // Same rule as mobile and UserEventService.getUserInterestedEvents: yourself, friends, or a
+  // public profile. A private profile's saved events stay hidden from everyone else.
+  const canViewInterested =
+    isViewingOwnProfile || friendStatus === 'friends' || profile?.is_public_profile === true;
 
   // Track profile view
   useViewTracking(
@@ -278,9 +287,7 @@ const { user, sessionExpired } = useAuth();
           logger.debug('🔍 ProfileView: fetchData function called - parallelizing queries');
           
           // Parallelize all independent queries
-          await Promise.all([
-            fetchProfile(),
-            fetchUserEvents(),
+          const rest = Promise.all([
             fetchReviews(),
             fetchReviewsCount(),
             fetchFriends(),
@@ -288,11 +295,18 @@ const { user, sessionExpired } = useAuth();
             fetchDraftReviews(),
             fetchFollowedArtistsCount(),
             loadPassportSummary(),
-            // Only check friend status if viewing someone else's profile
-            !isViewingOwnProfile ? checkFriendStatus() : Promise.resolve(),
             // Load friend suggestions (People to add) only on own profile
             isViewingOwnProfile ? loadProfileFriendSuggestions() : Promise.resolve()
           ]);
+          // Show the page as soon as the person is known; the rest fills in.
+          await Promise.all([
+            fetchProfile(),
+            fetchUserEvents(),
+            // Only check friend status if viewing someone else's profile
+            !isViewingOwnProfile ? checkFriendStatus() : Promise.resolve(),
+          ]);
+          setLoading(false);
+          await rest;
           
           logger.debug('🔍 ProfileView: All data fetched successfully');
         } catch (error) {
@@ -307,7 +321,7 @@ const { user, sessionExpired } = useAuth();
     }, 300); // Debounce by 300ms
     
     return () => clearTimeout(fetchTimeout);
-  }, [targetUserId, sessionExpired, user]);
+  }, [targetUserId, sessionExpired, user, reloadCount]);
 
   // Refresh interested events when user switches to "interested" tab
   useEffect(() => {
@@ -357,62 +371,6 @@ const { user, sessionExpired } = useAuth();
     }
   }, [isViewingOwnProfile]);
 
-  useEffect(() => {
-    // Show by default; optionally restrict later based on friends
-    if (!user) { setCanViewInterested(true); return; }
-    if (user.id === currentUserId) { setCanViewInterested(true); return; }
-    (async () => {
-      try {
-        // Check if users are friends using user_relationships table.
-        // NOTE: this .or() previously had one extra ')' at the end, which made the
-        // filter malformed. PostgREST returned an error, `data` came back null, and
-        // Array.isArray(null) === false hid the Interested tab from every friend.
-        // The paren count must match the working sibling query in
-        // UserEventService.getUserInterestedEvents.
-        const { data, error } = await supabase
-          .from('user_relationships')
-          .select('id')
-          .eq('relationship_type', 'friend')
-          .eq('status', 'accepted')
-          .or(`and(user_id.eq.${user.id},related_user_id.eq.${currentUserId}),and(user_id.eq.${currentUserId},related_user_id.eq.${user.id})`)
-          .limit(1);
-
-        if (error) {
-          // Fail closed: a failed check must not expose a stranger's saved events.
-          // Logged rather than swallowed so this can't silently regress again.
-          console.error('Friendship check for Interested tab failed:', error);
-          setCanViewInterested(false);
-          return;
-        }
-
-        if (Array.isArray(data) && data.length > 0) {
-          setCanViewInterested(true);
-          return;
-        }
-
-        // Not friends. Public profiles are still viewable — this mirrors the rule
-        // UserEventService.getUserInterestedEvents already enforces, so the tab no
-        // longer hides events the service would happily return. A PRIVATE profile
-        // stays hidden from non-friends.
-        const { data: profile, error: profileError } = await supabase
-          .from('users')
-          .select('is_public_profile')
-          .eq('user_id', user.id)
-          .maybeSingle();
-
-        if (profileError) {
-          console.error('Public-profile check for Interested tab failed:', profileError);
-          setCanViewInterested(false);
-          return;
-        }
-        setCanViewInterested(Boolean(profile?.is_public_profile));
-      } catch (err) {
-        console.error('Friendship check for Interested tab threw:', err);
-        setCanViewInterested(false);
-      }
-    })();
-  }, [user, currentUserId]);
-
   // Override button text colors to neutral-600
   useEffect(() => {
     if (friendButtonRef.current) {
@@ -438,6 +396,7 @@ const { user, sessionExpired } = useAuth();
       }
 
       logger.debug('✅ Fetching profile for user:', targetUserId);
+      setProfileMissing(false);
       
       // First try to get the profile
       logger.debug('ProfileView: Fetching profile for user:', targetUserId);
@@ -462,11 +421,7 @@ const { user, sessionExpired } = useAuth();
         logger.error('Error message:', error.message);
         logger.error('Error details:', error.details);
         
-        if (error.message?.includes('invalid') || error.message?.includes('API key') || error.message?.includes('JWT') || error.message?.includes('expired')) {
-          logger.error('Session error in ProfileView:', error);
-          // Don't set loading to false here - let the main fetchData handle it
-          return;
-        }
+        throw error;
       } else {
         profileData = data as UserProfile | null;
       }
@@ -506,15 +461,11 @@ const { user, sessionExpired } = useAuth();
       }
 
       // For other users (or if ensure failed), do not create placeholder rows.
+      setProfileMissing(true);
       throw new Error(`Profile not found for user ${targetUserId}`);
     } catch (error) {
       logger.error('Error fetching profile:', error);
       setProfile(null);
-      toast({
-        title: 'Profile not found',
-        description: 'Unable to load your profile right now. Please try again.',
-        variant: 'destructive',
-      });
     }
   };
 
@@ -647,8 +598,6 @@ const { user, sessionExpired } = useAuth();
     } catch (error) {
       logger.error('❌ ProfileView: Error fetching user events:', error);
       setUserEvents([] as any); // TODO: Ensure type safety
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -844,7 +793,7 @@ const { user, sessionExpired } = useAuth();
 
       if (error) {
         logger.error('❌ ProfileView: Error fetching reviews count:', error);
-        setReviewsCount(0);
+        setReviewsCount(undefined);
         return;
       }
 
@@ -868,7 +817,7 @@ const { user, sessionExpired } = useAuth();
       setReviewsCount(actualCount);
     } catch (error) {
       logger.error('❌ ProfileView: Error fetching reviews count:', error);
-      setReviewsCount(0);
+      setReviewsCount(undefined);
     }
   };
 
@@ -908,9 +857,10 @@ const { user, sessionExpired } = useAuth();
       // Use FriendsService to get friends (deduplicated)
       const friendsList = await FriendsService.getFriends(targetUserId);
       setFriends(friendsList);
+      setFriendsState('ready');
     } catch (error) {
       logger.warn('Warning: Error fetching friends:', error);
-      setFriends([]);
+      setFriendsState('failed');
     }
   };
 
@@ -925,17 +875,13 @@ const { user, sessionExpired } = useAuth();
   };
 
   const handleSendFriendRequestFromProfile = async (userId: string) => {
-    try {
-      const result = await createFriendRequest(supabase, userId);
-      // web tsconfig is non-strict, so narrow on 'kind' in result, not on result.ok.
-      if (result.ok || ('kind' in result && result.kind === 'business')) {
-        setProfileFriendSuggestions(prev => prev.filter(s => s.user_id !== userId));
-      } else {
-        toast({ title: 'Could not send request', description: 'Check your connection and try again.', variant: 'destructive' });
-      }
-    } catch (error: any) {
-      logger.error('Error sending friend request:', error);
+    const result = await createFriendRequest(supabase, userId);
+    // web tsconfig is non-strict, so narrow on 'kind' in result, not on result.ok.
+    // The card itself says when a request was not sent.
+    if (!result.ok && 'kind' in result && result.kind === 'network') {
+      throw new Error(result.message || 'Friend request not sent');
     }
+    setProfileFriendSuggestions(prev => prev.filter(s => s.user_id !== userId));
   };
 
   const handleMusicActionSync = async () => {
@@ -1009,18 +955,19 @@ const { user, sessionExpired } = useAuth();
       logger.debug('🔍 ProfileView: Final artist follows count set to:', finalCount);
 
       // Also fetch venue follows count
-      const { count: venueCount } = await supabase
+      const { count: venueCount, error: venueCountError } = await supabase
         .from('user_venue_relationships')
         .select('*', { count: 'exact', head: true })
         .eq('user_id', targetUserId);
+      if (venueCountError) throw venueCountError;
       
       const venueFollowsCount = venueCount || 0;
       setFollowedVenuesCount(venueFollowsCount);
       logger.debug('🔍 ProfileView: Venue follows count set to:', venueFollowsCount);
     } catch (error) {
       logger.error('Error fetching followed artists/venues count:', error);
-      setFollowedArtistsCount(0);
-      setFollowedVenuesCount(0);
+      setFollowedArtistsCount(undefined);
+      setFollowedVenuesCount(undefined);
     }
   };
 
@@ -1433,71 +1380,12 @@ const { user, sessionExpired } = useAuth();
         return;
       }
 
-      // Check if users are already friends (using user_relationships table)
-      const { data: friendship, error: friendsError } = await supabase
-        .from('user_relationships')
-        .select('id, status')
-        .eq('relationship_type', 'friend')
-        .or(`and(user_id.eq.${currentUserId},related_user_id.eq.${targetUserId}),and(user_id.eq.${targetUserId},related_user_id.eq.${currentUserId})`)
-        .in('status', ['accepted'])
-        .limit(1);
-
-      if (friendsError) {
-        logger.warn('Warning: Could not check friendship status:', friendsError);
-        return;
-      }
-
-      if (friendship && friendship.length > 0) {
-        setFriendStatus('friends');
-        return;
-      }
-
-      // Check for pending friend requests (sent by current user)
-      const { data: sentRequest, error: sentError } = await supabase
-        .from('user_relationships')
-        .select('id')
-        .eq('user_id', currentUserId)
-        .eq('related_user_id', targetUserId)
-        .eq('relationship_type', 'friend')
-        .eq('status', 'pending')
-        .limit(1);
-
-      if (sentError) {
-        logger.warn('Warning: Could not check sent friend requests:', sentError);
-        return;
-      }
-
-      if (sentRequest && sentRequest.length > 0) {
-        setFriendStatus('pending_sent');
-        setPendingRequestId(sentRequest[0].id);
-        return;
-      }
-
-      // Check for pending friend requests (received by current user)
-      const { data: receivedRequest, error: receivedError } = await supabase
-        .from('user_relationships')
-        .select('id')
-        .eq('user_id', targetUserId)
-        .eq('related_user_id', currentUserId)
-        .eq('relationship_type', 'friend')
-        .eq('status', 'pending')
-        .limit(1);
-
-      if (receivedError) {
-        logger.warn('Warning: Could not check received friend requests:', receivedError);
-        return;
-      }
-
-      if (receivedRequest && receivedRequest.length > 0) {
-        setFriendStatus('pending_received');
-        setPendingRequestId(receivedRequest[0].id);
-        return;
-      }
-
-      setFriendStatus('none');
+      const next = await fetchFriendStatus(supabase, currentUserId, targetUserId);
+      setFriendStatus(next.status);
+      setPendingRequestId(next.requestId);
     } catch (error) {
       logger.warn('Warning: Error checking friend status:', error);
-      setFriendStatus('none');
+      setFriendStatus('unknown');
     }
   };
 
@@ -1509,26 +1397,18 @@ const { user, sessionExpired } = useAuth();
 
       logger.debug('Sending friend request to:', targetUserId);
 
+      setFriendActionError(null);
       const result = await createFriendRequest(supabase, targetUserId);
-      if (!result.ok && 'kind' in result) {
+      if (!result.ok && 'kind' in result && result.kind === 'network') {
         logger.error('Error creating friend request:', result.message);
-        toast({
-          title: 'Could not send request',
-          description: result.kind === 'business' ? (result.message || 'A request between you already exists.') : 'Check your connection and try again.',
-          variant: 'destructive',
-        });
+        setFriendActionError('Could not send your request. Check your connection and try again.');
         return;
       }
-
-      let requestId: string | null = ('requestId' in result ? result.requestId : null) ?? null;
-      if (!requestId) {
-        requestId = await FriendsService.getPendingRequestId(currentUserId, targetUserId);
-      }
-
-      setPendingRequestId(requestId);
-      setFriendStatus('pending_sent');
+      // Ask again rather than assume "sent": if they had already asked you, this made you friends.
+      await checkFriendStatus();
     } catch (error: any) {
       logger.error('Error sending friend request:', error);
+      setFriendActionError('Could not send your request. Check your connection and try again.');
     }
   };
 
@@ -1725,8 +1605,11 @@ const { user, sessionExpired } = useAuth();
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <h2 className="font-bold mb-4" style={{ fontFamily: 'var(--font-family)', fontSize: 'var(--typography-body-size, 20px)', fontWeight: 'var(--typography-body-weight, 500)', lineHeight: 'var(--typography-body-line-height, 1.5)' }}>Profile not found</h2>
-          <p className="mb-4" style={{ color: 'var(--neutral-600)' }}>Unable to load profile data. Please try again.</p>
+          <h2 className="font-bold mb-4" style={{ fontFamily: 'var(--font-family)', fontSize: 'var(--typography-body-size, 20px)', fontWeight: 'var(--typography-body-weight, 500)', lineHeight: 'var(--typography-body-line-height, 1.5)' }}>{profileMissing ? 'Profile not found' : 'Could not load this profile'}</h2>
+          <p className="mb-4" style={{ color: 'var(--neutral-600)' }}>{profileMissing ? 'This person may have deleted their account.' : 'Check your connection and try again.'}</p>
+          {!profileMissing && (
+            <Button variant="secondary" className="mr-2" onClick={() => setReloadCount((n) => n + 1)}>Try again</Button>
+          )}
           <Button onClick={() => {
             // Use browser history navigation if available, otherwise use onBack prop
             if (window.history.length > 1) {
@@ -1926,8 +1809,8 @@ const { user, sessionExpired } = useAuth();
                     initial={profile.name.charAt(0).toUpperCase()}
                     imageUrl={profile.avatar_url}
                     clickable={true}
-                    followers={friends.length}
-                    following={followedArtistsCount + followedVenuesCount}
+                    followers={friendsState === 'ready' ? friends.length : undefined}
+                    following={followedArtistsCount === undefined || followedVenuesCount === undefined ? undefined : followedArtistsCount + followedVenuesCount}
                     events={reviewsCount}
                     onFollowersClick={() => { setFollowersModalType('friends'); setShowFollowersModal(true); }}
                     onFollowingClick={() => setShowFollowingModal(true)}
@@ -2009,6 +1892,19 @@ const { user, sessionExpired } = useAuth();
                   </>
                 ) : (
                   <div className="flex items-center w-full" style={{ gap: '6px' }}>
+                    {friendStatus === 'unknown' && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        style={{ flex: 1, minWidth: 0 }}
+                        onClick={() => {
+                          void checkFriendStatus();
+                          if (friendsState === 'failed') void fetchFriends();
+                        }}
+                      >
+                        Could not load friend status. Try again
+                      </Button>
+                    )}
                     {friendStatus === 'none' && (
                       <Button 
                         onClick={sendFriendRequest} 
@@ -2077,12 +1973,13 @@ const { user, sessionExpired } = useAuth();
                         aria-label="Accept friend request"
                         onClick={async () => {
                           if (!pendingRequestId) return;
+                          setFriendActionError(null);
                           const result = await acceptFriendRequest(supabase, pendingRequestId);
                           if (result.ok) {
                             setFriendStatus('friends');
                             setPendingRequestId(null);
                           } else {
-                            toast({ title: 'Could not accept request', description: 'Please try again.', variant: 'destructive' });
+                            setFriendActionError('Could not accept this request. Please try again.');
                           }
                         }}
                       >
@@ -2154,6 +2051,9 @@ const { user, sessionExpired } = useAuth();
                   </div>
                 )}
               </div>
+              {friendActionError && (
+                <p role="alert" className="text-sm text-red-600">{friendActionError}</p>
+              )}
             </div>
           </div>
           
@@ -2620,7 +2520,7 @@ const { user, sessionExpired } = useAuth();
                                         </div>
                                         <div className="flex items-center gap-1">
                                           <Calendar className="w-4 h-4" />
-                                          <span>{new Date(event.event_date).toLocaleDateString()}</span>
+                                          <span>{(showDate(event.event_date) ?? new Date(NaN)).toLocaleDateString()}</span>
                                         </div>
                                       </div>
                                     </div>
@@ -2752,7 +2652,7 @@ const { user, sessionExpired } = useAuth();
                                         {draft.event_date && (
                                           <div className="flex items-center gap-1">
                                             <Calendar className="w-4 h-4" />
-                                            <span>{new Date(draft.event_date).toLocaleDateString()}</span>
+                                            <span>{(showDate(draft.event_date) ?? new Date(NaN)).toLocaleDateString()}</span>
                                           </div>
                                         )}
                                       </div>
@@ -3123,7 +3023,7 @@ const { user, sessionExpired } = useAuth();
                                   color: 'var(--neutral-900)'
                                 }}
                               >
-                                {new Date(ev.event_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                                {(showDate(ev.event_date) ?? new Date(NaN)).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                               </div>
                               {[ev.venue_city, ev.venue_state].filter(Boolean).length > 0 && (
                                 <p 
@@ -3257,8 +3157,13 @@ const { user, sessionExpired } = useAuth();
               onClick={async () => {
                 const action = friendActionConfirm;
                 setFriendActionConfirm(null);
+                setFriendActionError(null);
                 if (action === 'unfriend') {
-                  await unfriendUser(targetUserId);
+                  try {
+                    await unfriendUser(targetUserId);
+                  } catch {
+                    setFriendActionError('Could not unfriend. Please try again.');
+                  }
                   return;
                 }
                 if (action === 'cancel_request' && pendingRequestId) {
@@ -3267,7 +3172,7 @@ const { user, sessionExpired } = useAuth();
                     setFriendStatus('none');
                     setPendingRequestId(null);
                   } catch {
-                    // cancel failed
+                    setFriendActionError('Could not cancel your request. Please try again.');
                   }
                 }
               }}
@@ -3285,6 +3190,8 @@ const { user, sessionExpired } = useAuth();
         type="friends"
         friends={Array.isArray(friends) ? friends : []}
         count={Array.isArray(friends) ? friends.length : 0}
+        failed={friendsState === 'failed'}
+        onRetry={() => void fetchFriends()}
         onStartChat={(friendId: string) => {
           logger.debug('Start chat with friend:', friendId);
           if (onNavigateToChat) {
@@ -3300,7 +3207,8 @@ const { user, sessionExpired } = useAuth();
           // Close the modal after navigation
           setShowFollowersModal(false);
         }}
-        onUnfriend={unfriendUser}
+        // Only in your own list: on someone else's it removed the person from your friends.
+        onUnfriend={isViewingOwnProfile ? unfriendUser : undefined}
       />
 
       {/* Following Modal - shows artists and venues */}

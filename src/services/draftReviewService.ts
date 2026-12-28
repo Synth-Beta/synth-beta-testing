@@ -135,8 +135,7 @@ export class DraftReviewService {
             const { UnifiedArtistSearchService } = await import('@/services/unifiedArtistSearchService');
             await UnifiedArtistSearchService.searchArtists(
               selectedArtist?.name || (eventData as any)?.artists?.name || '',
-              20,
-              false
+              20
             );
 
             lookup = await (supabase as any)

@@ -27,10 +27,7 @@ async function loadCommunityReviews(): Promise<NetworkReview[]> {
     .or('review_text.is.null,review_text.neq.ATTENDANCE_ONLY')
     .order('created_at', { ascending: false })
     .limit(REVIEW_LIMIT);
-  if (error) {
-    console.warn('[Community] reviews:', error.message);
-    return [];
-  }
+  if (error) throw error;
   const rows = (data ?? []) as any[];
   const ids = (key: string) => [...new Set(rows.map((r) => r[key]).filter(Boolean))] as string[];
   const [userIds, artistIds, venueIds] = [ids('user_id'), ids('artist_id'), ids('venue_id')];
@@ -81,6 +78,7 @@ export default function CommunityScreen() {
   const [reviews, setReviews] = useState<NetworkReview[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -92,9 +90,11 @@ export default function CommunityScreen() {
         : new Set<string>();
       setUserId(viewerId);
       setReviews(list.map((r) => ({ ...r, is_liked_by_user: likedIds.has(r.id) })));
+      setLoadFailed(false);
     } catch (err) {
       // Keep what is on screen; the spinner must stop either way.
       console.warn('[discover] community load failed', err);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -165,9 +165,22 @@ export default function CommunityScreen() {
           />
         )}
         ListEmptyComponent={
-          <SynthText variant="meta" color="secondary" style={styles.empty}>
-            {loading ? 'Loading reviews…' : 'No public reviews yet.'}
-          </SynthText>
+          loadFailed && !loading ? (
+            <View style={styles.failed}>
+              <SynthText variant="meta" color="secondary">Could not load reviews.</SynthText>
+              <Pressable
+                style={styles.pick5Pill}
+                onPress={() => { setLoading(true); void load(); }}
+                accessibilityRole="button"
+              >
+                <Text style={styles.pick5Name}>Try again</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <SynthText variant="meta" color="secondary" style={styles.empty}>
+              {loading ? 'Loading reviews…' : 'No public reviews yet.'}
+            </SynthText>
+          )
         }
         contentContainerStyle={{ paddingBottom: bottomSafeContentPadding(insets.bottom) }}
         refreshControl={
@@ -222,4 +235,5 @@ const styles = StyleSheet.create({
   bannerTitle: { fontSize: 17, fontWeight: '700', letterSpacing: -0.3, color: SynthTokens.colors.neutral900 },
   bannerSub: { marginTop: 4, fontSize: 14, lineHeight: 20 },
   empty: { textAlign: 'center', paddingVertical: 32 },
+  failed: { alignItems: 'center', gap: 12, paddingVertical: 32 },
 });

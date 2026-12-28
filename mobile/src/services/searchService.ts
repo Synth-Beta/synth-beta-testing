@@ -7,6 +7,8 @@ import {
 import { pickFeedImageUrlFromPayload, resolveFeedImageUri } from '../utils/eventImages';
 import { getCompliantEventLinkFromPayload } from '../utils/eventTicketUrl';
 import {
+    CALENDAR_PAGE_ROWS,
+    fetchCalendarRows,
     searchArtistsFuzzy,
     searchEventsFuzzy,
     searchUsersFuzzy,
@@ -28,12 +30,6 @@ export interface SearchResult {
     /** Calendar rows only; used to rank a day's shows by taste. */
     genres?: string[];
 }
-
-/** Hard row cap PostgREST applies to every response on this project. */
-const POSTGREST_MAX_ROWS = 1000;
-
-/** Ceiling on cursor pages per calendar window, so a dense month cannot fan out. */
-const MAX_CALENDAR_PAGES = 6;
 
 function mapCalendarRpcRowToSearchResult(event: Record<string, unknown>): SearchResult {
     const rawImg =
@@ -76,33 +72,29 @@ export interface UserSearchRow {
     avatar_url?: string | null;
 }
 
+/** The name searches throw when the search fails, so a screen can tell that from "no results". */
 export class SearchService {
     static async searchEvents(keyword: string): Promise<SearchResult[]> {
-        try {
-            const rows = await searchEventsFuzzy(supabase, keyword, { limit: 40 });
-            return rows.map(event => {
-                const payload = event as unknown as Record<string, unknown>;
-                const rawImg =
-                    pickFeedImageUrlFromPayload(payload) ??
-                    (Array.isArray(event.images) ? (event.images as Array<{ url?: string }>)[0]?.url : undefined);
-                return {
-                    id: event.id,
-                    title: event.title ?? '',
-                    artist_name: event.artist_name ?? '',
-                    venue_name: event.venue_name ?? '',
-                    venue_city: event.venue_city ?? undefined,
-                    venue_state: typeof payload.venue_state === 'string' ? payload.venue_state : undefined,
-                    event_date: event.event_date ?? '',
-                    image_url: resolveFeedImageUri(rawImg ?? event.event_media_url ?? undefined) ?? undefined,
-                    artist_id: event.artist_id ?? undefined,
-                    venue_id: event.venue_id ?? undefined,
-                    ticket_url: getCompliantEventLinkFromPayload(payload) ?? undefined,
-                };
-            });
-        } catch (error) {
-            console.error('Error searching events:', error);
-            return [];
-        }
+        const rows = await searchEventsFuzzy(supabase, keyword, { limit: 40 });
+        return rows.map(event => {
+            const payload = event as unknown as Record<string, unknown>;
+            const rawImg =
+                pickFeedImageUrlFromPayload(payload) ??
+                (Array.isArray(event.images) ? (event.images as Array<{ url?: string }>)[0]?.url : undefined);
+            return {
+                id: event.id,
+                title: event.title ?? '',
+                artist_name: event.artist_name ?? '',
+                venue_name: event.venue_name ?? '',
+                venue_city: event.venue_city ?? undefined,
+                venue_state: typeof payload.venue_state === 'string' ? payload.venue_state : undefined,
+                event_date: event.event_date ?? '',
+                image_url: resolveFeedImageUri(rawImg ?? event.event_media_url ?? undefined) ?? undefined,
+                artist_id: event.artist_id ?? undefined,
+                venue_id: event.venue_id ?? undefined,
+                ticket_url: getCompliantEventLinkFromPayload(payload) ?? undefined,
+            };
+        });
     }
 
     /**
@@ -134,69 +126,26 @@ export class SearchService {
             Number.isFinite(opts.latitude) &&
             Number.isFinite(opts.longitude);
         const radius = opts?.radiusMiles ?? 30;
-        // PostgREST truncates every response on this project at 1000 rows, so asking the
-        // RPC for more is work the client can never see. It is not free: with p_limit
-        // 10000 the no-location branch sorts 10k joined rows, spills to disk, and blows
-        // the statement timeout (measured: 3.1s timeout at 10000 vs 0.39s at 1000).
-        const limit = Math.min(opts?.limit ?? POSTGREST_MAX_ROWS, POSTGREST_MAX_ROWS);
+        const limit = Math.min(opts?.limit ?? CALENDAR_PAGE_ROWS, CALENDAR_PAGE_ROWS);
 
         const byDate: Record<string, SearchResult[]> = {};
-        const seenIds = new Set<string>();
         const collect = (rows: Array<Record<string, unknown>>) => {
             for (const row of rows) {
                 const ymd = eventDateToLocalYmd(row.event_date);
-                if (!ymd) continue;
-                const sr = mapCalendarRpcRowToSearchResult(row);
-                // Pages overlap on the cursor date, so the same event can arrive twice.
-                if (seenIds.has(sr.id)) continue;
-                seenIds.add(sr.id);
-                if (!byDate[ymd]) byDate[ymd] = [];
-                byDate[ymd].push(sr);
+                if (ymd) (byDate[ymd] ??= []).push(mapCalendarRpcRowToSearchResult(row));
             }
         };
 
         try {
-            let cursor = p_min_date;
-            let rpcError: { message?: string } | null = null;
-
-            for (let page = 0; page < MAX_CALENDAR_PAGES; page++) {
-                // Pass all 8 params to ensure the correct overload is resolved by PostgREST.
-                const { data, error } = await supabase.rpc('get_calendar_events', {
-                    p_latitude: hasCoords ? opts!.latitude! : null,
-                    p_longitude: hasCoords ? opts!.longitude! : null,
-                    p_radius_miles: hasCoords ? radius : null,
-                    p_min_date: cursor,
-                    p_genres: null,
-                    p_limit: limit,
-                    p_umbrella_slug: null,
-                    p_max_depth: 5,
-                });
-
-                if (error) {
-                    rpcError = error;
-                    break;
-                }
-
-                const rows = (data || []) as Array<Record<string, unknown>>;
-                collect(rows);
-
-                // A short page means the events ran out, so there is nothing left to page to.
-                // Paging is also pointless without a location filter: nationwide there are
-                // 120k+ upcoming events, and a measured 6-page walk bought 5 days of a month
-                // for 6 round trips. With coords a single page reaches weeks past the window.
-                if (!opts?.until || !hasCoords || rows.length < limit) break;
-
-                const lastDate = rows[rows.length - 1]?.event_date;
-                if (typeof lastDate !== 'string') break;
-                // Compare instants, not strings — the RPC returns `+00:00` offsets while
-                // toISOString() produces `Z`, so lexical compare is wrong at the boundary.
-                const lastMs = Date.parse(lastDate);
-                if (!Number.isFinite(lastMs)) break;
-                // Either the window is covered, or a single date filled the whole cap and
-                // advancing the cursor would spin without progress. Stop on both.
-                if (lastMs >= Date.parse(opts.until) || lastMs <= Date.parse(cursor)) break;
-                cursor = lastDate;
-            }
+            const { rows, error: rpcError } = await fetchCalendarRows(supabase, {
+                latitude: opts?.latitude,
+                longitude: opts?.longitude,
+                radiusMiles: radius,
+                minDate: p_min_date,
+                until: opts?.until,
+                limit,
+            });
+            collect(rows);
 
             if (!rpcError) {
                 return { byDate, error: null };
@@ -208,7 +157,7 @@ export class SearchService {
 
             // Pages already in hand are real data — report them alongside the error rather
             // than throwing them away and re-fetching the same range a different way.
-            if (seenIds.size > 0) {
+            if (rows.length > 0) {
                 return { byDate, error: rpcError.message ?? 'Calendar load failed' };
             }
 
@@ -317,47 +266,32 @@ export class SearchService {
 
     static async searchArtists(keyword: string, limit = 20): Promise<ArtistSearchRow[]> {
         if (!keyword.trim()) return [];
-        try {
-            const rows = await searchArtistsFuzzy(supabase, keyword, limit);
-            return rows.map(row => ({
-                id: row.id,
-                name: row.name,
-                image_url: row.image_url ?? undefined,
-            }));
-        } catch (e) {
-            console.error('searchArtists', e);
-            return [];
-        }
+        const rows = await searchArtistsFuzzy(supabase, keyword, limit);
+        return rows.map(row => ({
+            id: row.id,
+            name: row.name,
+            image_url: row.image_url ?? undefined,
+        }));
     }
 
     static async searchVenues(keyword: string, limit = 20): Promise<VenueSearchRow[]> {
         if (!keyword.trim()) return [];
-        try {
-            const rows = await searchVenuesFuzzy(supabase, keyword, limit);
-            return rows.map(row => ({
-                id: row.id,
-                name: row.name,
-                city: row.city,
-            }));
-        } catch (e) {
-            console.error('searchVenues', e);
-            return [];
-        }
+        const rows = await searchVenuesFuzzy(supabase, keyword, limit);
+        return rows.map(row => ({
+            id: row.id,
+            name: row.name,
+            city: row.city,
+        }));
     }
 
     static async searchUsers(keyword: string, limit = 20): Promise<UserSearchRow[]> {
         if (!keyword.trim()) return [];
-        try {
-            const rows = await searchUsersFuzzy(supabase, keyword, { limit });
-            return rows.map(row => ({
-                user_id: row.user_id,
-                name: row.name,
-                username: row.username,
-                avatar_url: row.avatar_url,
-            }));
-        } catch (e) {
-            console.error('searchUsers', e);
-            return [];
-        }
+        const rows = await searchUsersFuzzy(supabase, keyword, { limit });
+        return rows.map(row => ({
+            user_id: row.user_id,
+            name: row.name,
+            username: row.username,
+            avatar_url: row.avatar_url,
+        }));
     }
 }

@@ -86,6 +86,7 @@ export type FetchArtistUpcomingOptions = {
 /** Upper bound for the device-side fallback (must load everything to sort by distance). */
 const FALLBACK_MAX_ROWS = 1000;
 
+/** Throws when the shows cannot be loaded: an empty list means the artist has none. */
 export async function fetchArtistUpcomingEvents<T = any>(
   client: SynthSupabaseClient,
   opts: FetchArtistUpcomingOptions,
@@ -105,7 +106,8 @@ export async function fetchArtistUpcomingEvents<T = any>(
 
   if (!isUsableLatLng(origin)) {
     const { data, error } = await byDate(offset, offset + limit - 1);
-    return error || !data ? [] : (data as T[]);
+    if (error) throw error;
+    return (data ?? []) as T[];
   }
 
   const rpc = await client.rpc('get_artist_upcoming_events_nearby', {
@@ -121,6 +123,6 @@ export async function fetchArtistUpcomingEvents<T = any>(
   // Function not deployed yet (or failed): sort on the device. Needs every upcoming row
   // so the nearest show isn't on a later page.
   const { data, error } = await byDate(0, FALLBACK_MAX_ROWS - 1, true);
-  if (error || !data) return [];
-  return sortEventsNearestFirst(data as EventLike[], origin).slice(offset, offset + limit) as T[];
+  if (error) throw error;
+  return sortEventsNearestFirst((data ?? []) as EventLike[], origin).slice(offset, offset + limit) as T[];
 }

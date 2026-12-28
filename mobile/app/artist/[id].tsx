@@ -150,12 +150,14 @@ export default function ArtistDetailScreen() {
   const [hasMoreUpcoming, setHasMoreUpcoming] = useState(false);
   const [loadingAllUpcoming, setLoadingAllUpcoming] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [sessionUserId, setSessionUserId] = useState<string | null>(null);
   const upcomingQueryRef = useRef<{ ids: string[]; name: string; origin: LatLng | null } | null>(null);
 
   const load = useCallback(async () => {
     if (!id) return;
     setLoading(true);
+    setLoadFailed(false);
     setHasMoreUpcoming(false);
     upcomingQueryRef.current = null;
     // Viewer location for nearest-first show order. Started now so it resolves while the
@@ -168,27 +170,31 @@ export default function ArtistDetailScreen() {
 
       if (isUuid(raw)) {
         resolvedId = raw;
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from('artists')
           .select('id, name, image_url, genres, external_identifiers')
           .eq('id', raw)
           .maybeSingle();
+        if (error) throw error;
         artist = data;
       } else {
         resolvedId = await EventService.resolveCanonicalArtistId(raw);
         if (resolvedId) {
-          const { data } = await supabase
+          const { data, error } = await supabase
             .from('artists')
             .select('id, name, image_url, genres, external_identifiers')
             .eq('id', resolvedId)
             .maybeSingle();
+          if (error) throw error;
           artist = data;
         } else {
-          const { data } = await supabase
+          const { data, error } = await supabase
             .from('artists')
             .select('id, name, image_url, genres, external_identifiers')
             .ilike('name', raw)
+            .limit(1) // names repeat; two matches would otherwise be an error
             .maybeSingle();
+          if (error) throw error;
           artist = data;
           resolvedId = data?.id ?? null;
         }
@@ -261,6 +267,7 @@ export default function ArtistDetailScreen() {
             .order('event_date', { ascending: false })
             .limit(50),
         ]);
+        if (pastRes.error) throw pastRes.error;
         const pastData = pastRes.data || [];
         const allEventsData = [...upcomingData, ...pastData];
 
@@ -414,7 +421,7 @@ export default function ArtistDetailScreen() {
     } catch (err) {
       // A network throw used to escape as an unhandled rejection and leave a blank page.
       console.warn('[artist] load failed', err);
-      showToast('Check your connection and try again.', { title: 'Could not load' });
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -437,6 +444,8 @@ export default function ArtistDetailScreen() {
         });
       }
       setHasMoreUpcoming(false);
+    } catch {
+      showToast('Check your connection and try again.', { title: 'Could not load more shows' });
     } finally {
       setLoadingAllUpcoming(false);
     }
@@ -456,6 +465,7 @@ export default function ArtistDetailScreen() {
     if (!ok) {
       setIsFollowing(!next);
       setFollowerCount(c => Math.max(0, next ? c - 1 : c + 1));
+      showToast('Please try again.', { title: next ? 'Could not follow' : 'Could not unfollow' });
     }
     setFollowLoading(false);
   }, [sessionUserId, artistId, isFollowing, followLoading]);
@@ -491,6 +501,13 @@ export default function ArtistDetailScreen() {
 
         {loading ? (
           <ArtistScreenSkeleton />
+        ) : loadFailed ? (
+          <View style={styles.loadFailed} accessibilityRole="alert">
+            <Text style={[styles.emptyMsg, { textAlign: 'center' }]}>Could not load this artist. Check your connection.</Text>
+            <Pressable onPress={() => void load()} style={styles.showMoreBtn} accessibilityRole="button">
+              <Text style={styles.showMoreTxt}>Try again</Text>
+            </Pressable>
+          </View>
         ) : (
           <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
             {imageUrl ? (
@@ -735,6 +752,7 @@ const styles = StyleSheet.create({
   sectionCount: { fontWeight: '400', color: SynthTokens.colors.neutral400 },
   emptyMsg: { fontSize: 15, color: SynthTokens.colors.neutral600 },
   cardsNegMargin: { marginHorizontal: -20 },
+  loadFailed: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, gap: 4 },
   showMoreBtn: { alignItems: 'flex-start', paddingVertical: 12 },
   showMoreTxt: { fontSize: 15, fontWeight: '600', color: PINK },
   mediaGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },

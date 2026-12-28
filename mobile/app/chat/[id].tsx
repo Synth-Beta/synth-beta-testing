@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { StyleSheet, View, FlatList, TextInput, Pressable, KeyboardAvoidingView, Platform, Text, ActivityIndicator, Alert, Keyboard, InteractionManager, DeviceEventEmitter, Modal, useColorScheme } from 'react-native';
 import { CHAT_READ_EVENT } from '../../src/hooks/useUnreadMessageCount';
@@ -27,7 +28,7 @@ import {
 } from '../../src/components/chat/ChatMessageExtras';
 import { useChatPresence } from '../../src/hooks/useChatPresence';
 import { useChatReactions } from '../../src/hooks/useChatReactions';
-import { quotePreview, isChatMuted, setChatMuted, type QuotedMessage } from '@synth/shared';
+import { quotePreview, isChatMuted, setChatMuted, restoreUnsentDraft, type QuotedMessage } from '@synth/shared';
 import { EventService, type EventDetail } from '../../src/services/eventService';
 import { supabase } from '../../src/integrations/supabase/client';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -74,8 +75,8 @@ type MessageAction = {
 
 function formatEventWhen(iso: string | undefined): string {
     if (!iso) return '';
-    const d = new Date(iso);
-    if (!Number.isFinite(d.getTime())) return '';
+    const d = showDate(iso);
+    if (!d) return '';
     return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 }
 
@@ -87,17 +88,30 @@ function isPlaceholderContent(s: string): boolean {
 /** Security: Private chat-images bucket — resolve signed URL at render time. */
 function ChatImageBubble({ imageUrl, storagePath }: { imageUrl?: string | null; storagePath?: string | null }) {
     const [uri, setUri] = useState<string | null>(null);
+    const [failed, setFailed] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
-        resolveChatImageDisplayUrl(imageUrl, storagePath).then((resolved) => {
-            if (!cancelled) setUri(resolved);
-        });
+        setFailed(false);
+        resolveChatImageDisplayUrl(imageUrl, storagePath)
+            .catch(() => null)
+            .then((resolved) => {
+                if (cancelled) return;
+                setUri(resolved);
+                setFailed(!resolved);
+            });
         return () => {
             cancelled = true;
         };
     }, [imageUrl, storagePath]);
 
+    if (failed) {
+        return (
+            <View style={styles.photoFailed}>
+                <SynthText variant="meta" color="secondary">Photo could not be loaded</SynthText>
+            </View>
+        );
+    }
     if (!uri) return null;
 
     return (
@@ -173,9 +187,12 @@ export default function ChatThreadScreen() {
     const router = useRouter();
     const insets = useSafeAreaInsets();
     const [unavailable, setUnavailable] = useState(false);
+    const [loadFailed, setLoadFailed] = useState(false);
     const isDark = useColorScheme() === 'dark';
     const flatListRef = useRef<FlatList>(null);
     const stickToBottomRef = useRef(true);
+    const sharedEventsRef = useRef<Record<string, EventDetail | null>>({});
+    const sharedReviewsRef = useRef<Record<string, ReviewCardInfo>>({});
 
     /** Message the composer is replying to, and the one whose action sheet is open. */
     const [replyTo, setReplyTo] = useState<QuotedMessage | null>(null);
@@ -250,14 +267,13 @@ export default function ChatThreadScreen() {
         // triggers one) could otherwise land out of order and show an older list.
         const requestId = ++loadSeqRef.current;
         const data = await ChatService.getMessages(id, user.id);
-        if (requestId !== loadSeqRef.current || !data) return;
+        if (requestId !== loadSeqRef.current) return;
+        setLoadFailed(!data);
+        if (!data) return;
         setMessages(data);
-        stickToBottomRef.current = true;
     }, [id]);
 
-    useEffect(() => {
-        void loadMessages();
-    }, [loadMessages]);
+    // The focus effect below does the first load.
 
     // Realtime events arrive in bursts (hearts, busy rooms); each used to trigger a full
     // refetch + decrypt of the thread. Coalesce a burst into a single trailing reload.
@@ -420,7 +436,6 @@ export default function ChatThreadScreen() {
                 'postgres_changes',
                 { event: 'INSERT', schema: 'public', table: 'messages', filter: `chat_id=eq.${id}` },
                 (payload: any) => {
-                    stickToBottomRef.current = true;
                     scheduleReload();
                     // Seen while the thread is open, so don't leave it counted as unread.
                     if (isFocusedRef.current && payload?.new?.sender_id !== userId) {
@@ -428,7 +443,8 @@ export default function ChatThreadScreen() {
                             if (!error) DeviceEventEmitter.emit(CHAT_READ_EVENT);
                         });
                     }
-                    setTimeout(() => scrollToLatest(true), 150);
+                    // Someone reading older messages stays where they are.
+                    setTimeout(() => { if (stickToBottomRef.current) scrollToLatest(true); }, 150);
                 }
             )
             .on(
@@ -470,16 +486,18 @@ export default function ChatThreadScreen() {
                 ),
             ];
 
-            const nextEvents: Record<string, EventDetail | null> = {};
+            // Every message and heart reloads the thread, so only look up cards not seen yet.
+            const events = sharedEventsRef.current;
+            const reviews = sharedReviewsRef.current;
             await Promise.all(
-                evIds.map(async eid => {
-                    nextEvents[eid] = await EventService.getEventById(eid);
+                evIds.filter(eid => !events[eid]).map(async eid => {
+                    events[eid] = await EventService.getEventById(eid);
                 })
             );
 
-            const nextReviews: Record<string, ReviewCardInfo> = {};
-            if (revIds.length > 0) {
-                const { data: revRows } = await supabase
+            const missingRevIds = revIds.filter(rid => !reviews[rid]);
+            if (missingRevIds.length > 0) {
+                const { data: revRows, error: revError } = await supabase
                     .from('reviews')
                     .select(
                         `
@@ -489,7 +507,7 @@ export default function ChatThreadScreen() {
             events ( title, venue_city, event_date, artists ( name ), venues ( name ) )
           `
                     )
-                    .in('id', revIds);
+                    .in('id', missingRevIds);
                 (revRows || []).forEach((row: any) => {
                     // events has no artist_name/venue_name columns; names come from the joins.
                     const ev = row.events
@@ -504,7 +522,7 @@ export default function ChatThreadScreen() {
                         typeof row.review_text === 'string' && row.review_text.trim()
                             ? row.review_text.trim().slice(0, 120) + (row.review_text.length > 120 ? '…' : '')
                             : '';
-                    nextReviews[row.id as string] = {
+                    reviews[row.id as string] = {
                         headline,
                         subtitle,
                         rating: typeof row.rating === 'number' ? row.rating : null,
@@ -514,16 +532,17 @@ export default function ChatThreadScreen() {
                         event_date: ev?.event_date ?? null,
                     };
                 });
-                revIds.forEach(rid => {
-                    if (!nextReviews[rid]) {
-                        nextReviews[rid] = { headline: 'Shared review', subtitle: '', rating: null, artist_name: null, venue_name: null, venue_city: null, event_date: null };
+                // A failed lookup is left out, so the next reload tries it again.
+                if (!revError) missingRevIds.forEach(rid => {
+                    if (!reviews[rid]) {
+                        reviews[rid] = { headline: 'Shared review', subtitle: '', rating: null, artist_name: null, venue_name: null, venue_city: null, event_date: null };
                     }
                 });
             }
 
             if (!cancelled) {
-                setEventById(nextEvents);
-                setReviewById(nextReviews);
+                setEventById({ ...events });
+                setReviewById({ ...reviews });
             }
         })();
         return () => {
@@ -554,18 +573,22 @@ export default function ChatThreadScreen() {
         sendingRef.current = true;
 
         try {
-            const replyToId = replyTo?.id ?? null;
+            const unsent = inputText;
+            const quoted = replyTo;
+            // Clear now, not on success: anything typed while this sends must survive.
+            setInputText('');
+            setReplyTo(null);
             // Stop the other side showing "typing…" the moment the message lands.
             setTyping(false);
 
-            const success = await ChatService.sendMessage(id, userId, inputText, replyToId);
+            const success = await ChatService.sendMessage(id, userId, unsent, quoted?.id ?? null);
             if (success) {
-                setInputText('');
-                setReplyTo(null);
                 stickToBottomRef.current = true;
                 await loadMessages();
                 setTimeout(() => scrollToLatest(true), 200);
             } else {
+                setInputText(typedSince => restoreUnsentDraft(unsent, typedSince));
+                setReplyTo(current => current ?? quoted);
                 showToast('Check your connection and try again.', { title: 'Message not sent' });
             }
         } finally {
@@ -1253,7 +1276,7 @@ export default function ChatThreadScreen() {
             keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
         >
             <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
-                <Pressable onPress={() => router.back()} style={styles.backButton}>
+                <Pressable onPress={() => router.back()} style={styles.backButton} accessibilityRole="button" accessibilityLabel="Back">
                     <ChevronLeft size={24} color={SynthTokens.colors.neutral900} />
                 </Pressable>
                 <SynthText variant="h2" style={styles.headerTitle} numberOfLines={1}>
@@ -1279,6 +1302,15 @@ export default function ChatThreadScreen() {
                 </View>
             </View>
 
+            {loadFailed && listMessages.length === 0 ? (
+                <View style={styles.loadFailed} accessibilityRole="alert">
+                    <SynthText variant="body">Could not load messages</SynthText>
+                    <SynthText variant="meta" color="secondary">Check your connection and try again.</SynthText>
+                    <Pressable onPress={() => void loadMessages()} accessibilityRole="button" style={styles.retryButton}>
+                        <Text style={styles.retryText}>Try again</Text>
+                    </Pressable>
+                </View>
+            ) : (
             <FlatList
                 ref={flatListRef}
                 data={listMessages}
@@ -1299,6 +1331,7 @@ export default function ChatThreadScreen() {
                 }}
                 scrollEventThrottle={100}
             />
+            )}
 
             <TypingIndicator users={typingUsers} />
 
@@ -1312,6 +1345,8 @@ export default function ChatThreadScreen() {
                 <Pressable
                     style={styles.iconButton}
                     onPress={handlePickImage}
+                    accessibilityRole="button"
+                    accessibilityLabel="Attach image"
                     disabled={uploadingImage}
                 >
                     {uploadingImage
@@ -1335,6 +1370,8 @@ export default function ChatThreadScreen() {
                 />
                 <Pressable
                     onPress={() => void handleSend()}
+                    accessibilityRole="button"
+                    accessibilityLabel="Send message"
                     style={[styles.sendButton, !inputText.trim() && styles.sendDisabled]}
                     disabled={!inputText.trim()}
                 >
@@ -1490,6 +1527,9 @@ const styles = StyleSheet.create({
         textAlign: 'center',
         marginHorizontal: 4,
     },
+    loadFailed: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, padding: 24 },
+    retryButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 },
+    retryText: { color: PINK, fontWeight: '700', fontSize: 16 },
     messageList: {
         padding: SynthTokens.spacing.md,
     },
@@ -1602,6 +1642,12 @@ const styles = StyleSheet.create({
     },
     sendDisabled: {
         opacity: 0.5,
+    },
+    photoFailed: {
+        paddingHorizontal: 14,
+        paddingVertical: 10,
+        borderRadius: 16,
+        backgroundColor: SynthTokens.colors.neutral100,
     },
     chatImage: {
         width: 220,

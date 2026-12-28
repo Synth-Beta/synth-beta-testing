@@ -30,104 +30,15 @@ export class UnifiedArtistSearchService {
       return [];
     }
 
-    try {
-      // Use the existing getFuzzyMatchedResults method which uses trigram index via .ilike()
-      // This is the accurate function that works with the trigram indexes (like bucket_list, reviews, tour trackers)
-      return await this.getFuzzyMatchedResults(query, limit);
-    } catch (error) {
-      console.error('Error in trigram search:', error);
-      // Fall back to regular search if trigram search fails
-      return this.searchArtists(query, limit, false);
-    }
+    return this.getFuzzyMatchedResults(query, limit);
   }
 
   /**
-   * Main search function - PROTECTED API USAGE:
-   * 1. ALWAYS search local database FIRST
-   * 2. Only call external API if useApi=true (explicit user search)
-   * 3. Only fetch NEW events when using API
-   * 4. Populate database with new results
-   * 
-   * @param query - Search query string
-   * @param limit - Maximum results to return
-   * @param useApi - If true, will call external APIs for new results. If false, only searches local DB.
-   * @param useTrigram - If true, uses fast server-side trigram search (default: true)
+   * Search the artist catalog. Throws when the search itself fails, so callers can tell
+   * "could not search" from "nothing found".
    */
-  static async searchArtists(query: string, limit: number = 20, useApi: boolean = false, useTrigram: boolean = true): Promise<ArtistSearchResult[]> {
-    if (!query || query.length < 2) {
-      return [];
-    }
-
-    try {
-      console.log(`🔍 Searching for artists: "${query}" (useApi: ${useApi}, useTrigram: ${useTrigram})`);
-
-      // STEP 1: ALWAYS search local database FIRST (no API call)
-      let fuzzyResults: ArtistSearchResult[] = [];
-      try {
-        // Use fast trigram search if enabled, otherwise use client-side fuzzy matching
-        if (useTrigram) {
-          fuzzyResults = await this.searchArtistsTrigram(query, limit);
-          console.log(`🎯 Found ${fuzzyResults.length} artists using trigram search`);
-        } else {
-          fuzzyResults = await this.getFuzzyMatchedResults(query, limit);
-          console.log(`🎯 Found ${fuzzyResults.length} artists from local database`);
-        }
-      } catch (fuzzyError) {
-        console.warn('⚠️  Could not get fuzzy results from database:', fuzzyError);
-        // Fall back to non-trigram search if trigram fails
-        if (useTrigram) {
-          try {
-            fuzzyResults = await this.getFuzzyMatchedResults(query, limit);
-            console.log(`🎯 Fallback: Found ${fuzzyResults.length} artists using client-side search`);
-          } catch (fallbackError) {
-            console.warn('⚠️  Fallback search also failed:', fallbackError);
-          }
-        }
-      }
-
-      // STEP 2: Return database results immediately (for suggestions/autocomplete)
-      if (!useApi) {
-        console.log(`✅ Returning ${fuzzyResults.length} results from local database (no API call)`);
-        return fuzzyResults;
-      }
-
-      // STEP 3: Re-query database to get comprehensive results
-      // Note: Ticketmaster API has been removed - we only use database results
-      let finalResults: ArtistSearchResult[] = [];
-      try {
-        // Use trigram search if enabled
-        if (useTrigram) {
-          finalResults = await this.searchArtistsTrigram(query, limit);
-          console.log(`🎯 Final trigram search results: ${finalResults.length}`);
-        } else {
-          finalResults = await this.getFuzzyMatchedResults(query, limit);
-          console.log(`🎯 Final database results: ${finalResults.length}`);
-        }
-      } catch (finalError) {
-        console.warn('⚠️  Could not get final results from database:', finalError);
-        // Fall back to non-trigram search if trigram fails
-        if (useTrigram) {
-          try {
-            finalResults = await this.getFuzzyMatchedResults(query, limit);
-            console.log(`🎯 Fallback final results: ${finalResults.length}`);
-          } catch (fallbackError) {
-            console.warn('⚠️  Fallback final search also failed:', fallbackError);
-          }
-        }
-      }
-
-      // Return database results
-      if (finalResults.length > 0) {
-        return finalResults;
-      }
-
-      // No results found
-      console.log('📭 No results found in database');
-      return [];
-    } catch (error) {
-      console.error('❌ Error in unified artist search:', error);
-      return [];
-    }
+  static async searchArtists(query: string, limit: number = 20): Promise<ArtistSearchResult[]> {
+    return this.searchArtistsTrigram(query, limit);
   }
 
   /**
@@ -556,34 +467,25 @@ export class UnifiedArtistSearchService {
    * Get fuzzy matched results from Supabase by searching artists table
    */
   private static async getFuzzyMatchedResults(query: string, limit: number): Promise<ArtistSearchResult[]> {
-    try {
-      const artists = await searchArtistsFuzzy(supabase, query, limit);
-      if (artists.length === 0) {
-        console.log('📭 No artists found in database for artist search');
-        return [];
-      }
+    const artists = await searchArtistsFuzzy(supabase, query, limit);
 
-      // search_artists_fuzzy returns live upcoming counts for the rows it returns, so the
-      // extra round trip that downloaded every upcoming event row to count them is gone.
-      return artists.map(artist => {
-        const numUpcoming = artist.num_upcoming_events || 0;
+    // search_artists_fuzzy returns live upcoming counts for the rows it returns, so the
+    // extra round trip that downloaded every upcoming event row to count them is gone.
+    return artists.map(artist => {
+      const numUpcoming = artist.num_upcoming_events || 0;
 
-        return {
-          id: artist.id,
-          name: artist.name,
-          identifier: artist.identifier || `manual:${artist.id}`,
-          image_url: artist.image_url || undefined,
-          genres: artist.genres || [],
-          band_or_musician: 'band' as 'band' | 'musician',
-          num_upcoming_events: numUpcoming,
-          match_score: artist.match_score,
-          is_from_database: true,
-        };
-      });
-    } catch (error) {
-      console.error('❌ Error getting fuzzy matched results:', error);
-      return [];
-    }
+      return {
+        id: artist.id,
+        name: artist.name,
+        identifier: artist.identifier || `manual:${artist.id}`,
+        image_url: artist.image_url || undefined,
+        genres: artist.genres || [],
+        band_or_musician: 'band' as 'band' | 'musician',
+        num_upcoming_events: numUpcoming,
+        match_score: artist.match_score,
+        is_from_database: true,
+      };
+    });
   }
 
   /**
@@ -607,7 +509,7 @@ export class UnifiedArtistSearchService {
 
       // Search artists (useApi controls whether to call external APIs)
       console.log(`🎤 Searching artists with limit: ${Math.floor(limit * 0.5)}`);
-      const artists = await this.searchArtists(query, Math.floor(limit * 0.5), useApi);
+      const artists = await this.searchArtists(query, Math.floor(limit * 0.5));
       
       // Search events (from jambase_events table)
       console.log(`🎵 Searching events with limit: ${Math.floor(limit * 0.3)}`);

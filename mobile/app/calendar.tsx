@@ -1,3 +1,4 @@
+import { showDate, showYmd } from '@synth/shared';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, Pressable, ScrollView, Text } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
@@ -12,6 +13,7 @@ import { DiscoverCalEventsSkeleton } from '../src/components/skeletons/DiscoverC
 import { SearchService, type SearchResult } from '../src/services/searchService';
 import { supabase } from '../src/integrations/supabase/client';
 import { useBrowseLocation } from '../src/contexts/BrowseLocationContext';
+import { useInterested } from '../src/contexts/InterestedContext';
 import { toLocalYmd } from '../src/utils/localYmd';
 import { EMPTY_CALENDAR_TASTE, loadCalendarTaste, rankCalendarDayEvents, type CalendarTaste } from '@synth/shared';
 
@@ -31,10 +33,14 @@ export default function CalendarScreen() {
   const [calYear, setCalYear] = useState(now.getFullYear());
   const [selection, setSelection] = useState<CalDaySelection | null>(null);
   const [scope, setScope] = useState<Scope>('all');
+  const [savedFailed, setSavedFailed] = useState(false);
   const [nearbyByDate, setNearbyByDate] = useState<Record<string, SearchResult[]>>({});
   const [savedByDate, setSavedByDate] = useState<Record<string, SearchResult[]>>({});
   const [loading, setLoading] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+
+  const { isInterested, loading: interestedLoading } = useInterested();
 
   const loadedMonthsRef = useRef<Set<string>>(new Set());
   const locationKeyRef = useRef('');
@@ -59,8 +65,9 @@ export default function CalendarScreen() {
         'event_id, events!inner(id, title, event_date, venue_id, venue_city, venue_state, artist_id, event_media_url, ticket_urls, venues(name), artists(name, image_url))'
       )
       .eq('user_id', userId)
-      .in('relationship_type', ['interested', 'going'])
+      .in('relationship_type', ['interested', 'going', 'maybe'])
       .gte('events.event_date', todayStart.toISOString());
+    setSavedFailed(!!error);
     if (error) {
       console.warn('[Calendar] saved shows:', error.message);
       return;
@@ -69,7 +76,7 @@ export default function CalendarScreen() {
     for (const row of (data ?? []) as any[]) {
       const e = row.events;
       if (!e) continue;
-      const ymd = toLocalYmd(new Date(e.event_date));
+      const ymd = showYmd(e.event_date);
       (byDate[ymd] ??= []).push({
         id: e.id,
         title: e.title,
@@ -92,6 +99,17 @@ export default function CalendarScreen() {
       void loadSaved();
     }, [loadSaved])
   );
+
+  // A heart tapped on this screen marks its day too. The short wait lets the save finish first.
+  const seenInterestedRef = useRef<typeof isInterested | null>(null);
+  useEffect(() => {
+    if (interestedLoading || seenInterestedRef.current === isInterested) return;
+    const first = seenInterestedRef.current === null;
+    seenInterestedRef.current = isInterested;
+    if (first) return;
+    const timer = setTimeout(() => void loadSaved(), 1200);
+    return () => clearTimeout(timer);
+  }, [isInterested, interestedLoading, loadSaved]);
 
   // Followed artists/venues + genre scores, used to put "for you" shows first on a day.
   const [taste, setTaste] = useState<CalendarTaste>(EMPTY_CALENDAR_TASTE);
@@ -123,7 +141,7 @@ export default function CalendarScreen() {
 
     let cancelled = false;
     setLoading(true);
-    setLoadError(null);
+    setLoadFailed(false);
     void SearchService.loadDiscoverCalendarEvents({
       latitude: coords?.latitude ?? null,
       longitude: coords?.longitude ?? null,
@@ -134,7 +152,7 @@ export default function CalendarScreen() {
       .then(({ byDate, error }) => {
         if (cancelled) return;
         setNearbyByDate((prev) => ({ ...prev, ...byDate }));
-        setLoadError(error);
+        setLoadFailed(!!error);
         if (!error) loadedMonthsRef.current.add(monthKey);
       })
       .finally(() => {
@@ -143,7 +161,7 @@ export default function CalendarScreen() {
     return () => {
       cancelled = true;
     };
-  }, [coords?.latitude, coords?.longitude, radiusMiles, calMonth, calYear]);
+  }, [coords?.latitude, coords?.longitude, radiusMiles, calMonth, calYear, retry]);
 
   const daysIn = (byDate: Record<string, SearchResult[]>) => {
     const set = new Set<number>();
@@ -177,7 +195,7 @@ export default function CalendarScreen() {
   );
 
   const jumpTo = (iso: string) => {
-    const d = new Date(iso);
+    const d = showDate(iso) ?? new Date(NaN);
     const target = { year: d.getFullYear(), month: d.getMonth(), day: d.getDate() };
     if (target.year === calYear && target.month === calMonth) {
       setSelection(target);
@@ -188,7 +206,9 @@ export default function CalendarScreen() {
     setCalMonth(target.month);
   };
 
-  const prev = () => (calMonth === 0 ? (setCalMonth(11), setCalYear((y) => y - 1)) : setCalMonth((m) => m - 1));
+  // Only upcoming shows are listed, so the current month is the first one.
+  const atCurrentMonth = calYear === now.getFullYear() && calMonth === now.getMonth();
+  const prev = () => (atCurrentMonth ? undefined : calMonth === 0 ? (setCalMonth(11), setCalYear((y) => y - 1)) : setCalMonth((m) => m - 1));
   const next = () => (calMonth === 11 ? (setCalMonth(0), setCalYear((y) => y + 1)) : setCalMonth((m) => m + 1));
 
   return (
@@ -219,11 +239,25 @@ export default function CalendarScreen() {
           </View>
         </View>
 
+        {savedFailed ? (
+          <View style={styles.savedFailed} accessibilityRole="alert">
+            <SynthText variant="meta" style={styles.savedFailedTxt}>Could not load the shows you saved.</SynthText>
+            <Pressable onPress={() => void loadSaved()} accessibilityRole="button" style={styles.savedReload}>
+              <Text style={styles.scopeTxtOn}>Reload saved shows</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
         <SynthText variant="meta" color="secondary" style={styles.hint}>
           {coords ? `Shows within ${radiusMiles} miles. Pink days have shows you saved.` : 'Pink days have shows you saved.'}
         </SynthText>
-        {loadError ? (
-          <SynthText variant="meta" style={styles.error}>Could not load events: {loadError}</SynthText>
+        {loadFailed && scope === 'all' ? (
+          <View style={styles.errorRow} accessibilityRole="alert">
+            <SynthText variant="meta">Could not load shows near you.</SynthText>
+            <Pressable onPress={() => setRetry((n) => n + 1)} accessibilityRole="button" style={styles.retryBtn}>
+              <Text style={styles.retryTxt}>Try again</Text>
+            </Pressable>
+          </View>
         ) : null}
 
         <MonthCalendar
@@ -259,7 +293,9 @@ export default function CalendarScreen() {
             {loading ? (
               <DiscoverCalEventsSkeleton />
             ) : dayEvents.length === 0 ? (
-              <SynthText variant="meta" color="secondary">No shows on this date.</SynthText>
+              loadFailed && scope === 'all' ? null : (
+                <SynthText variant="meta" color="secondary">No shows on this date.</SynthText>
+              )
             ) : (
               dayEvents.map((ev) => (
                 <EventCard
@@ -285,7 +321,7 @@ export default function CalendarScreen() {
             {nextSaved.map((ev) => (
               <Pressable key={ev.id} onPress={() => jumpTo(ev.event_date)} style={styles.mini}>
                 <Text style={styles.miniDate}>
-                  {new Date(ev.event_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toUpperCase()}
+                  {(showDate(ev.event_date) ?? new Date(NaN)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toUpperCase()}
                 </Text>
                 <Text style={styles.miniTitle} numberOfLines={1}>
                   {ev.artist_name || ev.title}
@@ -318,6 +354,9 @@ const styles = StyleSheet.create({
   iconBtn: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
   title: { flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '700', color: SynthTokens.colors.neutral900 },
   scroll: { padding: SynthTokens.spacing.md, gap: 12 },
+  savedFailed: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 },
+  savedFailedTxt: { flexShrink: 1 },
+  savedReload: { minHeight: 44, justifyContent: 'center' },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
   scope: { flexDirection: 'row', padding: 3, borderRadius: 999, backgroundColor: SynthTokens.colors.neutral100 },
   scopeBtn: { height: 30, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center' },
@@ -325,7 +364,9 @@ const styles = StyleSheet.create({
   scopeTxt: { fontSize: 13, fontWeight: '700', color: SynthTokens.colors.neutral600 },
   scopeTxtOn: { color: PINK },
   hint: { fontSize: 14 },
-  error: { color: PINK },
+  errorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  retryBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  retryTxt: { color: PINK, fontWeight: '700', fontSize: 14 },
   results: { gap: 8, marginTop: 4 },
   resultsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   resultsTitle: { fontWeight: '700', fontSize: 15, marginBottom: 4 },

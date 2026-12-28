@@ -13,6 +13,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SynthText } from '../src/components/SynthText';
+import { LoadFailed } from '../src/components/LoadFailed';
 import { SynthTokens } from '../src/tokens/SynthTokens';
 import { supabase } from '../src/integrations/supabase/client';
 import { getFriendsForProfile, type ProfileFriend } from '../src/services/friendsService';
@@ -25,6 +26,7 @@ export default function ProfileFriendsScreen() {
   const [friends, setFriends] = useState<ProfileFriend[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
     const {
@@ -37,8 +39,13 @@ export default function ProfileFriendsScreen() {
       setRefreshing(false);
       return;
     }
-    const list = await getFriendsForProfile(user.id);
-    setFriends(list);
+    try {
+      setFriends(await getFriendsForProfile(user.id));
+      setFailed(false);
+    } catch (e) {
+      console.warn('[profileFriends]', e);
+      setFailed(true);
+    }
     setLoading(false);
     setRefreshing(false);
   }, []);
@@ -72,9 +79,13 @@ export default function ProfileFriendsScreen() {
             <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} tintColor={PINK} />
           }
           ListEmptyComponent={
-            <SynthText variant="body" color="secondary" style={styles.empty}>
-              No friends yet. Send requests from Discover or suggestions on your profile.
-            </SynthText>
+            failed ? (
+              <LoadFailed message="Could not load your friends." onRetry={() => { setLoading(true); void load(); }} />
+            ) : (
+              <SynthText variant="body" color="secondary" style={styles.empty}>
+                No friends yet. Search for people you know, or use the suggestions on your profile.
+              </SynthText>
+            )
           }
           renderItem={({ item }) => (
             <Pressable

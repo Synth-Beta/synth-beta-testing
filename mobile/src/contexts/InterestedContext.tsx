@@ -75,18 +75,12 @@ export function InterestedProvider({ children }: { children: React.ReactNode }) 
     useEffect(() => {
         let cancelled = false;
 
-        supabase.auth.getSession().then(({ data: { session } }) => {
-            const user = session?.user ?? null;
-            if (cancelled || !user) { setLoading(false); return; }
-            userIdRef.current = user.id;
-            void load(user.id);
-        });
-
-        const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
             if (cancelled) return;
             const uid = session?.user?.id ?? null;
-            // Hourly token refreshes and profile updates don't change who is signed in.
-            if (uid && uid === userIdRef.current && (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED')) return;
+            // INITIAL_SESSION always fires on mount; token refreshes and profile updates
+            // don't change who is signed in. Load once per person.
+            if (uid && uid === userIdRef.current) return;
             userIdRef.current = uid;
             if (uid) {
                 setLoading(true);

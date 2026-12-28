@@ -9,6 +9,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
+import { showTimeToIso } from '../scripts/sync-helpers.mjs';
 
 class JambaseSyncService {
   constructor() {
@@ -57,8 +58,8 @@ class JambaseSyncService {
    * Missing or invalid startDate returns false — same as feed exclusion (no dead rows).
    */
   isUpcomingEvent(jambaseEvent) {
-    if (!jambaseEvent?.startDate) return false;
-    const start = new Date(jambaseEvent.startDate);
+    if (!showTimeToIso(jambaseEvent?.startDate)) return false;
+    const start = new Date(showTimeToIso(jambaseEvent.startDate));
     if (Number.isNaN(start.getTime())) return false;
     const today = new Date();
     today.setUTCHours(0, 0, 0, 0);
@@ -314,11 +315,11 @@ class JambaseSyncService {
     if (jambaseEvent.doorTime) {
       const doorTimeStr = jambaseEvent.doorTime.trim();
       if (doorTimeStr.includes('T') || doorTimeStr.includes('-')) {
-        doorsTime = new Date(doorTimeStr).toISOString();
+        doorsTime = showTimeToIso(doorTimeStr);
       } else if (jambaseEvent.startDate) {
         // Combine with startDate
         const datePart = jambaseEvent.startDate.split('T')[0];
-        doorsTime = new Date(`${datePart}T${doorTimeStr}`).toISOString();
+        doorsTime = showTimeToIso(`${datePart}T${doorTimeStr}`);
       }
     }
 
@@ -370,7 +371,7 @@ class JambaseSyncService {
       title: jambaseEvent.name || `${headliner?.name || 'Unknown Artist'} Live`,
       artist_id: artistUuid || null,
       venue_id: venueUuid || null,
-      event_date: jambaseEvent.startDate ? new Date(jambaseEvent.startDate).toISOString() : new Date().toISOString(),
+      event_date: showTimeToIso(jambaseEvent.startDate) ?? new Date().toISOString(),
       doors_time: doorsTime,
       description: jambaseEvent.description || null,
       genres: Array.isArray(headliner?.genre) ? headliner.genre : (headliner?.genre ? [headliner.genre] : null),

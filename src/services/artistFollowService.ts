@@ -359,9 +359,7 @@ export class ArtistFollowService {
       });
 
       if (followsError) {
-        console.error('❌ Error fetching artist follows:', followsError);
-        console.error('❌ Error details:', JSON.stringify(followsError, null, 2));
-        return [];
+        throw followsError;
       }
 
       if (!follows || follows.length === 0) {
@@ -386,8 +384,7 @@ export class ArtistFollowService {
         .in('id', artistIds);
 
       if (artistsError) {
-        console.error('Error fetching artist details:', artistsError);
-        return [];
+        throw artistsError;
       }
 
       // Create a map of artist_id -> artist data
@@ -525,8 +522,7 @@ export class ArtistFollowService {
       return validResults;
     } catch (error) {
       console.error('Error getting followed artists:', error);
-      // Return empty array instead of throwing to prevent blocking the UI
-      return [];
+      throw error;
     }
   }
 

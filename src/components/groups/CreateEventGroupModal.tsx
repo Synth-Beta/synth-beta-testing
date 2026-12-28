@@ -3,6 +3,7 @@
  * Create community groups for events with integrated chat
  */
 
+import { showDate } from '@synth/shared';
 import React, { useState } from 'react';
 import {
   Dialog,
@@ -104,7 +105,7 @@ const [isSubmitting, setIsSubmitting] = useState(false);
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return (showDate(dateString) ?? new Date(NaN)).toLocaleDateString('en-US', {
       weekday: 'long',
       month: 'long',
       day: 'numeric',

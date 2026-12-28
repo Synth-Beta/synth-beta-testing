@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -9,13 +9,13 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
+import { showToast } from '../Toast';
 import { Check, UserPlus, X } from 'lucide-react-native';
 import { createFriendRequest } from '@synth/shared';
 import { supabase } from '../../integrations/supabase/client';
 import { SynthTokens } from '../../tokens/SynthTokens';
 import type { FriendSuggestion } from '../../services/homeFeedService';
 import { PressableScale } from '../../motion/PressableScale';
-import { SkeletonBox } from '../skeletons';
 
 interface FriendSuggestionsRailProps {
   suggestions: FriendSuggestion[];
@@ -26,61 +26,12 @@ const VISIBLE_SUGGESTION_COUNT = 5;
 
 export const FriendSuggestionsRail: React.FC<FriendSuggestionsRailProps> = ({ suggestions }) => {
   const router = useRouter();
-  const [exclusionsLoaded, setExclusionsLoaded] = useState(false);
   const [excludedUserIds, setExcludedUserIds] = useState<Set<string>>(new Set());
   const [sentUserIds, setSentUserIds] = useState<Set<string>>(new Set());
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [dismissedUserIds, setDismissedUserIds] = useState<Set<string>>(new Set());
 
-  useEffect(() => {
-    if (suggestions.length === 0) {
-      setExclusionsLoaded(true);
-      return;
-    }
-    setExclusionsLoaded(false);
-
-    const run = async () => {
-      try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-        const user = session?.user ?? null;
-        if (!user) {
-          setExclusionsLoaded(true);
-          return;
-        }
-        const userIds = suggestions.map(s => s.user_id);
-
-        const { data: sent } = await supabase
-          .from('user_relationships')
-          .select('related_user_id')
-          .eq('user_id', user.id)
-          .eq('relationship_type', 'friend')
-          .in('status', ['pending', 'accepted'])
-          .in('related_user_id', userIds);
-
-        const { data: received } = await supabase
-          .from('user_relationships')
-          .select('user_id')
-          .eq('related_user_id', user.id)
-          .eq('relationship_type', 'friend')
-          .in('status', ['pending', 'accepted'])
-          .in('user_id', userIds);
-
-        const excluded = new Set<string>();
-        sent?.forEach(r => excluded.add(r.related_user_id));
-        received?.forEach(r => excluded.add(r.user_id));
-        setExcludedUserIds(excluded);
-      } catch {
-        setExcludedUserIds(new Set());
-      } finally {
-        setExclusionsLoaded(true);
-      }
-    };
-
-    void run();
-  }, [suggestions]);
-
+  // `suggestions` already leaves out friends and pending requests (getSimilarUsersToFriend).
   const visible = suggestions
     .filter(s => !excludedUserIds.has(s.user_id) && !dismissedUserIds.has(s.user_id))
     .slice(0, VISIBLE_SUGGESTION_COUNT);
@@ -103,6 +54,7 @@ export const FriendSuggestionsRail: React.FC<FriendSuggestionsRailProps> = ({ su
       try {
         const result = await createFriendRequest(supabase, userId);
         if (!result.ok && result.kind === 'network') {
+          showToast('Check your connection and try again.', { title: 'Could not send request' });
           return;
         }
         setSentUserIds(prev => new Set(prev).add(userId));
@@ -135,19 +87,6 @@ export const FriendSuggestionsRail: React.FC<FriendSuggestionsRailProps> = ({ su
     if (genres > 0) return `${genres} shared genre${genres !== 1 ? 's' : ''}`;
     return s.connection_depth === 2 ? 'Friend of a friend' : '';
   };
-
-  if (!exclusionsLoaded) {
-    return (
-      <View style={styles.section}>
-        <Text style={styles.label}>People you may know</Text>
-        <View style={[styles.row, styles.skeletonRow]}>
-          {[0, 1, 2].map(i => (
-            <SkeletonBox key={i} width={CARD_W} height={CARD_H} borderRadius={14} />
-          ))}
-        </View>
-      </View>
-    );
-  }
 
   if (visible.length === 0) {
     return null;
@@ -237,10 +176,6 @@ const styles = StyleSheet.create({
     color: SynthTokens.colors.neutral600,
     paddingHorizontal: SynthTokens.spacing.md,
     marginBottom: 8,
-  },
-  skeletonRow: {
-    flexDirection: 'row',
-    overflow: 'hidden',
   },
   row: {
     paddingHorizontal: SynthTokens.spacing.md,

@@ -33,12 +33,6 @@ export interface EventDetail {
     tour_name?: string | null;
 }
 
-export interface FriendAttending {
-    id: string;
-    name: string;
-    avatar_url?: string;
-}
-
 const EVENT_UUID_RE =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -335,54 +329,6 @@ export class EventService {
         } catch (error) {
             console.error('Error fetching event detail:', error);
             return null;
-        }
-    }
-
-    /**
-     * Get friends who are going to this event
-     */
-    static async getFriendsAttending(eventId: string, userId: string): Promise<FriendAttending[]> {
-        try {
-            const canonicalEventId = await this.resolveEventQueryId(eventId);
-            if (!canonicalEventId) return [];
-
-            // 1. Get friends
-            // Either column can hold me: every other friends query matches both directions.
-            const { data: friends } = await supabase
-                .from('user_relationships')
-                .select('user_id, related_user_id')
-                .or(`user_id.eq.${userId},related_user_id.eq.${userId}`)
-                .eq('status', 'accepted')
-                .eq('relationship_type', 'friend');
-
-            if (!friends || friends.length === 0) return [];
-
-            const friendIds = friends.map(f => (f.user_id === userId ? f.related_user_id : f.user_id));
-
-            // 2. Get subset of friends going to this event
-            const { data: attending, error } = await supabase
-                .from('user_event_relationships')
-                .select(`
-          user_id,
-          users:user_id (
-            name,
-            avatar_url
-          )
-        `)
-                .eq('event_id', canonicalEventId)
-                .eq('relationship_type', 'going')
-                .in('user_id', friendIds);
-
-            if (error) throw error;
-
-            return (attending || []).map((rel: any) => ({
-                id: rel.user_id,
-                name: rel.users?.name || 'Friend',
-                avatar_url: rel.users?.avatar_url || undefined,
-            }));
-        } catch (error) {
-            console.error('Error fetching friends attending:', error);
-            return [];
         }
     }
 

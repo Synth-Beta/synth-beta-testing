@@ -8,9 +8,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { trackInteraction } from '@/services/interactionTrackingService';
 
 interface VenueFollowButtonProps {
+  venueId: string;
   venueName: string;
-  venueCity?: string;
-  venueState?: string;
   userId: string;
   variant?: 'default' | 'outline' | 'ghost' | 'secondary';
   size?: 'default' | 'sm' | 'lg' | 'icon';
@@ -22,12 +21,10 @@ interface VenueFollowButtonProps {
 /**
  * Venue follow button component
  * Handles following/unfollowing venues with real-time updates
- * Uses NAME-BASED matching (not IDs)
  */
 export function VenueFollowButton({
+  venueId,
   venueName,
-  venueCity,
-  venueState,
   userId,
   variant = 'outline',
   size = 'sm',
@@ -38,24 +35,20 @@ export function VenueFollowButton({
   const [isFollowing, setIsFollowing] = useState(false);
   const [followerCount, setFollowerCount] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
 // Load follow status and stats
   const loadFollowStatus = React.useCallback(async () => {
-    if (!userId || !venueName) return;
+    if (!userId || !venueId) return;
 
     try {
-      const stats = await VenueFollowService.getVenueFollowStatsByName(
-        venueName,
-        venueCity,
-        venueState,
-        userId
-      );
+      const stats = await VenueFollowService.getVenueFollowStats(venueId, userId);
 
       setIsFollowing(stats.is_following);
       setFollowerCount(stats.follower_count);
     } catch (error) {
       console.error('Error loading venue follow status:', error);
     }
-  }, [venueName, venueCity, venueState, userId]);
+  }, [venueId, userId]);
 
   useEffect(() => {
     void loadFollowStatus();
@@ -68,14 +61,9 @@ export function VenueFollowButton({
     const channel = VenueFollowService.subscribeToVenueFollows(
       userId,
       (follow, event) => {
-        // DELETE payloads carry no venue name, so any unfollow re-reads this venue's status.
+        // DELETE payloads carry no venue, so any unfollow re-reads this venue's status.
         // Re-reading (not +1/-1) also stops our own click from being counted twice.
-        const isOurVenue =
-          follow.venue_name.toLowerCase() === venueName.toLowerCase() &&
-          (!venueCity || follow.venue_city?.toLowerCase() === venueCity.toLowerCase()) &&
-          (!venueState || follow.venue_state?.toLowerCase() === venueState.toLowerCase());
-
-        if (event === 'DELETE' || isOurVenue) {
+        if (event === 'DELETE' || follow.venue_id === venueId) {
           void loadFollowStatus();
         }
       }
@@ -84,7 +72,7 @@ export function VenueFollowButton({
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [userId, venueName, venueCity, venueState, loadFollowStatus]);
+  }, [userId, venueId, loadFollowStatus]);
 
   const handleToggleFollow = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -94,80 +82,25 @@ export function VenueFollowButton({
       return;
     }
 
-    if (!venueName) {
-      return;
-    }
-
     setLoading(true);
+    setFailed(false);
 
     try {
       const newIsFollowing = !isFollowing;
-      
-      // Get venue ID before following (needed for chat joining)
-      let venueId: string | null = null;
-      if (newIsFollowing) {
-        venueId = await VenueFollowService.getVenueIdByName(venueName, venueCity, venueState);
-      }
-      
-      await VenueFollowService.setVenueFollowByName(
-        userId,
-        venueName,
-        venueCity,
-        venueState,
-        newIsFollowing
-      );
-
+      await VenueFollowService.setVenueFollow(userId, venueId, newIsFollowing);
       setIsFollowing(newIsFollowing);
       setFollowerCount(prev => newIsFollowing ? prev + 1 : Math.max(0, prev - 1));
-
-      // If following, automatically join the venue's verified chat
-      if (newIsFollowing && venueId) {
-        try {
-          console.log('🟢 VenueFollowButton: User followed venue, joining verified chat...', {
-            venueId,
-            venueName,
-            venueCity,
-            venueState,
-            userId
-          });
-          
-          await VerifiedChatService.joinOrOpenVerifiedChat(
-            'venue',
-            venueId,
-            venueName,
-            userId
-          );
-          console.log('🟢 VenueFollowButton: Successfully joined venue verified chat');
-        } catch (error) {
-          // Don't fail the follow action if chat join fails
-          console.error('⚠️ VenueFollowButton: Error joining venue verified chat (non-fatal):', error);
-        }
-      } else if (newIsFollowing && !venueId) {
-        // Fallback: try using venue name as entity_id
-        try {
-          console.log('🟡 VenueFollowButton: No venueId found, using venue name as entity_id');
-          await VerifiedChatService.joinOrOpenVerifiedChat(
-            'venue',
-            venueName,
-            venueName,
-            userId
-          );
-          console.log('🟢 VenueFollowButton: Successfully joined venue verified chat (using name)');
-        } catch (error) {
-          console.error('⚠️ VenueFollowButton: Error joining venue verified chat with name (non-fatal):', error);
-        }
-      }
-
-      const locationStr = venueCity && venueState 
-        ? ` in ${venueCity}, ${venueState}` 
-        : venueCity 
-          ? ` in ${venueCity}`
-          : '';
-
       onFollowChange?.(newIsFollowing);
+
+      // Following also joins the venue's verified chat; the follow stands if that fails.
+      if (newIsFollowing) {
+        await VerifiedChatService.joinOrOpenVerifiedChat('venue', venueId, venueName, userId)
+          .catch((error) => console.error('Error joining venue verified chat (non-fatal):', error));
+      }
     } catch (error) {
       console.error('Error toggling venue follow:', error);
-      } finally {
+      setFailed(true);
+    } finally {
       setLoading(false);
     }
   };
@@ -184,6 +117,7 @@ export function VenueFollowButton({
   }
 
   return (
+    <>
     <Button
       variant={isFollowing ? 'default' : variant}
       size={size}
@@ -205,6 +139,8 @@ export function VenueFollowButton({
         {showFollowerCount && followerCount > 0 && ` (${followerCount})`}
       </span>
     </Button>
+    {failed ? <p role="alert" className="text-sm text-destructive">Could not save. Please try again.</p> : null}
+    </>
   );
 }
 

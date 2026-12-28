@@ -1,3 +1,4 @@
+import { showDate, showYmd } from '@synth/shared';
 import React, { useCallback, useState } from 'react';
 import { StyleSheet, View, Pressable, Dimensions, Text, Linking, Alert, Image } from 'react-native';
 import { PressableScale } from '../../motion';
@@ -102,9 +103,8 @@ export const EventCard: React.FC<EventCardProps> = ({
 
   const formattedDate = (() => {
     if (!event_date) return 'Date TBA';
-    const d = new Date(event_date);
-    const t = d.getTime();
-    if (!Number.isFinite(t)) return 'Date TBA';
+    const d = showDate(event_date);
+    if (!d) return 'Date TBA';
     return d.toLocaleDateString('en-US', {
       weekday: 'short',
       month: 'short',
@@ -115,7 +115,7 @@ export const EventCard: React.FC<EventCardProps> = ({
 
   // Web-style date badge on the image: MON / day / weekday.
   const dateBadge = (() => {
-    const d = event_date ? new Date(event_date) : null;
+    const d = showDate(event_date);
     if (!d || !Number.isFinite(d.getTime())) return null;
     return {
       month: d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
@@ -179,7 +179,7 @@ export const EventCard: React.FC<EventCardProps> = ({
     const params = new URLSearchParams();
     if (artist_id) params.set('prefillArtistId', artist_id);
     if (venue_id) params.set('prefillVenueId', venue_id);
-    if (event_date) params.set('prefillDate', event_date.split('T')[0]);
+    if (event_date) params.set('prefillDate', showYmd(event_date));
     router.push(`/review-compose?${params.toString()}` as any);
   }, [artist_id, venue_id, event_date, router]);
 

@@ -37,6 +37,7 @@ export default function ChatListScreen() {
   const [chats, setChats] = useState<ChatThread[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const router = useRouter();
   const navigation = useTabNavigation();
@@ -56,15 +57,13 @@ export default function ChatListScreen() {
     }
 
     const data = await ChatService.getChats(user.id);
+    setLoadFailed(!data);
     if (data) setChats(data);
     setLoading(false);
     setRefreshing(false);
   }, []);
 
-  useEffect(() => {
-    void loadChats();
-  }, [loadChats]);
-
+  // Also runs on first open, so there is no separate mount load.
   useFocusEffect(
     useCallback(() => {
       void loadChats();
@@ -99,6 +98,7 @@ export default function ChatListScreen() {
           if (!user) return;
           const ok = await ChatService.leaveChat(item.id, user.id);
           if (ok) setChats(prev => prev.filter(c => c.id !== item.id));
+          else Alert.alert('Could not remove chat', 'Please try again.');
         },
       },
     ]);
@@ -215,8 +215,13 @@ export default function ChatListScreen() {
           !loading ? (
             <View style={styles.empty}>
               <SynthText variant="body" color="secondary">
-                No conversations yet.
+                {loadFailed ? 'Could not load your chats.' : 'No conversations yet.'}
               </SynthText>
+              {loadFailed ? (
+                <Pressable onPress={onRefresh} accessibilityRole="button" style={styles.retryBtn}>
+                  <Text style={styles.retryText}>Try again</Text>
+                </Pressable>
+              ) : null}
             </View>
           ) : null
         }
@@ -226,6 +231,8 @@ export default function ChatListScreen() {
 }
 
 const styles = StyleSheet.create({
+  retryBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 },
+  retryText: { color: PINK, fontWeight: '700', fontSize: 16 },
   container: {
     flex: 1,
     backgroundColor: SynthTokens.colors.neutral0,

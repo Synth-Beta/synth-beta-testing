@@ -1,10 +1,10 @@
+import { showYmd } from '@synth/shared';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 import { Card, CardContent } from '@/components/ui/card';
-import { useToast } from '@/hooks/use-toast';
 import type { JamBaseEvent } from '@/types/eventTypes';
 import { useReviewForm, REVIEW_FORM_TOTAL_STEPS, getTotalSteps, type ReviewImageItem } from '@/hooks/useReviewForm';
 import { ReviewService, type ReviewData, type UserReview, type PublicReviewWithProfile } from '@/services/reviewService';
@@ -27,7 +27,7 @@ import { AttendeeSelector } from '@/components/reviews/AttendeeSelector';
 import { useAuth } from '@/hooks/useAuth';
 import { logger } from '@/utils/logger';
 import { showTicketStub } from '@/components/passport/TicketStub';
-import { toBaseStep, withOpenerStepLabel, openerReviewFields, OPENER_SUGGESTIONS } from '@synth/shared';
+import { toBaseStep, withOpenerStepLabel, openerReviewFields, OPENER_SUGGESTIONS, OtherNightReviewError } from '@synth/shared';
 
 const ARTIST_SUGGESTIONS: CategoryConfig['suggestions'] = [
   { id: 'artist-electric', label: 'Electric energy', description: 'The band fed off the crowd with nonstop energy.', sentiment: 'positive' },
@@ -115,7 +115,8 @@ interface EventReviewFormProps {
 }
 
 export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose }: EventReviewFormProps) {
-  const { toast } = useToast();
+  // Shown above the Back/Next buttons: consumer web draws no pop-up messages.
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const { user } = useAuth();
   const {
     formData,
@@ -398,10 +399,6 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
             },
           });
           logger.debug('Submitted request for missing event:', insertPayload.title);
-          toast({
-            title: "Event Request Submitted",
-            description: "Your event request has been submitted for review. You can still write your review, but the event will need to be approved first.",
-          });
         } catch (error) {
           logger.error('Error submitting event request:', error);
           // Don't throw - allow user to continue with review
@@ -473,8 +470,8 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
           const eventDateFromReview = (review as any).Event_date
             ? String((review as any).Event_date).split('T')[0]
             : eventDetails?.event_date
-            ? String(eventDetails.event_date).split('T')[0]
-            : (event?.event_date ? String(event.event_date).split('T')[0] : (review.created_at || '').split('T')[0]);
+            ? showYmd(eventDetails.event_date)
+            : (event?.event_date ? showYmd(event.event_date) : (review.created_at || '').split('T')[0]);
 
           // Normalize attendees: DB stores as TEXT[] (JSON strings), but the form expects attendee objects
           const attendees = Array.isArray((review as any).attendees)
@@ -539,12 +536,12 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
           // Pre-populate selected artist and venue from event details
           try {
             const approxArtist = eventDetails?.artist_name || (event as any)?.artist_name || (event as any)?.artist?.name;
-            const approxArtistId = eventDetails?.artist_id || (event as any)?.artist_id || (event as any)?.artist?.id;
+            const approxArtistId = eventDetails?.artist_id || (review as any).artist_id || (event as any)?.artist_id || (event as any)?.artist?.id;
             const approxVenue = eventDetails?.venue_name || (event as any)?.venue_name || (event as any)?.venue?.name;
             const approxVenueId = eventDetails?.venue_id || review.venue_id || (event as any)?.venue?.id;
             const eventDateFromEvent = eventDetails?.event_date 
-              ? String(eventDetails.event_date).split('T')[0] 
-              : ((event as any)?.event_date ? String((event as any).event_date).split('T')[0] : null);
+              ? showYmd(eventDetails.event_date) 
+              : ((event as any)?.event_date ? showYmd((event as any).event_date) : null);
             
             const selectedArtist = approxArtist
               ? ({ 
@@ -599,7 +596,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
             const selectedVenue = approxVenue
               ? ({ id: approxVenueId || `manual-${approxVenue}`, name: approxVenue, is_from_database: !!approxVenueId } as any)
               : null;
-            const eventDate = approxDate ? String(approxDate).split('T')[0] : '';
+            const eventDate = showYmd(approxDate);
 
             setFormData({
               reviewType: 'event',
@@ -628,29 +625,8 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [event?.id, userId]);
 
-  const handleSaveDraft = async () => {
-    // Manual save trigger - auto-save is already happening, but this forces immediate save
-    logger.debug('💾 Manual save triggered (auto-save is already enabled)');
-    setIsSaving(true);
-    try {
-      await manualSave();
-      toast({
-        title: "Draft Saved",
-        description: "Your draft has been saved! (Auto-save is also active)",
-        variant: "default",
-      });
-      setLastSaveTime(new Date());
-    } catch (error) {
-      logger.error('❌ Error in manual save:', error);
-      toast({
-        title: "Save Failed",
-        description: "Failed to save draft. Auto-save will retry automatically.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsSaving(false);
-    }
-  };
+  // The message belongs to the step it was raised on.
+  useEffect(() => setSubmitError(null), [currentStep]);
 
   const submittingRef = useRef(false);
   // Guard wraps the whole submit: setLoading(true) only runs after validation awaits, so a
@@ -665,8 +641,9 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
     }
   };
   const handleSubmitInner = async () => {
+    setSubmitError(null);
     if (!userId) {
-      toast({ title: 'Authentication Required', description: 'Please log in to submit a review.', variant: 'destructive' });
+      setSubmitError('Sign in to post a review.');
       return;
     }
 
@@ -778,12 +755,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
         ? validationErrors[0]
         : `Please complete the following:\n• ${validationErrors.join('\n• ')}`;
       
-      toast({ 
-        title: 'Incomplete Review', 
-        description: errorMessage, 
-        variant: 'destructive',
-        duration: 6000 // Show longer for multiple errors
-      });
+      setSubmitError(errorMessage);
       return;
     }
 
@@ -795,9 +767,14 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
       logger.debug('🔍 EventReviewForm: Artist resolution - candidate:', artistCandidate, 'jambaseArtistId:', jambaseArtistId);
       if (jambaseArtistId) {
         logger.debug('🔍 EventReviewForm: Looking up artist with jambaseArtistId:', jambaseArtistId);
+        // The picked artist's own id first: a name search can land on another artist with the same name.
+        if (isValidUUID(artistCandidate?.id)) {
+          const { data: artistById } = await supabase.from('artists').select('id').eq('id', artistCandidate.id).maybeSingle();
+          artistProfileId = artistById?.id;
+        }
         // Try to find artist by identifier or name
         // Use identifier column or external_identifiers jsonb to find artist
-        if (artistCandidate?.identifier) {
+        if (!artistProfileId && artistCandidate?.identifier) {
           const { data: artistByIdentifier } = await supabase
             .from('artists')
           .select('id')
@@ -1277,9 +1254,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
         // Track form submission with review entity type
         trackInteraction.formSubmit('review', reviewEntityId, true, formSubmitMetadata, reviewEntityUuid);
       } catch {}
-      if (existingReview) {
-        toast({ title: 'Review updated', description: 'Your changes are saved.' });
-      } else {
+      if (!existingReview) {
         // The end of the main flow gets a moment: the show lands in the passport as a ticket stub.
         showTicketStub({
           artist: formData.selectedArtist?.name || formData.selectedVenue?.name || 'Your show',
@@ -1305,7 +1280,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       logger.error('Error submitting review:', e);
-      toast({ title: 'Error', description: `Failed to submit review: ${msg}`, variant: 'destructive' });
+      setSubmitError(e instanceof OtherNightReviewError ? msg : 'Your review was not saved. Check your connection and try again.');
       // Reset submission flag on error so auto-save can work again
       setIsReviewSubmitted(false);
     } finally {
@@ -1904,6 +1879,11 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
         </div>
 
         <div className="space-y-3 sm:space-y-4 border-t pt-3 sm:pt-4 w-full max-w-full overflow-x-hidden">
+          {submitError && (
+            <p ref={(el) => el?.scrollIntoView({ block: 'nearest' })} role="alert" className="text-sm whitespace-pre-line scroll-mb-4" style={{ color: 'var(--status-error-500)', margin: 0 }}>
+              {submitError}
+            </p>
+          )}
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2 w-full">
             <Button

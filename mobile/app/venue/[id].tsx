@@ -22,6 +22,7 @@ import { ReviewEngagementService } from '../../src/services/reviewEngagementServ
 import { EventService } from '../../src/services/eventService';
 import { VenueFollowService } from '../../src/services/venueFollowService';
 import { JamBaseAttributionInline } from '../../src/components/Feed/JamBaseAttributionInline';
+import { venueScore } from '@synth/shared';
 import { isUuid } from '../../src/utils/isUuid';
 import { SynthMap } from '../../src/components/maps/SynthMap';
 import { pickFeedImageUrlFromPayload, resolveFeedImageUri } from '../../src/utils/eventImages';
@@ -100,7 +101,8 @@ async function fetchUpcomingEventPages(venueIds: string[], offset: number): Prom
       .gte('event_date', todayYmd)
       .order('event_date', { ascending: true })
       .range(from, from + UPCOMING_PAGE_SIZE - 1);
-    if (error || !data?.length) break;
+    if (error) throw error;
+    if (!data?.length) break;
     rows.push(...data);
     if (data.length < UPCOMING_PAGE_SIZE) break;
     from += UPCOMING_PAGE_SIZE;
@@ -131,12 +133,14 @@ export default function VenueDetailScreen() {
   const [hasMoreUpcoming, setHasMoreUpcoming] = useState(false);
   const [loadingAllUpcoming, setLoadingAllUpcoming] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [sessionUserId, setSessionUserId] = useState<string | null>(null);
   const upcomingQueryRef = useRef<{ ids: string[]; name: string } | null>(null);
 
   const load = useCallback(async () => {
     if (!id) return;
     setLoading(true);
+    setLoadFailed(false);
     setHasMoreUpcoming(false);
     upcomingQueryRef.current = null;
     try {
@@ -146,27 +150,31 @@ export default function VenueDetailScreen() {
 
       if (isUuid(raw)) {
         resolvedId = raw;
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from('venues')
           .select('id, name, city, image_url, latitude, longitude')
           .eq('id', raw)
           .maybeSingle();
+        if (error) throw error;
         venue = data;
       } else {
         resolvedId = await EventService.resolveCanonicalVenueId(raw);
         if (resolvedId) {
-          const { data } = await supabase
+          const { data, error } = await supabase
             .from('venues')
             .select('id, name, city, image_url, latitude, longitude')
             .eq('id', resolvedId)
             .maybeSingle();
+          if (error) throw error;
           venue = data;
         } else {
-          const { data } = await supabase
+          const { data, error } = await supabase
             .from('venues')
             .select('id, name, city, image_url, latitude, longitude')
             .ilike('name', raw)
+            .limit(1) // names repeat; two matches would otherwise be an error
             .maybeSingle();
+          if (error) throw error;
           venue = data;
           resolvedId = data?.id ?? null;
         }
@@ -238,7 +246,9 @@ export default function VenueDetailScreen() {
             .order('event_date', { ascending: false })
             .limit(50),
         ]);
+        if (upcomingRes.error) throw upcomingRes.error;
         const upcomingData = upcomingRes.data || [];
+        if (pastRes.error) throw pastRes.error;
         const pastData = pastRes.data || [];
         const allEventsData = [...upcomingData, ...pastData];
 
@@ -327,22 +337,23 @@ export default function VenueDetailScreen() {
         // Average over every public rating, not just the 15 cards shown above.
         // shortcut: first 1000 ratings per query; move to a SQL aggregate for busier pages.
         const ratingQueries = [
-          supabase.from('reviews').select('id, rating')
+          supabase.from('reviews').select('id, rating, venue_rating')
             .in('venue_id', venueUuidsToSearch)
-            .eq('is_public', true).eq('is_draft', false).not('rating', 'is', null).limit(1000),
+            .eq('is_public', true).eq('is_draft', false).limit(1000),
         ];
         if (allEventIds.length > 0) {
           ratingQueries.push(
-            supabase.from('reviews').select('id, rating')
+            supabase.from('reviews').select('id, rating, venue_rating')
               .in('event_id', allEventIds)
-              .eq('is_public', true).eq('is_draft', false).not('rating', 'is', null).limit(1000)
+              .eq('is_public', true).eq('is_draft', false).limit(1000)
           );
         }
         const ratingById = new Map<string, number>();
         try {
           for (const res of await Promise.all(ratingQueries)) {
-            for (const r of (res.data ?? []) as Array<{ id: string; rating: number | null }>) {
-              if (typeof r.rating === 'number') ratingById.set(String(r.id), r.rating);
+            for (const r of res.data ?? []) {
+              const score = venueScore(r);
+              if (score != null) ratingById.set(String(r.id), score);
             }
           }
         } catch {
@@ -350,7 +361,7 @@ export default function VenueDetailScreen() {
         }
         const ratings = ratingById.size > 0
           ? [...ratingById.values()]
-          : reviewRows.filter((r: any) => r.is_public !== false).map(r => r.rating).filter((r): r is number => typeof r === 'number');
+          : reviewRows.filter((r: any) => r.is_public !== false).map(venueScore).filter((r): r is number => r != null);
         setAvgRating(ratings.length > 0 ? ratings.reduce((a, b) => a + b, 0) / ratings.length : null);
 
         // Follower count (only meaningful for canonical venues)
@@ -372,7 +383,7 @@ export default function VenueDetailScreen() {
     } catch (err) {
       // A network throw used to escape as an unhandled rejection and leave a blank page.
       console.warn('[venue] load failed', err);
-      showToast('Check your connection and try again.', { title: 'Could not load' });
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -394,6 +405,8 @@ export default function VenueDetailScreen() {
         });
       }
       setHasMoreUpcoming(false);
+    } catch {
+      showToast('Check your connection and try again.', { title: 'Could not load more shows' });
     } finally {
       setLoadingAllUpcoming(false);
     }
@@ -413,6 +426,7 @@ export default function VenueDetailScreen() {
     if (!ok) {
       setIsFollowing(!next);
       setFollowerCount(c => Math.max(0, next ? c - 1 : c + 1));
+      showToast('Please try again.', { title: next ? 'Could not follow' : 'Could not unfollow' });
     }
     setFollowLoading(false);
   }, [sessionUserId, venueId, isFollowing, followLoading]);
@@ -462,6 +476,13 @@ export default function VenueDetailScreen() {
         {loading ? (
           <View style={styles.centered}>
             <ActivityIndicator color={PINK} />
+          </View>
+        ) : loadFailed ? (
+          <View style={styles.loadFailed} accessibilityRole="alert">
+            <Text style={[styles.emptyMsg, { textAlign: 'center' }]}>Could not load this venue. Check your connection.</Text>
+            <Pressable onPress={() => void load()} style={styles.showMoreBtn} accessibilityRole="button">
+              <Text style={styles.showMoreTxt}>Try again</Text>
+            </Pressable>
           </View>
         ) : (
           <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
@@ -692,6 +713,7 @@ const styles = StyleSheet.create({
   sectionCount: { fontWeight: '400', color: SynthTokens.colors.neutral400 },
   emptyMsg: { fontSize: 15, color: SynthTokens.colors.neutral600 },
   cardsNegMargin: { marginHorizontal: -20 },
+  loadFailed: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, gap: 4 },
   showMoreBtn: { alignItems: 'flex-start', paddingVertical: 12 },
   showMoreTxt: { fontSize: 15, fontWeight: '600', color: PINK },
   mediaGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },

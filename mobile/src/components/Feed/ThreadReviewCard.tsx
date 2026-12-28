@@ -12,7 +12,7 @@ import type { NetworkReview } from '../../services/homeFeedService';
 import { ReviewEngagementService } from '../../services/reviewEngagementService';
 import { EventService } from '../../services/eventService';
 import { ShareToChatModal } from '../share/ShareToChatModal';
-import { reviewQuoteFor, type ReviewMatch } from '@synth/shared';
+import { reviewQuoteFor, type ReviewMatch, showLocalDate } from '@synth/shared';
 
 const { width } = Dimensions.get('window');
 const CARD_WIDTH = width - SynthTokens.spacing.screenMarginX * 2;
@@ -52,7 +52,7 @@ export const ThreadReviewCard: React.FC<ThreadReviewCardProps> = ({ review, curr
 
   const dateBadge = (() => {
     const iso = review.event_info?.event_date;
-    const d = iso ? new Date(iso) : null;
+    const d = showLocalDate(iso);
     if (!d || !Number.isFinite(d.getTime())) return null;
     return {
       month: d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),

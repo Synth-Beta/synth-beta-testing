@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -81,7 +82,7 @@ export default function InviteScreen() {
     ? `${invite.event_title}${invite.event_venue && !invite.event_title.includes(invite.event_venue) ? ` at ${invite.event_venue}` : ''}`
     : null;
   const dateLine = invite?.event_date
-    ? new Date(invite.event_date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+    ? (showDate(invite.event_date) ?? new Date(NaN)).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
     : null;
 
   if (state === 'loading') {

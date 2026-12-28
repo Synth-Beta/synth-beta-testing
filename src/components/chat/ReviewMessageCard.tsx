@@ -1,3 +1,4 @@
+import { showDate } from '@synth/shared';
 import React, { useState, useEffect } from 'react';
 import { Star, Calendar, MapPin } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -99,7 +100,7 @@ export function ReviewMessageCard({
 
   const formatDate = (dateString?: string) => {
     if (!dateString) return '';
-    try { return format(parseISO(dateString), 'EEE, MMM d, yyyy'); }
+    try { return format(showDate(dateString) ?? parseISO(dateString), 'EEE, MMM d, yyyy'); }
     catch { return dateString; }
   };
 

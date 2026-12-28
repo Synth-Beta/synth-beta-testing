@@ -8,7 +8,7 @@ import { UserEventService } from '@/services/userEventService';
 import { fetchEventForModal } from '@/services/eventLookupService';
 import { SimpleEventRecommendationService } from '@/services/simpleEventRecommendationService';
 import { UserVisibilityService } from '@/services/userVisibilityService';
-import { createFriendRequest, rankFriendSuggestionsForRail } from '@synth/shared';
+import { showDate, createFriendRequest, rankFriendSuggestionsForRail } from '@synth/shared';
 import { supabase } from '@/integrations/supabase/client';
 import { HomeFeedHeader, type DateWindow } from './HomeFeedHeader';
 import { MobileHeader } from '@/components/Header/MobileHeader';
@@ -212,6 +212,8 @@ export const HomeFeed: React.FC<HomeFeedProps> = ({
     .map(ne => ({
     event_id: ne.event_id,
     title: ne.title,
+    artist_id: ne.artist_id,
+    venue_id: ne.venue_id,
     artist_name: ne.artist_name,
     venue_name: ne.venue_name,
     venue_city: ne.venue_city,
@@ -1113,7 +1115,7 @@ interface FriendEventInterest {
           console.log(`🔍 [FILTER] Event ${index} filtered out: no event_date`);
           return false;
         }
-        const eventDate = new Date(event.event_date);
+        const eventDate = showDate(event.event_date) ?? new Date(NaN);
         if (filterState.dateRange.from && eventDate < filterState.dateRange.from) {
           console.log(`🔍 [FILTER] Event ${index} filtered out: before date range`, eventDate);
           return false;
@@ -1329,14 +1331,8 @@ interface FriendEventInterest {
       } else if (result.kind === 'business') {
         shouldRemove = true;
       } else {
-        console.error('Network error sending friend request:', result.message);
-        return;
+        throw new Error(result.message || 'Friend request not sent');
       }
-    } catch (error: any) {
-      if (!shouldRemove) {
-        return;
-      }
-      console.error('Error sending friend request:', error);
     } finally {
       // Always clear sending state, even on network errors
       setSendingFriendRequests(prev => {

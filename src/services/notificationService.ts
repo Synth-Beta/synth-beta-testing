@@ -1,4 +1,7 @@
-import { deleteExpiredFriendAcceptedNotifications as deleteExpiredFriendAcceptedShared } from '@synth/shared';
+import {
+  FRIENDS_HUB_NOTIFICATION_TYPES,
+  deleteExpiredFriendAcceptedNotifications as deleteExpiredFriendAcceptedShared,
+} from '@synth/shared';
 import { supabase } from '@/integrations/supabase/client';
 import type { 
   Notification, 
@@ -11,96 +14,24 @@ import { cacheService, CacheKeys, CacheTTL } from './cacheService';
 
 export class NotificationService {
   /**
-   * Dedupe notifications defensively.
-   *
-   * Why:
-   * - Some DB views/joins can return duplicate rows.
-   * - We can also end up with multiple friend_request notifications from the same sender
-   *   (stale rows from older requests, resend edge-cases, etc).
-   *
-   * Strategy:
-   * - Always dedupe by notification `id` first.
-   * - Additionally, for `friend_request`, keep only the most recent notification per sender.
+   * One row per notification, and only the newest friend request per person. Nothing else is
+   * merged: the database already folds repeats together, so rows about the same show or the
+   * same review are different news, and a hidden row still counts in the unread badge.
    */
   private static dedupeNotifications(
     notifications: NotificationWithDetails[]
   ): NotificationWithDetails[] {
-    const byId = new Map<string, NotificationWithDetails>();
-    for (const n of notifications) {
-      if (!n?.id) continue;
-      if (!byId.has(n.id)) byId.set(n.id, n);
-    }
-
-    const unique = Array.from(byId.values());
-
-    const getLogicalKey = (n: NotificationWithDetails): string => {
-      const type = n.type ?? 'unknown';
-      const data = (n.data ?? {}) as Record<string, any>;
-
-      if (type === 'friend_request') {
-        const senderId =
-          data?.sender_id ?? data?.actor_user_id ?? n.actor_user_id;
-        return `friend_request:${senderId ?? 'unknown'}:${n.user_id ?? ''}`;
-      }
-
-      if (type.includes('event')) {
-        const eventId =
-          data?.event_id ??
-          data?.jambase_event_id ??
-          data?.event?.id ??
-          n.entity_id;
-        const subtype = data?.action ?? data?.subtype ?? '';
-        return `event:${eventId ?? 'unknown'}:${subtype}`;
-      }
-
-      const lowerType = type.toLowerCase();
-      const isPostCommentLikeReview = ['post', 'comment', 'like', 'review'].some(
-        (keyword) => lowerType.includes(keyword)
-      );
-      if (isPostCommentLikeReview) {
-        const entityId =
-          data?.post_id ??
-          data?.review_id ??
-          data?.comment_id ??
-          n.entity_id;
-        const actorId = data?.actor_user_id ?? n.actor_user_id;
-        return `${type}:${entityId ?? 'unknown'}:${actorId ?? ''}`;
-      }
-
-      const actorId =
-        data?.actor_user_id ?? n.actor_user_id ?? data?.sender_id;
-      const entityId =
-        n.entity_id ?? data?.object_id ?? data?.target_id;
-      return `${type}:${entityId ?? 'unknown'}:${actorId ?? ''}`;
-    };
-
-    const dedupedByLogicalKey = new Map<string, NotificationWithDetails>();
-
-    for (const n of unique) {
-      const logicalKey = getLogicalKey(n);
-      const existing = dedupedByLogicalKey.get(logicalKey);
-      if (!existing) {
-        dedupedByLogicalKey.set(logicalKey, n);
-        continue;
-      }
-
-      const existingTime = new Date(existing.created_at).getTime();
-      const nextTime = new Date(n.created_at).getTime();
-      if (Number.isFinite(nextTime) && nextTime >= existingTime) {
-        dedupedByLogicalKey.set(logicalKey, n);
-      }
-    }
-
-    const merged = Array.from(dedupedByLogicalKey.values());
-    merged.sort(
+    const newestFirst = [...notifications].sort(
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
-
-    // Quick test notes:
-    // - same event notification returned twice from join => collapses
-    // - multiple notifications about same event action => keep newest only
-
-    return merged;
+    const seen = new Set<string>();
+    return newestFirst.filter((n) => {
+      const sender = n.type === 'friend_request' ? n.data?.sender_id ?? n.actor_user_id : null;
+      const key = sender ? `friend_request:${sender}` : n.id;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   }
 
   /**
@@ -115,25 +46,7 @@ export class NotificationService {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('User not authenticated');
 
-      const { removed: removedStaleFriendAccepted } = await deleteExpiredFriendAcceptedShared(
-        supabase,
-        user.id
-      );
-      if (removedStaleFriendAccepted) {
-        cacheService.clearPattern(`notifications_${user.id}_`);
-      }
-
-      // Prepare cache key (only for first page, no filters)
-      const shouldCache = !filters.offset && !filters.type && filters.is_read === undefined;
-      const cacheKey = shouldCache ? `notifications_${user.id}_${filters.limit || 50}` : null;
-
-      // Check cache
-      if (shouldCache && cacheKey) {
-        const cached = cacheService.get<{ notifications: NotificationWithDetails[]; total: number }>(cacheKey);
-        if (cached) {
-          return cached;
-        }
-      }
+      await deleteExpiredFriendAcceptedShared(supabase, user.id);
 
       // Try to use the view first, but catch any errors (including 404) and fallback
       try {
@@ -228,11 +141,6 @@ export class NotificationService {
             notifications: paginatedNotifications,
             total: count || 0
           };
-
-          // Cache the result (only for first page, no filters)
-          if (shouldCache && cacheKey) {
-            cacheService.set(cacheKey, result, CacheTTL.NOTIFICATIONS);
-          }
 
           return result;
         } else {
@@ -838,7 +746,6 @@ export class NotificationService {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
         cacheService.clearPattern(`unread_count_${user.id}`);
-        cacheService.clearPattern(`notifications_${user.id}_`);
       }
       const { BadgeService } = await import('./badgeService');
       await BadgeService.updateBadgeCount();
@@ -855,33 +762,28 @@ export class NotificationService {
   }
 
   /**
-   * Mark all notifications as read for the current user
+   * Mark notifications as read for the current user: only the ones the page is showing,
+   * so clearing Friends never clears a comment they have not seen (and the other way round).
    */
-  static async markAllAsRead(): Promise<void> {
+  static async markAllAsRead(filter?: 'friends_only' | 'exclude_friends'): Promise<void> {
     try {
-      const { error } = await supabase.rpc('mark_all_notifications_read');
-
-      if (error) {
-        // If the function doesn't exist yet, fallback to direct update
-        if (error.code === 'PGRST202' || error.message?.includes('Could not find the function')) {
-          console.log('Notification function not found, falling back to direct update');
-          const { error: updateError } = await supabase
-            .from('notifications')
-            .update({ is_read: true })
-            .eq('user_id', (await supabase.auth.getUser()).data.user?.id)
-            .eq('is_read', false);
-          
-          if (updateError) throw updateError;
-        } else {
-          throw error;
-        }
-      }
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error('User not authenticated');
+      const friendTypes = `(${FRIENDS_HUB_NOTIFICATION_TYPES.join(',')})`;
+      let update = supabase
+        .from('notifications')
+        .update({ is_read: true })
+        .eq('user_id', session.user.id)
+        .eq('is_read', false);
+      if (filter === 'friends_only') update = update.filter('type', 'in', friendTypes);
+      if (filter === 'exclude_friends') update = update.not('type', 'in', friendTypes);
+      const { error } = await update;
+      if (error) throw error;
 
       // Update iOS badge count after marking all as read
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
         cacheService.clearPattern(`unread_count_${user.id}`);
-        cacheService.clearPattern(`notifications_${user.id}_`);
       }
       const { BadgeService } = await import('./badgeService');
       await BadgeService.updateBadgeCount();
