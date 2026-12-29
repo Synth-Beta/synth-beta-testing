@@ -32,15 +32,16 @@ export function applyFilters(rows: Row[], url: URL): Row[] {
   let out = rows;
   for (const [col, raw] of url.searchParams) {
     if (['select', 'order', 'limit', 'offset', 'on_conflict'].includes(col)) continue;
-    const m = raw.match(/^(eq|neq|gte|lte|gt|lt|in)\.(.*)$/s);
+    const m = raw.match(/^(eq|neq|gte|lte|gt|lt|in|not\.in)\.(.*)$/s);
     if (!m || !rows.some((r) => col in r)) continue;
     const [, op, value] = m;
-    const list = op === 'in' ? value.slice(1, -1).split(',').map((v) => v.replace(/^"|"$/g, '')) : [];
+    const list = op.endsWith('in') ? value.slice(1, -1).split(',').map((v) => v.replace(/^"|"$/g, '')) : [];
     out = out.filter((r) => {
       const v = String(r[col]);
       if (op === 'eq') return v === value;
       if (op === 'neq') return v !== value;
       if (op === 'in') return list.includes(v);
+      if (op === 'not.in') return !list.includes(v);
       if (op === 'gte') return v >= value;
       if (op === 'lte') return v <= value;
       return op === 'gt' ? v > value : v < value;

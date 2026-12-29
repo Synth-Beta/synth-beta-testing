@@ -129,6 +129,8 @@ export interface NotificationData {
 
 export interface NotificationFilters {
   type?: NotificationType;
+  /** Only the types that notification page shows. */
+  page?: 'friends_only' | 'exclude_friends';
   is_read?: boolean;
   limit?: number;
   offset?: number;

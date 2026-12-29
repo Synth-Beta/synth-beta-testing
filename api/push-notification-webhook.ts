@@ -18,6 +18,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { timingSafeEqual } from 'crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { buildPushData } from './_lib/pushData.js';
+import { BURST_WINDOW_MS, CHAT_TYPES, pushCapReached, type CapRow } from './_lib/pushCaps.js';
 import { handleBrevoWebhook, isBrevoWebhookRequest } from './_lib/brevoWebhookHandler.js';
 
 // Constant-time comparison so response timing can't leak secret prefixes
@@ -53,6 +54,7 @@ interface WebhookPayload {
     message: string;
     data?: Record<string, unknown>;
     is_read?: boolean;
+    created_at?: string;
     actor_user_id?: string | null;
   };
   old_record: unknown;
@@ -333,28 +335,45 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({ ok: true, skipped: reason });
   }
 
-  // Burst cap: a backstop, not the primary fix. The real cap now lives upstream
-  // in queue_or_send_notification() (supabase/migrations/20260821000000_notification_
-  // burst_throttle.sql) — it only ever creates 2 `notifications` rows per recipient
-  // per type within 10 minutes, queuing the rest for later drip-release, so this
-  // webhook shouldn't normally see a burst at all. Kept as a safety net in case some
-  // other notification-creating path doesn't go through that helper.
-  const BURST_WINDOW_MS = 2 * 60 * 1000;
-  const BURST_CAP = 2;
-  const { count: recentSentCount } = await supabase
-    .from('push_delivery_log')
-    .select('id', { count: 'exact', head: true })
-    .eq('user_id', record.user_id)
-    .eq('status', 'sent')
-    .gte('created_at', new Date(Date.now() - BURST_WINDOW_MS).toISOString());
-
-  if ((recentSentCount ?? 0) >= BURST_CAP) {
-    const reason = 'burst cap reached';
-    console.log(`[push-webhook] skipped: ${reason}`, {
-      user_id: record.user_id,
-      notification_id: record.id,
-      recentSentCount,
-    });
+  // Caps: at most 2 pushes in 2 minutes and 3 non-chat pushes in 24 hours (rules in _lib/pushCaps.ts).
+  // The notification row still lands in-app either way.
+  const now = Date.now();
+  const isChat = CHAT_TYPES.includes(record.type ?? '');
+  const since = new Date(now - (isChat ? BURST_WINDOW_MS : 24 * 60 * 60 * 1000)).toISOString();
+  const [recent, sentLog] = await Promise.all([
+    supabase
+      .from('notifications')
+      .select('id, type, created_at, chat_id:data->>chat_id')
+      .eq('user_id', record.user_id)
+      .gte('created_at', since)
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('push_delivery_log')
+      .select('notification_id, created_at')
+      .eq('user_id', record.user_id)
+      .eq('status', 'sent')
+      .gte('created_at', since)
+      .order('created_at', { ascending: false }),
+  ]);
+  // A failed lookup must not cost someone their push.
+  if (recent.error || sentLog.error) {
+    console.warn('[push-webhook] cap lookup failed:', (recent.error ?? sentLog.error)?.message);
+  }
+  const sentAt = new Map<string, string>();
+  for (const row of sentLog.data ?? []) if (row.notification_id) sentAt.set(row.notification_id, row.created_at);
+  const capReason = pushCapReached(
+    {
+      id: record.id ?? '',
+      type: record.type ?? null,
+      created_at: record.created_at ?? new Date(now).toISOString(),
+      chat_id: (record.data?.chat_id as string | undefined) ?? null,
+    },
+    (recent.data ?? []) as CapRow[],
+    sentAt,
+    now,
+  );
+  if (capReason) {
+    console.log(`[push-webhook] skipped: ${capReason}`, { user_id: record.user_id, notification_id: record.id });
     await writeDeliveryLog(supabase, [
       {
         notification_id: record.id ?? null,
@@ -363,49 +382,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         platform: null,
         device_token_tail: null,
         status: 'skipped',
-        error: 'burst-cap-reached',
+        error: capReason,
         deactivated: false,
       },
     ]);
-    return res.status(200).json({ ok: true, skipped: reason, sent: 0 });
-  }
-
-  // Daily cap: at most 3 non-chat pushes per rolling 24h. Chat is exempt — people
-  // expect message alerts. The notification row still lands in-app either way.
-  const CHAT_TYPES = ['message', 'chat_message', 'group_chat_invite'];
-  const DAILY_NON_CHAT_CAP = 3;
-  // Retention pushes are already once-per-user by their own crons; the cap must never drop them.
-  const CAP_EXEMPT_TYPES = ['week1_nudge', 'event_reminder_day_after'];
-  if (!CHAT_TYPES.includes(record.type ?? '') && !CAP_EXEMPT_TYPES.includes(record.type ?? '')) {
-    const { count: dailyCount } = await supabase
-      .from('notifications')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', record.user_id)
-      .not('type', 'in', `(${[...CHAT_TYPES, 'friend_accepted'].join(',')})`)
-      .neq('id', record.id)
-      .gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
-
-    if ((dailyCount ?? 0) >= DAILY_NON_CHAT_CAP) {
-      const reason = 'daily non-chat cap reached';
-      console.log(`[push-webhook] skipped: ${reason}`, {
-        user_id: record.user_id,
-        notification_id: record.id,
-        dailyCount,
-      });
-      await writeDeliveryLog(supabase, [
-        {
-          notification_id: record.id ?? null,
-          user_id: record.user_id,
-          channel: null,
-          platform: null,
-          device_token_tail: null,
-          status: 'skipped',
-          error: 'daily-cap-reached',
-          deactivated: false,
-        },
-      ]);
-      return res.status(200).json({ ok: true, skipped: reason, sent: 0 });
-    }
+    return res.status(200).json({ ok: true, skipped: capReason, sent: 0 });
   }
 
   // Fetch active device tokens (Expo tokens can represent iOS or Android).

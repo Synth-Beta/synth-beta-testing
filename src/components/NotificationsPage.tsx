@@ -71,7 +71,11 @@ export const NotificationsPage = ({
   const { data: notificationsData, isLoading: loading, isError, isFetching, refetch: fetchNotifications } = useQuery({
     queryKey: ['notifications', 'list', currentUserId, filter],
     queryFn: async () => {
-      const result = await NotificationService.getNotifications({ limit: 50 });
+      // Filter in the database: 50 newer updates must not push an unread friend row off Friends.
+      const [result, unreadInDb] = await Promise.all([
+        NotificationService.getNotifications({ limit: 50, page: filter }),
+        filter === 'exclude_friends' ? NotificationService.countUnreadOutsideFriends(currentUserId) : null,
+      ]);
       const nonChatNotifications = result.notifications;
       let filtered = nonChatNotifications;
       if (filter === 'friends_only') {
@@ -168,7 +172,7 @@ export const NotificationsPage = ({
         }
       }
 
-      return { notifications: filtered, unreadCount: filtered.filter(n => !n.is_read).length };
+      return { notifications: filtered, unreadCount: unreadInDb ?? filtered.filter(n => !n.is_read).length };
     },
     enabled: !!currentUserId && !sessionExpired,
     staleTime: 30 * 1000,

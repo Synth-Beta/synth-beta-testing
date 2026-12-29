@@ -48,10 +48,6 @@ import { showToast } from '../src/components/Toast';
 
 const PINK = SynthTokens.colors.brandPink500;
 
-// Email notifications are hidden until a real email pipeline exists (no `send-email`
-// edge function is deployed and nothing honors `enable_emails`). Flip to true once
-// emails actually send AND respect the preference. Mirrors web SettingsModal.
-const EMAIL_NOTIFICATIONS_ENABLED = false;
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -173,6 +169,7 @@ export default function SettingsScreen() {
     try {
       const updated = await updateCurrentUserSettingsPreferences({ enable_chat_notifications: checked });
       if (updated) setEnableChatNotifs(checked);
+      else showToast('Message notifications were not updated. Please try again.', { title: 'Could not save' });
     } catch (error) {
       console.error('Error toggling chat notifications:', error);
     } finally {
@@ -186,6 +183,7 @@ export default function SettingsScreen() {
     try {
       const updated = await updateCurrentUserSettingsPreferences({ enable_entity_chat_notifications: checked });
       if (updated) setEnableEntityChatNotifs(checked);
+      else showToast('Room notifications were not updated. Please try again.', { title: 'Could not save' });
     } catch (error) {
       console.error('Error toggling room notifications:', error);
     } finally {
@@ -380,19 +378,16 @@ export default function SettingsScreen() {
             onValueChange={onToggleEntityChatNotifs}
             disabled={loadingPreferences || !enableChatNotifs}
           />
-          {EMAIL_NOTIFICATIONS_ENABLED ? (
-            <>
-              <RowDivider />
-              <ToggleRow
-                icon={Mail}
-                label="Email notifications"
-                description={enableEmails ? 'Enabled' : 'Disabled'}
-                value={enableEmails}
-                onValueChange={onToggleEmails}
-                disabled={loadingPreferences}
-              />
-            </>
-          ) : null}
+          <RowDivider />
+          {/* Honored by api/_lib/cron/notificationEmails.ts. */}
+          <ToggleRow
+            icon={Mail}
+            label="Email notifications"
+            description={enableEmails ? 'Reminders, new shows and friend requests' : 'Off'}
+            value={enableEmails}
+            onValueChange={onToggleEmails}
+            disabled={loadingPreferences}
+          />
         </View>
 
         <SettingsSection title="Account" />

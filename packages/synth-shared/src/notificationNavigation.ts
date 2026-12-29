@@ -95,7 +95,9 @@ export function resolveNotificationExpoPath(
   }
 
   if (type === 'friend_tagged_in_review') {
-    const { artistId, venueId, date } = reviewInviteFromData(d);
+    const { reviewId, artistId, venueId, date } = reviewInviteFromData(d);
+    // A typed-in show has nothing to fill the form with: open the review they were tagged in, as on web.
+    if (reviewId && !(artistId && venueId)) return { path: `/review/${reviewId}` };
     const q: string[] = [];
     if (artistId) q.push(`prefillArtistId=${encodeURIComponent(artistId)}`);
     if (venueId) q.push(`prefillVenueId=${encodeURIComponent(venueId)}`);

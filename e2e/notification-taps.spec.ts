@@ -145,3 +145,21 @@ test('"Mark all read" on Friends leaves other notifications unread', async ({ pa
   await expect.poll(() => writes().length).toBe(1);
   expect(writes()[0].search).toContain('type=in.(friend_request,friend_accepted)');
 });
+
+// The list shows the newest 50, but the red badge counts every unread one.
+const readRows = Array.from({ length: 80 }, (_, i) => row(i + 10, 'stamp_unlocked', `Seen ${i}`, { is_read: true }));
+
+test('an unread notification older than the list can still be cleared', async ({ page }) => {
+  const rows = [...readRows, row(400, 'review_liked', 'Old like')];
+  const calls = await open(page, rows);
+  await expect(page.getByText('Seen 0', { exact: true })).toBeVisible();
+  await expect(page.getByText('Old like', { exact: true })).toBeHidden();
+  await page.getByRole('button', { name: 'Mark all read' }).click();
+  await expect.poll(() => calls.filter((c) => c.method === 'PATCH' && c.name === 'notifications').length).toBe(1);
+});
+
+test('Friends lists a new friendship even after 50 newer updates', async ({ page }) => {
+  await open(page, [...readRows, row(400, 'friend_accepted', "You're now friends!", { data: { friend_id: SAM }, actor_user_id: SAM })], { menu: 'Friend Requests' });
+  await expect(page.getByText("You're now friends!", { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mark all read' })).toBeVisible();
+});

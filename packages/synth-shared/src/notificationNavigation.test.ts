@@ -136,6 +136,11 @@ assert.deepEqual(resolveNotificationExpoPath('friend_tagged_in_review', tagged),
   path: `/review-compose?prefillArtistId=${ARTIST_ID}&prefillVenueId=${VENUE_ID}&prefillDate=2026-09-04`,
 });
 
+// Tagged on a show typed in by hand: no artist or venue id, so the form would open empty.
+assert.deepEqual(resolveNotificationExpoPath('friend_tagged_in_review', { review_id: REVIEW_ID, artist_name: 'Garage Band' }), {
+  path: `/review/${REVIEW_ID}`,
+});
+
 assert.equal(notificationIdFromPushData({ type: 'review_liked' }), null);
 assert.equal(isStoredNotificationId('pending-abc'), false);
 assert.equal(isStoredNotificationId(REVIEW_ID), true);

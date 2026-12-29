@@ -12,6 +12,10 @@ import type {
 } from '@/types/notifications';
 import { cacheService, CacheKeys, CacheTTL } from './cacheService';
 
+/** The two notification pages: Friends, and everything else. */
+type NotificationPage = 'friends_only' | 'exclude_friends';
+const FRIEND_TYPES = `(${FRIENDS_HUB_NOTIFICATION_TYPES.join(',')})`;
+
 export class NotificationService {
   /**
    * One row per notification, and only the newest friend request per person. Nothing else is
@@ -57,6 +61,8 @@ export class NotificationService {
           .order('created_at', { ascending: false });
 
         // Apply filters
+        if (filters.page === 'friends_only') query = query.filter('type', 'in', FRIEND_TYPES);
+        if (filters.page === 'exclude_friends') query = query.not('type', 'in', FRIEND_TYPES);
         if (filters.type) {
           query = query.eq('type', filters.type);
         }
@@ -177,6 +183,8 @@ export class NotificationService {
       .order('created_at', { ascending: false });
 
     // Apply filters
+    if (filters.page === 'friends_only') query = query.filter('type', 'in', FRIEND_TYPES);
+    if (filters.page === 'exclude_friends') query = query.not('type', 'in', FRIEND_TYPES);
     if (filters.type) {
       query = query.eq('type', filters.type);
     }
@@ -414,6 +422,20 @@ export class NotificationService {
     }
 
     return enriched;
+  }
+
+  /**
+   * Unread outside Friends, counted by the database. The page lists only the newest 50, and an
+   * older unread one still counts in the menu badge, so "Mark all read" has to know about it.
+   */
+  static async countUnreadOutsideFriends(userId: string): Promise<number | null> {
+    const { count, error } = await supabase
+      .from('notifications')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .eq('is_read', false)
+      .not('type', 'in', FRIEND_TYPES);
+    return error ? null : count;
   }
 
   /**
@@ -765,18 +787,17 @@ export class NotificationService {
    * Mark notifications as read for the current user: only the ones the page is showing,
    * so clearing Friends never clears a comment they have not seen (and the other way round).
    */
-  static async markAllAsRead(filter?: 'friends_only' | 'exclude_friends'): Promise<void> {
+  static async markAllAsRead(filter?: NotificationPage): Promise<void> {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error('User not authenticated');
-      const friendTypes = `(${FRIENDS_HUB_NOTIFICATION_TYPES.join(',')})`;
       let update = supabase
         .from('notifications')
         .update({ is_read: true })
         .eq('user_id', session.user.id)
         .eq('is_read', false);
-      if (filter === 'friends_only') update = update.filter('type', 'in', friendTypes);
-      if (filter === 'exclude_friends') update = update.not('type', 'in', friendTypes);
+      if (filter === 'friends_only') update = update.filter('type', 'in', FRIEND_TYPES);
+      if (filter === 'exclude_friends') update = update.not('type', 'in', FRIEND_TYPES);
       const { error } = await update;
       if (error) throw error;
 
