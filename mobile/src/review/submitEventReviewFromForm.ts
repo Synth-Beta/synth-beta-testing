@@ -6,70 +6,7 @@ import {
     type UserReview,
 } from '../services/eventReviewSubmitService';
 import type { ReviewFormData } from '../hooks/useReviewForm';
-import { openerReviewFields } from '@synth/shared';
-
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-function isValidUUID(value?: string | null): boolean {
-    return typeof value === 'string' && UUID_REGEX.test(value);
-}
-
-async function resolveArtistProfileId(formData: ReviewFormData): Promise<string | undefined> {
-    const artistCandidate = formData.selectedArtist;
-    if (!artistCandidate) return undefined;
-    if (artistCandidate.is_from_database && isValidUUID(artistCandidate.id)) {
-        return artistCandidate.id;
-    }
-    if (artistCandidate.identifier) {
-        const { data } = await supabase
-            .from('artists')
-            .select('id')
-            .eq('identifier', artistCandidate.identifier)
-            .limit(1)
-            .maybeSingle();
-        if (data?.id) return data.id;
-    }
-    if (artistCandidate.name) {
-        const { data } = await supabase
-            .from('artists')
-            .select('id')
-            .ilike('name', artistCandidate.name)
-            .limit(1)
-            .maybeSingle();
-        if (data?.id) return data.id;
-    }
-    return undefined;
-}
-
-async function resolveVenueId(formData: ReviewFormData): Promise<string | undefined> {
-    let venueId: string | undefined = formData.selectedVenue?.is_from_database ? formData.selectedVenue.id : undefined;
-    if (!venueId && formData.selectedVenue) {
-        try {
-            const candidateIdentifier = formData.selectedVenue.identifier;
-            const idLooksLikeUuid =
-                typeof candidateIdentifier === 'string' && isValidUUID(candidateIdentifier);
-            let foundId: string | undefined;
-            if (idLooksLikeUuid) {
-                const sel = await supabase.from('venues').select('id').eq('identifier', candidateIdentifier!).limit(1);
-                foundId = Array.isArray(sel.data) && sel.data.length > 0 ? (sel.data[0] as any).id : undefined;
-            }
-            if (foundId) venueId = foundId;
-            else {
-                const byName = await supabase
-                    .from('venues')
-                    .select('id')
-                    .ilike('name', `%${formData.selectedVenue.name}%`)
-                    .limit(1);
-                foundId = Array.isArray(byName.data) && byName.data.length > 0 ? (byName.data[0] as any).id : undefined;
-                if (foundId) venueId = foundId;
-            }
-        } catch {
-            /* non-fatal */
-        }
-    }
-    if (venueId && !isValidUUID(venueId)) return undefined;
-    return venueId;
-}
+import { openerReviewFields, resolveReviewPick, ReviewConflictError, REVIEW_NOT_SAVED } from '@synth/shared';
 
 export async function submitEventReviewFromForm(
     userId: string,
@@ -172,50 +109,20 @@ export async function submitEventReviewFromForm(
         met_on_synth: formData.metOnSynth,
     };
 
-    // Edit mode keeps the review's own user-created artist/venue instead of creating another copy.
-    const keptArtist = formData.selectedArtist?.user_created && isValidUUID(formData.selectedArtist.id);
-    const keptVenue = formData.selectedVenue?.user_created && isValidUUID(formData.selectedVenue.id);
-    let safeArtistId = keptArtist ? undefined : await resolveArtistProfileId(formData);
-    let safeVenueId = keptVenue ? undefined : await resolveVenueId(formData);
-    let userCreatedArtistId: string | undefined = keptArtist ? formData.selectedArtist!.id : undefined;
-    let userCreatedVenueId: string | undefined = keptVenue ? formData.selectedVenue!.id : undefined;
-
-    // If catalog lookup failed but we have a name, create a user-created entity as fallback
-    if (!safeArtistId && !userCreatedArtistId && formData.selectedArtist?.name) {
-        try {
-            userCreatedArtistId = await EventReviewSubmitService.createUserCreatedArtist(
-                userId,
-                formData.selectedArtist.name,
-                null
-            );
-        } catch {
-            // fall through to final guard below
-        }
+    let artist: Awaited<ReturnType<typeof resolveReviewPick>>;
+    let venue: Awaited<ReturnType<typeof resolveReviewPick>>;
+    try {
+        // Same rules as web: catalogue match first, else the user's own typed artist or venue.
+        [artist, venue] = await Promise.all([
+            resolveReviewPick(supabase as any, userId, 'artist', formData.selectedArtist),
+            resolveReviewPick(supabase as any, userId, 'venue', formData.selectedVenue),
+        ]);
+    } catch (e) {
+        console.warn('[submitEventReview] artist or venue lookup failed', e);
+        return { ok: false, message: REVIEW_NOT_SAVED };
     }
-    if (!safeVenueId && !userCreatedVenueId && formData.selectedVenue?.name) {
-        try {
-            userCreatedVenueId = await EventReviewSubmitService.createUserCreatedVenue(
-                userId,
-                formData.selectedVenue.name,
-                null
-            );
-        } catch {
-            // fall through to final guard below
-        }
-    }
-
-    if (!safeArtistId && !userCreatedArtistId) {
-        return {
-            ok: false,
-            message: 'Could not find or create artist. Please pick from search results.',
-        };
-    }
-    if (!safeVenueId && !userCreatedVenueId) {
-        return {
-            ok: false,
-            message: 'Could not find or create venue. Please pick from search results.',
-        };
-    }
+    if (!artist.catalogId && !artist.userCreatedId) return { ok: false, message: 'Pick an artist first.' };
+    if (!venue.catalogId && !venue.userCreatedId) return { ok: false, message: 'Pick a venue first.' };
 
     let eventDateForReview: Date;
     if (formData.eventDate && formData.eventDate.trim() !== '') {
@@ -236,16 +143,16 @@ export async function submitEventReviewFromForm(
                 ...openerReviewFields({
                     reviewDuration: formData.reviewDuration,
                     openerId: formData.selectedOpener?.id,
-                    headlinerId: safeArtistId ?? formData.selectedArtist?.id,
+                    headlinerId: artist.catalogId ?? formData.selectedArtist?.id,
                     rating: formData.openerRating,
                     feedback: formData.openerFeedback,
                 }),
                 Event_date: eventDateForReview,
             },
-            safeVenueId,
-            safeArtistId,
-            userCreatedArtistId,
-            userCreatedVenueId,
+            venue.catalogId,
+            artist.catalogId,
+            artist.userCreatedId,
+            venue.userCreatedId,
             existingReviewId
         );
         const eventId =
@@ -254,7 +161,7 @@ export async function submitEventReviewFromForm(
                 : undefined;
         return { ok: true, eventId, submittedReview: review as UserReview | undefined };
     } catch (e: any) {
-        const message = e?.message || 'Could not save review';
-        return { ok: false, message };
+        console.warn('[submitEventReview] save failed', e);
+        return { ok: false, message: e instanceof ReviewConflictError ? e.message : REVIEW_NOT_SAVED };
     }
 }

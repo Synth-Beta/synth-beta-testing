@@ -7,6 +7,7 @@ import {
     withOpenerStepLabel,
     OPENER_SUGGESTIONS,
     OPENER_FEEDBACK_MAX,
+    loadReviewShow,
 } from '@synth/shared';
 import {
     View,
@@ -350,7 +351,7 @@ export function EventReviewFlow({
                 .maybeSingle();
             if (cancelled) return;
             if (error || !row || (row as any).user_id !== userId) {
-                showToast('You can only edit your own reviews.', { title: 'Could not open review' });
+                showToast(error ? 'Check your connection and try again.' : 'You can only edit your own reviews.', { title: 'Could not open review' });
                 onCloseRef.current();
                 return;
             }
@@ -364,26 +365,20 @@ export function EventReviewFlow({
                     .maybeSingle();
                 if ((hidden as any)?.ticket_price_paid != null) r.ticket_price_paid = (hidden as any).ticket_price_paid;
             }
-            const nameOf = async (table: string, id: unknown): Promise<string | null> => {
-                if (typeof id !== 'string' || !id) return null;
-                const { data } = await supabase.from(table as any).select('name').eq('id', id).maybeSingle();
-                return (data as any)?.name ?? null;
-            };
             let artist: ReviewArtist | null = null;
             let venue: ReviewVenue | null = null;
-            const openerName = await nameOf('artists', r.opener_artist_id);
-            if (openerName) r.opener = { name: openerName };
-            const artistName = await nameOf('artists', r.artist_id);
-            if (artistName) artist = { id: r.artist_id, name: artistName, is_from_database: true };
-            else {
-                const n = await nameOf('user_created_artists', r.user_created_artist_id);
-                if (n) artist = { id: r.user_created_artist_id, name: n, user_created: true };
+            try {
+                ({ artist, venue } = await loadReviewShow(supabase as any, r));
+            } catch (e) {
+                console.warn('[EventReviewFlow] edit load failed', e);
+                if (cancelled) return;
+                showToast('Check your connection and try again.', { title: 'Could not open review' });
+                onCloseRef.current();
+                return;
             }
-            const venueName = await nameOf('venues', r.venue_id);
-            if (venueName) venue = { id: r.venue_id, name: venueName, is_from_database: true };
-            else {
-                const n = await nameOf('user_created_venues', r.user_created_venue_id);
-                if (n) venue = { id: r.user_created_venue_id, name: n, user_created: true };
+            if (r.opener_artist_id) {
+                const { data: o } = await supabase.from('artists').select('name').eq('id', r.opener_artist_id).maybeSingle();
+                if (o?.name) r.opener = { name: o.name };
             }
             if ((!artist || !venue) && r.event_id) {
                 const ev = await EventService.getEventById(r.event_id);

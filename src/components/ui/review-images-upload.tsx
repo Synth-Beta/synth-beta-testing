@@ -13,6 +13,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Camera, Loader2, X } from 'lucide-react';
+import { photosLeftOutMessage } from '@synth/shared';
 import { cn } from '@/lib/utils';
 import { storageService, type BucketName } from '@/services/storageService';
 import type { ReviewImageItem, ReviewThumbnailCrop } from '@/hooks/useReviewForm';
@@ -65,6 +66,7 @@ export function ReviewImagesUpload(props: ReviewImagesUploadProps) {
   } = props;
 const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number>(0);
+  const [photoNotice, setPhotoNotice] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
@@ -155,48 +157,40 @@ const [uploading, setUploading] = useState(false);
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
 
-    // Check if adding these files would exceed max
-    if (images.length + files.length > maxPhotos) {
-      return;
-    }
+    // Keep what fits and say what was left out, instead of dropping the whole pick without a word.
+    const left = { tooMany: 0, tooBig: 0, wrongType: 0, failed: 0 };
+    const usable = files.filter((file) => {
+      if (storageService.validateImage(file, { maxSizeMB }).valid) return true;
+      if (file.size > maxSizeMB * 1024 * 1024) left.tooBig++;
+      else left.wrongType++;
+      return false;
+    });
+    const picked = usable.slice(0, maxPhotos - images.length);
+    left.tooMany = usable.length - picked.length;
 
-    for (const file of files) {
-      const validation = storageService.validateImage(file, { maxSizeMB });
-      if (!validation.valid) {
-        return;
-      }
-    }
-
+    setPhotoNotice(null);
     setUploading(true);
     setUploadProgress(0);
-    try {
-      const uploaded: ReviewImageItem[] = [];
-      for (let i = 0; i < files.length; i++) {
-        const result = await storageService.uploadPhoto(files[i], bucket, userId, { maxSizeMB });
-        uploaded.push({
-          id: makeId(),
-          url: result.url,
-          isThumbnail: false,
-          thumbnailCrop: null,
-        });
-        setUploadProgress(((i + 1) / files.length) * 100);
-      }
-
-      const wasEmpty = images.length === 0;
-      let next = [...images, ...uploaded];
-      if (wasEmpty && next.length > 0) {
-        // First image uploaded: default thumbnail to first image.
-        next = next.map((img, idx) => ({ ...img, isThumbnail: idx === 0 }));
-      }
-
-      onChange(next);
+    const uploaded: ReviewImageItem[] = [];
+    for (let i = 0; i < picked.length; i++) {
+      try {
+        const result = await storageService.uploadPhoto(picked[i], bucket, userId, { maxSizeMB });
+        uploaded.push({ id: makeId(), url: result.url, isThumbnail: false, thumbnailCrop: null });
       } catch (error) {
-      console.error('Upload error:', error);
-      } finally {
-      setUploading(false);
-      setUploadProgress(0);
-      if (fileInputRef.current) fileInputRef.current.value = '';
+        console.error('Upload error:', error);
+        left.failed++;
+      }
+      setUploadProgress(((i + 1) / picked.length) * 100);
     }
+    if (uploaded.length > 0) {
+      const next = [...images, ...uploaded];
+      // First image uploaded: default thumbnail to first image.
+      onChange(images.length === 0 ? next.map((img, idx) => ({ ...img, isThumbnail: idx === 0 })) : next);
+    }
+    setPhotoNotice(photosLeftOutMessage(left));
+    setUploading(false);
+    setUploadProgress(0);
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const requestRemove = (id: string) => {
@@ -204,34 +198,18 @@ const [uploading, setUploading] = useState(false);
     setRemoveConfirmOpen(true);
   };
 
-  const performRemove = async (id: string) => {
+  // The file itself is deleted when the review is saved: cancelling an edit must leave the photo in place.
+  const performRemove = (id: string) => {
     const target = images.find((img) => img.id === id);
     if (!target) return;
+    setPhotoNotice(null);
 
-    try {
-      const path = storageService.getPathFromUrl(target.url, bucket);
-      if (path) {
-        await storageService.deletePhoto(bucket, path);
-      }
-
-      const wasThumbnail = target.isThumbnail;
-      const remaining = images.filter((img) => img.id !== id);
-
-      let next = remaining;
-      if (wasThumbnail) {
-        if (remaining.length > 0) {
-          const firstId = remaining[0].id;
-          next = remaining.map((img) => ({ ...img, isThumbnail: img.id === firstId }));
-        } else {
-          next = [];
-          onThumbnailBlobChange?.(null);
-        }
-      }
-
-      onChange(next);
-      } catch (error) {
-      console.error('Delete error:', error);
-      }
+    let next = images.filter((img) => img.id !== id);
+    if (target.isThumbnail) {
+      if (next.length > 0) next = next.map((img, idx) => ({ ...img, isThumbnail: idx === 0 }));
+      else onThumbnailBlobChange?.(null);
+    }
+    onChange(next);
   };
 
   return (
@@ -307,6 +285,10 @@ const [uploading, setUploading] = useState(false);
         {images.length} / {maxPhotos} photos • Max {maxSizeMB}MB per photo
       </p>
 
+      {photoNotice && (
+        <p role="alert" className="text-sm" style={{ color: 'var(--status-error-500)', margin: 0 }}>{photoNotice}</p>
+      )}
+
       {/* Preview Modal */}
       {previewImage && (
         <Dialog
@@ -375,12 +357,12 @@ const [uploading, setUploading] = useState(false);
                       </AlertDialogCancel>
                       <AlertDialogAction
                         className="bg-red-600 hover:bg-red-700"
-                        onClick={async () => {
+                        onClick={() => {
                           const id = removeTargetId;
                           setRemoveTargetId(null);
                           setRemoveConfirmOpen(false);
                           if (!id) return;
-                          await performRemove(id);
+                          performRemove(id);
                           closePreview();
                         }}
                       >

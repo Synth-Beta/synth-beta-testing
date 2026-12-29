@@ -109,7 +109,11 @@ export function useAutoSave({
 
   // Auto-save when form data changes
   useEffect(() => {
-    if (!enabled || !userId) return;
+    if (!enabled || !userId) {
+      // A save already queued would bring back the draft of a review that was just posted.
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+      return;
+    }
 
     const currentDataString = JSON.stringify(formData);
     
