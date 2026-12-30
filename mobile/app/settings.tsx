@@ -76,7 +76,7 @@ export default function SettingsScreen() {
   const [enableEntityChatNotifs, setEnableEntityChatNotifs] = useState(false);
   const [enableEmails, setEnableEmails] = useState(true);
   const [loadingPreferences, setLoadingPreferences] = useState(false);
-  // Until they load, the switches show defaults, not what this person chose.
+  // The switches would show defaults, not what this person chose, so they are hidden instead.
   const [preferencesFailed, setPreferencesFailed] = useState(false);
 
   const loadPreferences = useCallback(async () => {
@@ -356,14 +356,15 @@ export default function SettingsScreen() {
           <RowDivider />
           {preferencesFailed ? (
             <LoadFailed message="Couldn't load your notification settings" onRetry={() => void loadPreferences()} />
-          ) : null}
+          ) : (
+          <>
           <ToggleRow
             icon={Bell}
             label="Push notifications"
             description={enablePush ? 'Enabled' : 'Disabled'}
             value={enablePush}
             onValueChange={onTogglePush}
-            disabled={loadingPreferences || preferencesFailed}
+            disabled={loadingPreferences}
           />
           <RowDivider />
           {/* A burst in one conversation only notifies once until you read it —
@@ -378,7 +379,7 @@ export default function SettingsScreen() {
             }
             value={enableChatNotifs}
             onValueChange={onToggleChatNotifs}
-            disabled={loadingPreferences || preferencesFailed}
+            disabled={loadingPreferences}
           />
           <RowDivider />
           <ToggleRow
@@ -393,7 +394,7 @@ export default function SettingsScreen() {
             }
             value={enableChatNotifs && enableEntityChatNotifs}
             onValueChange={onToggleEntityChatNotifs}
-            disabled={loadingPreferences || preferencesFailed || !enableChatNotifs}
+            disabled={loadingPreferences || !enableChatNotifs}
           />
           {EMAIL_NOTIFICATIONS_ENABLED ? (
             <>
@@ -404,10 +405,12 @@ export default function SettingsScreen() {
                 description={enableEmails ? 'Enabled' : 'Disabled'}
                 value={enableEmails}
                 onValueChange={onToggleEmails}
-                disabled={loadingPreferences || preferencesFailed}
+                disabled={loadingPreferences}
               />
             </>
           ) : null}
+          </>
+          )}
         </View>
 
         <SettingsSection title="Account" />

@@ -10,7 +10,7 @@ async function open(page: Page, source: Source) {
   await signInMobile(page);
   await expect(page.getByPlaceholder('Password')).toBeHidden({ timeout: 30_000 });
   await page.goto('/settings');
-  await expect(page.getByText('Push notifications', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Public profile', { exact: true })).toBeVisible({ timeout: 20_000 });
 }
 const [PUSH, MESSAGES] = [1, 2];
 const toggle = (page: Page, n: number) => page.getByRole('switch').nth(n);
@@ -28,7 +28,7 @@ test('settings that cannot load are not shown as your choices', async ({ page })
   let down = true;
   await open(page, () => (down ? fail() : [saved]));
   await expect(page.getByText("Couldn't load your notification settings")).toBeVisible();
-  await expect(toggle(page, PUSH)).toBeDisabled();
+  await expect(page.getByRole('switch')).toHaveCount(1); // only Public profile
   await page.screenshot({ path: 'test-results/m-settings-not-loaded.png' });
   down = false;
   await page.getByRole('button', { name: 'Try again' }).click();

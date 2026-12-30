@@ -79,7 +79,7 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
   const [enableEntityChatNotifications, setEnableEntityChatNotifications] = useState(false);
   const [enableEmails, setEnableEmails] = useState(true);
   const [isLoadingPreferences, setIsLoadingPreferences] = useState(false);
-  // Until they load, the switches show defaults, not what this person chose.
+  // The switches would show defaults, not what this person chose, so they are hidden instead.
   const [preferencesFailed, setPreferencesFailed] = useState(false);
   const [failedSwitch, setFailedSwitch] = useState<'visibility' | 'push' | 'chat' | 'rooms' | 'emails' | null>(null);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
@@ -493,7 +493,7 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
                   warning={!hasProfilePicture ? 'Profile picture required to go public' : undefined}
                 />
                 <RowDivider />
-                {preferencesFailed && (
+                {preferencesFailed ? (
                   <div role="alert" className="flex items-center justify-between gap-3 px-4 py-3">
                     <p className="text-sm" style={{ color: 'var(--status-error-500)' }}>
                       Couldn't load your notification settings
@@ -502,7 +502,8 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
                       {isLoadingPreferences ? 'Loading...' : 'Try again'}
                     </Button>
                   </div>
-                )}
+                ) : (
+                <>
                 {/* Push Notifications */}
                 <ToggleRow
                   icon={Bell}
@@ -512,7 +513,7 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
                   description={enablePushNotifications ? 'Enabled' : 'Disabled'}
                   checked={enablePushNotifications}
                   onCheckedChange={handleTogglePushNotifications}
-                  disabled={isLoadingPreferences || preferencesFailed}
+                  disabled={isLoadingPreferences}
                   failed={failedSwitch === 'push'}
                 />
                 {/* Chat notifications. A burst in one conversation only notifies
@@ -529,7 +530,7 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
                   }
                   checked={enableChatNotifications}
                   onCheckedChange={handleToggleChatNotifications}
-                  disabled={isLoadingPreferences || preferencesFailed}
+                  disabled={isLoadingPreferences}
                   failed={failedSwitch === 'chat'}
                 />
                 {/* Genre / event / artist / venue rooms, off by default. */}
@@ -547,7 +548,7 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
                   }
                   checked={enableChatNotifications && enableEntityChatNotifications}
                   onCheckedChange={handleToggleEntityChatNotifications}
-                  disabled={isLoadingPreferences || preferencesFailed || !enableChatNotifications}
+                  disabled={isLoadingPreferences || !enableChatNotifications}
                   failed={failedSwitch === 'rooms'}
                 />
                 {/* Email Notifications — hidden until a real email pipeline exists.
@@ -565,10 +566,12 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
                       description={enableEmails ? 'Enabled' : 'Disabled'}
                       checked={enableEmails}
                       onCheckedChange={handleToggleEmails}
-                      disabled={isLoadingPreferences || preferencesFailed}
+                      disabled={isLoadingPreferences}
                       failed={failedSwitch === 'emails'}
                     />
                   </>
+                )}
+                </>
                 )}
               </SettingsSection>
 
