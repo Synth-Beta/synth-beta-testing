@@ -204,6 +204,7 @@ export function NotificationsFeed({ friendsOnly }: NotificationsFeedProps) {
         return <MessageSquare size={20} color={PINK} />;
       case 'artist_new_event':
       case 'venue_new_event':
+      case 'bucket_list_new_event':
       case 'follows_new_events_summary':
       case 'bucket_list_new_events_summary':
       case 'friends_event_interest_summary':

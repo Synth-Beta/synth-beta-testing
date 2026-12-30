@@ -283,6 +283,9 @@ export const NotificationsPage = ({
       case 'review_commented':
       case 'comment_replied':
         return <MessageCircle className="w-4 h-4" />;
+      case 'artist_new_event':
+      case 'venue_new_event':
+      case 'bucket_list_new_event':
       case 'event_reminder':
       case 'event_reminder_1_week':
       case 'event_reminder_3_days':
@@ -369,15 +372,12 @@ export const NotificationsPage = ({
         break;
 
       case 'venue_new_event':
-        // Navigate to venue if venue name is available
-        if (notification.venue_name && onNavigateToVenue) {
-          onNavigateToVenue(notification.venue_name);
-        } else if (data?.venue_name && onNavigateToVenue) {
-          onNavigateToVenue(data.venue_name);
-        }
-        // If event_id is available, navigate to event instead
+        // The show itself; the venue only when there is no show. Opening both left Back on the wrong page.
         if (data?.event_id && onNavigateToEvent) {
           onNavigateToEvent(data.event_id);
+        } else {
+          const venue = data?.venue_id || notification.venue_name || data?.venue_name;
+          if (venue) onNavigateToVenue?.(venue);
         }
         break;
 
@@ -526,7 +526,14 @@ export const NotificationsPage = ({
         break;
 
       default:
-        // For other types, just mark as read (handled above)
+        // Types with no case of their own, such as 'bucket_list_new_event': the show, else the
+        // person. Same order as resolveNotificationExpoPath on iPhone.
+        if (data?.event_id) {
+          onNavigateToEvent?.(data.event_id);
+        } else {
+          const actor = notification.actor_user_id || data?.actor_user_id;
+          if (actor) onNavigateToProfile?.(actor);
+        }
         break;
     }
   };

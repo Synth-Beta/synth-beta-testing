@@ -14,6 +14,7 @@ export type NotificationType =
   | 'artist_followed'
   | 'artist_new_event'
   | 'venue_new_event'
+  | 'bucket_list_new_event'
   | 'event_share'
   | 'friend_rsvp_going'
   | 'friend_rsvp_changed'

@@ -18,6 +18,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { timingSafeEqual } from 'crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { buildPushData } from './_lib/pushData.js';
+import { readExpoTicket } from './_lib/pushTicket.js';
 import { handleBrevoWebhook, isBrevoWebhookRequest } from './_lib/brevoWebhookHandler.js';
 
 // Constant-time comparison so response timing can't leak secret prefixes
@@ -78,15 +79,6 @@ async function sendExpoPushNotification(params: {
 }): Promise<{ ok: true } | { ok: false; error: string; deactivate?: boolean }> {
   const accessToken = process.env.EXPO_ACCESS_TOKEN?.trim();
 
-  const isPermanentExpoError = (message: string): boolean => {
-    const m = message.toLowerCase();
-    return (
-      m.includes('devicenotregistered') ||
-      m.includes('invalidcredentials') ||
-      m.includes('messagetoobig')
-    );
-  };
-
   try {
     const res = await fetch('https://exp.host/--/api/v2/push/send', {
       method: 'POST',
@@ -109,21 +101,7 @@ async function sendExpoPushNotification(params: {
     });
 
     const json = (await res.json().catch(() => ({}))) as any;
-    if (!res.ok) {
-      const message = json?.errors?.[0]?.message || res.statusText;
-      return { ok: false, error: message, deactivate: isPermanentExpoError(message) };
-    }
-
-    // Expo may return `data` as an object or array of tickets depending on batching.
-    const ticket = json?.data;
-    const status = Array.isArray(ticket) ? ticket[0]?.status : ticket?.status;
-    if (status === 'error') {
-      const message = Array.isArray(ticket) ? ticket[0]?.message : ticket?.message;
-      const errText = message || 'Expo push error';
-      return { ok: false, error: errText, deactivate: isPermanentExpoError(errText) };
-    }
-
-    return { ok: true };
+    return readExpoTicket(res.ok, res.statusText, json);
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     return { ok: false, error: message };

@@ -145,3 +145,22 @@ test('"Mark all read" on Friends leaves other notifications unread', async ({ pa
   await expect.poll(() => writes().length).toBe(1);
   expect(writes()[0].search).toContain('type=in.(friend_request,friend_accepted)');
 });
+
+const SHOW = { id: uuid(50), title: 'Big Thief at Brooklyn Steel', artist_name: 'Big Thief', venue_name: 'Brooklyn Steel', event_date: new Date(Date.now() + 9 * 86_400_000).toISOString() };
+const shows = { events: [SHOW], events_with_artist_venue: [SHOW] };
+
+for (const type of ['bucket_list_new_event', 'venue_new_event']) {
+  test(`tapping "${type}" opens the show`, async ({ page }) => {
+    const calls = await open(page, [
+      row(1, type, 'A new show!', { data: { event_id: SHOW.id, venue_id: uuid(61), venue_name: 'Brooklyn Steel', entity_type: 'artist' } }),
+    ], { tables: shows });
+    // Only the show: opening the venue as well left its page underneath.
+    await page.evaluate(() => window.addEventListener('open-venue-card', () => { document.title = 'venue opened'; }));
+    const before = calls.length;
+    await page.getByText('A new show!', { exact: true }).click();
+    await expect.poll(() => calls.slice(before).some((c) => c.name.startsWith('events') && c.search.includes(`id=eq.${SHOW.id}`))).toBe(true);
+    await expect(page.getByText(SHOW.title).first()).toBeVisible();
+    expect(await page.title()).not.toBe('venue opened');
+    await page.screenshot({ path: `test-results/notifications-${type}.png` });
+  });
+}
