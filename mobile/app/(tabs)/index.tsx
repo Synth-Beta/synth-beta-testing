@@ -1,4 +1,8 @@
 import {
+  appendFeedPage,
+  type FeedArea,
+  FRIEND_EVENT_WEAVE,
+  isSameFeedArea,
   weaveBucketListIntoFeed,
   withDeadline,
   boostEventsByArtistAffinity,
@@ -58,9 +62,8 @@ type ListItem =
   | { kind: 'event'; data: UnifiedPersonalizedEvent }
   | { kind: 'review'; data: NetworkReview; match: ReviewMatch | null };
 
-// Same spacing as web UnifiedEventsFeed (REVIEW_WEAVE / FRIEND_EVENT_WEAVE).
+// Same spacing as web UnifiedEventsFeed.
 const REVIEW_WEAVE = { firstAt: 4, minGap: 5, maxGap: 9 };
-const FRIEND_EVENT_WEAVE = { firstAt: 3, minGap: 4, maxGap: 7 };
 
 // Module-level: FlashList can't change viewabilityConfig after mount.
 /** Longest the shows wait for friends' reviews, bucket-list shows and streaming taste. */
@@ -92,6 +95,11 @@ export default function FeedScreen() {
   const [moreState, setMoreState] = useState<'idle' | 'loading' | 'failed'>('idle');
   const [hidden, setHidden] = useState<FeedHidden | null>(null);
   const hiddenForRef = useRef<string | null>(null);
+  /** Where the shows on screen are from; null when that was "anywhere" or nothing has loaded. */
+  const shownAreaRef = useRef<FeedArea | null>(null);
+  const [changingArea, setChangingArea] = useState(false);
+  /** Friends' shows still waiting for room further down. */
+  const friendShowsRef = useRef<UnifiedPersonalizedEvent[]>([]);
   const { seedFromFeed } = useInterested();
   const { coords: browseCoords, radiusMiles: browseRadiusMiles, loading: browseLoading } = useBrowseLocation();
   const locationReady = browseCoords != null || !browseLoading;
@@ -220,6 +228,14 @@ export default function FeedScreen() {
     // Only the newest fetch may write: a slow no-location load must not replace the local feed.
     const seq = ++fetchSeqRef.current;
     const isStale = () => seq !== fetchSeqRef.current;
+    const area = browseCoords ? { ...browseCoords, radiusMiles: browseRadiusMiles } : null;
+    // Another city: never leave the old city's shows up under the new name.
+    if (shownAreaRef.current && !isSameFeedArea(shownAreaRef.current, area)) {
+      shownAreaRef.current = null;
+      setEvents([]);
+      setBucketListEvents([]);
+      setChangingArea(true);
+    }
     try {
       // Use getSession() (local storage, no network) so the feed loads even on
       // spotty first-launch connectivity. getUser() validates the JWT remotely
@@ -328,6 +344,8 @@ export default function FeedScreen() {
         const upcomingOnly = merged.filter((e) => isEventUpcomingForFeed(e.event_date));
         setEvents(upcomingOnly);
         seedFromFeed(upcomingOnly);
+        shownAreaRef.current = area;
+        friendShowsRef.current = friendShows.filter((e) => isEventUpcomingForFeed(e.event_date));
         firstPageFullRef.current = unified.length >= FEED_PAGE_SIZE;
       }
       setFeedError(false);
@@ -347,6 +365,7 @@ export default function FeedScreen() {
       if (!isStale()) {
         setRefreshing(false);
         setFeedLoading(false);
+        setChangingArea(false);
       }
     }
     // browseCoords in deps: refetch whenever the active browse location
@@ -397,10 +416,9 @@ export default function FeedScreen() {
       paging.offset += FEED_PAGE_SIZE;
       paging.done = done;
       if (seq !== fetchSeqRef.current) return;
-      setEvents(list => {
-        const seen = new Set(list.map(e => e.id));
-        return [...list, ...next.filter(e => !seen.has(e.id))];
-      });
+      setEvents(list =>
+        appendFeedPage(list, next, friendShowsRef.current, e => e.id, dailySeed(`${viewerUserId}:friend-events:${list.length}`))
+      );
       setMoreState('idle');
     } catch (error) {
       console.warn('[home] more shows failed', error);
@@ -441,7 +459,7 @@ export default function FeedScreen() {
   // state after a single attempt. Capped at 6 attempts (~65s total) so a
   // genuinely persistent outage doesn't retry forever in the background.
   useEffect(() => {
-    if (feedLoading || refreshing) return; // still loading or user-triggered refresh in progress
+    if (feedLoading || refreshing || changingArea) return; // still loading or user-triggered refresh in progress
     const isEmpty = events.length === 0;
     if (!isEmpty) {
       retryAttemptRef.current = 0; // reset once we have data
@@ -455,7 +473,7 @@ export default function FeedScreen() {
       void fetchFeed();
     }, delayMs);
     return () => clearTimeout(t);
-  }, [feedLoading, refreshing, events.length, fetchFeed]);
+  }, [feedLoading, refreshing, changingArea, events.length, fetchFeed]);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -568,6 +586,8 @@ export default function FeedScreen() {
     setRailChipShown((prev) => (prev === past ? prev : past));
   }, []);
 
+  // With nothing on screen the empty message says it instead.
+  const refreshFailed = feedError && !refreshing && events.length > 0;
   const listHeader = useMemo(
     () => (
       <>
@@ -589,9 +609,14 @@ export default function FeedScreen() {
             <FriendSuggestionsRail suggestions={friendSuggestions} />
           </View>
         ) : null}
+        {refreshFailed ? (
+          <Pressable onPress={onRefresh} accessibilityRole="button" style={styles.more}>
+            <Text style={styles.moreText}>Could not refresh your feed. Try again</Text>
+          </Pressable>
+        ) : null}
       </>
     ),
-    [friendSuggestions, router]
+    [friendSuggestions, router, refreshFailed, onRefresh]
   );
 
   return (
@@ -647,13 +672,13 @@ export default function FeedScreen() {
               tintColor={SynthTokens.colors.brandPink500}
             />
           }
-          ListEmptyComponent={
+          ListEmptyComponent={changingArea ? <FeedListSkeleton /> : (
             <View style={styles.empty}>
               <SynthText variant="meta" color="secondary">
                 {emptyMessage}
               </SynthText>
             </View>
-          }
+          )}
         />
         </View>
       )}

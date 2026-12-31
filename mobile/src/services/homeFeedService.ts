@@ -307,6 +307,8 @@ export class HomeFeedService {
 
     /**
      * Unified home events feed (matches web: cached v5 when available, same row mapping as web).
+     * Shows nearby shows when the ranked feed is down. Throws when those fail too, so "no
+     * connection" is never mistaken for "no events".
      */
     static async getUnifiedPersonalizedEvents(
         userId: string,
@@ -315,13 +317,6 @@ export class HomeFeedService {
         cityLng: number | null = null,
         radiusMiles = 50
     ): Promise<UnifiedPersonalizedEvent[]> {
-        const debug = {
-            userId,
-            limit,
-            cityLat,
-            cityLng,
-            radiusMiles,
-        };
         const near = cityLat != null && cityLng != null && Number.isFinite(cityLat) && Number.isFinite(cityLng)
             ? { lat: cityLat, lng: cityLng, radiusMiles }
             : null;
@@ -342,10 +337,7 @@ export class HomeFeedService {
 
             let { rows, error } = await this.fetchPersonalizedFeedV5Rows(rpcPayload);
 
-            if (error) {
-                console.warn('[homeFeed] personalized feed v5:', error.message ?? error);
-                return await this.getFallbackUpcomingEvents(limit, near);
-            }
+            if (error) throw error;
 
             if (rows.length === 0 && near) {
                 const retry = await this.fetchPersonalizedFeedV5Rows({
@@ -359,24 +351,11 @@ export class HomeFeedService {
             }
 
             const mapped = await this.feedRowsToEvents(rows);
-
-            if (mapped.length === 0) {
-                const fallback = await this.getFallbackUpcomingEvents(limit, near);
-                if (fallback.length === 0) {
-                    console.warn('[homeFeed] v5 returned 0 rows and fallback also returned 0', debug);
-                }
-                return fallback;
-            }
-
-            return mapped;
-        } catch (e) {
-            console.error('[homeFeed] getUnifiedPersonalizedEvents', e);
-            const fallback = await this.getFallbackUpcomingEvents(limit, near);
-            if (fallback.length === 0) {
-                console.warn('[homeFeed] exception and fallback returned 0', debug);
-            }
-            return fallback;
+            if (mapped.length > 0) return mapped;
+        } catch (e: any) {
+            console.warn('[homeFeed] personalized feed v5:', e?.message ?? e);
         }
+        return await this.getFallbackUpcomingEvents(limit, near);
     }
 
     /**
@@ -518,10 +497,8 @@ export class HomeFeedService {
             .order('event_date', { ascending: true })
             .limit(limit);
 
-        if (error || !data?.length) {
-            if (error) console.warn('[homeFeed] events_with_artist_venue fallback', error.message);
-            return [];
-        }
+        if (error) throw error;
+        if (!data?.length) return [];
 
         return data
             .filter((event: any) => isEventUpcomingForFeed(event.event_date))
