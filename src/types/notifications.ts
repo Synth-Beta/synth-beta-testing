@@ -129,6 +129,8 @@ export interface NotificationData {
 
 export interface NotificationFilters {
   type?: NotificationType;
+  /** Friend requests and new friendships only, or everything but those. */
+  group?: 'friends_only' | 'exclude_friends';
   is_read?: boolean;
   limit?: number;
   offset?: number;

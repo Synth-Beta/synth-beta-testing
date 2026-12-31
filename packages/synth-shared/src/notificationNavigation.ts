@@ -52,6 +52,39 @@ export function isStoredNotificationId(id: string): boolean {
   return !id.startsWith('pending-');
 }
 
+/** Lists open with this many, and "Show older" adds this many more. */
+export const NOTIFICATIONS_PAGE_SIZE = 50;
+
+/** The yearly Rewind announcement is sent as a `reengagement` row, so its data tells it apart. */
+export function isRewindNotification(data: Record<string, unknown> | null | undefined): boolean {
+  return data?.synth_rewind === true || (str(data?.path)?.startsWith('/rewind') ?? false);
+}
+
+/**
+ * The person a friend notification is about. "Your invite worked!" rows name them only as the actor,
+ * so a button that read just friend_id did nothing.
+ */
+export function friendIdFromNotification(
+  data: Record<string, unknown> | null | undefined,
+  actorUserId?: string | null
+): string | undefined {
+  return str(data?.friend_id) ?? str(data?.sender_id) ?? str(actorUserId) ?? str(data?.actor_user_id);
+}
+
+/**
+ * Where a type with no rule of its own leads (bucket_list_new_event, for one): its show, else its
+ * person. Web and mobile share this so a new type is never a dead tap on one of them.
+ */
+export function fallbackNotificationTarget(
+  data: Record<string, unknown> | null | undefined,
+  actorUserId?: string | null
+): { eventId?: string; userId?: string } | null {
+  const eventId = str(data?.event_id);
+  if (eventId) return { eventId };
+  const userId = str(actorUserId) ?? str(data?.actor_user_id);
+  return userId ? { userId } : null;
+}
+
 const EVENT_SUMMARY_TYPES = new Set([
   'event_interest',
   'event_attendance_reminder',
@@ -84,6 +117,11 @@ export function resolveNotificationExpoPath(
   const actorFromData = str(d.actor_user_id);
   const actor = actorFromRow || actorFromData;
 
+  if (isRewindNotification(d)) {
+    const year = str(d.year);
+    return { path: year ? `/rewind?year=${encodeURIComponent(year)}` : '/rewind' };
+  }
+
   if (type === 'friend_request') {
     return { path: '/friend-requests' };
   }
@@ -95,7 +133,9 @@ export function resolveNotificationExpoPath(
   }
 
   if (type === 'friend_tagged_in_review') {
-    const { artistId, venueId, date } = reviewInviteFromData(d);
+    const { reviewId, artistId, venueId, date } = reviewInviteFromData(d);
+    // Without both there is nothing to fill in, so a blank form helps nobody: show the review itself.
+    if (reviewId && !(artistId && venueId)) return { path: `/review/${reviewId}` };
     const q: string[] = [];
     if (artistId) q.push(`prefillArtistId=${encodeURIComponent(artistId)}`);
     if (venueId) q.push(`prefillVenueId=${encodeURIComponent(venueId)}`);
@@ -142,7 +182,7 @@ export function resolveNotificationExpoPath(
   }
 
   if (type === 'friend_accepted') {
-    const uid = str(d.sender_id) || str(d.friend_id) || actor;
+    const uid = friendIdFromNotification(d, actor);
     if (uid) return { path: `/user/${uid}` };
     return null;
   }
@@ -174,9 +214,7 @@ export function resolveNotificationExpoPath(
     return { path: '/(tabs)/profile' };
   }
 
-  if (eventId) return { path: `/event/${eventId}` };
-
-  if (actor) return { path: `/user/${actor}` };
-
-  return null;
+  const target = fallbackNotificationTarget(d, actor);
+  if (!target) return null;
+  return { path: target.eventId ? `/event/${target.eventId}` : `/user/${target.userId}` };
 }

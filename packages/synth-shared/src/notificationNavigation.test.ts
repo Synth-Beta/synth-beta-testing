@@ -13,6 +13,9 @@
 
 import assert from 'node:assert/strict';
 import {
+  fallbackNotificationTarget,
+  friendIdFromNotification,
+  isRewindNotification,
   isStoredNotificationId,
   notificationIdFromPushData,
   resolveNotificationExpoPath,
@@ -139,3 +142,25 @@ assert.deepEqual(resolveNotificationExpoPath('friend_tagged_in_review', tagged),
 assert.equal(notificationIdFromPushData({ type: 'review_liked' }), null);
 assert.equal(isStoredNotificationId('pending-abc'), false);
 assert.equal(isStoredNotificationId(REVIEW_ID), true);
+
+// The Rewind announcement is a `reengagement` row (api/_lib/rewindSession.ts). iPhone opened Home.
+const rewind = { synth_rewind: true, year: 2026, path: '/rewind/2026', url: 'https://getsynth.app/rewind/2026' };
+assert.deepEqual(resolveNotificationExpoPath('reengagement', rewind), { path: '/rewind?year=2026' });
+assert.equal(isRewindNotification({ template: 1, stage: 'at_risk' }), false);
+assert.equal(isRewindNotification(null), false);
+
+// A tag whose review names no catalogue artist or venue opens that review, not a blank form.
+for (const data of [{ review_id: REVIEW_ID }, { review_id: REVIEW_ID, artist_id: ARTIST_ID, venue_id: null }]) {
+  assert.deepEqual(resolveNotificationExpoPath('friend_tagged_in_review', data), { path: `/review/${REVIEW_ID}` });
+}
+
+// "Your invite worked!" (redeem_invite) names the friend only as the actor.
+assert.equal(friendIdFromNotification({ actor_user_id: 'friend-1', invite_code: 'X' }), 'friend-1');
+assert.equal(friendIdFromNotification({ friend_id: 'friend-1' }, 'someone-else'), 'friend-1');
+assert.equal(friendIdFromNotification(null, null), undefined);
+
+// Types with no rule of their own.
+assert.deepEqual(resolveNotificationExpoPath('bucket_list_new_event', { event_id: EVENT_ID }), { path: `/event/${EVENT_ID}` });
+assert.deepEqual(fallbackNotificationTarget({ event_id: EVENT_ID }, 'friend-1'), { eventId: EVENT_ID });
+assert.deepEqual(fallbackNotificationTarget({}, 'friend-1'), { userId: 'friend-1' });
+assert.equal(fallbackNotificationTarget({}), null);

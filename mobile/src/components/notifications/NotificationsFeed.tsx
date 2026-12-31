@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { SynthText } from '../SynthText';
 import { SynthTokens } from '../../tokens/SynthTokens';
-import { isFriendsHubNotificationType, isStoredNotificationId, resolveNotificationExpoPath } from '@synth/shared';
+import { isFriendsHubNotificationType, isStoredNotificationId, NOTIFICATIONS_PAGE_SIZE, resolveNotificationExpoPath } from '@synth/shared';
 import { NotificationService, Notification } from '../../services/notificationService';
 import { supabase } from '../../integrations/supabase/client';
 import { useRouter } from 'expo-router';
@@ -52,6 +52,10 @@ export function NotificationsFeed({ friendsOnly }: NotificationsFeedProps) {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const limitRef = useRef(NOTIFICATIONS_PAGE_SIZE);
+  const latestLoad = useRef(0);
+  const [hasOlder, setHasOlder] = useState(false);
+  const [older, setOlder] = useState<'idle' | 'loading' | 'failed'>('idle');
   const [busyNotificationId, setBusyNotificationId] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -60,7 +64,11 @@ export function NotificationsFeed({ friendsOnly }: NotificationsFeedProps) {
 
   const title = friendsOnly ? 'Friends' : 'Notifications';
 
-  const loadNotifications = useCallback(async (userRefresh: boolean) => {
+  /** Resolves to false when the list could not be read. */
+  const loadNotifications = useCallback(async (userRefresh: boolean): Promise<boolean> => {
+    // Only the newest load may write, so a slow short list can't replace a longer one.
+    const run = ++latestLoad.current;
+    const limit = limitRef.current;
     if (userRefresh) {
       setRefreshing(true);
     }
@@ -72,25 +80,25 @@ export function NotificationsFeed({ friendsOnly }: NotificationsFeedProps) {
       if (!user) {
         setNotifications([]);
         setUnreadCount(0);
-        return;
+        return true;
       }
 
       setCurrentUserId(user.id);
       // Pill = the app-menu "Notifications" row (requests are counted on the Friends row).
       const [data, unread] = await Promise.all([
-        NotificationService.getNotifications(user.id),
+        NotificationService.getNotifications(user.id, { limit, friendsOnly }),
         supabase
           .from('notifications')
           .select('id', { count: 'exact', head: true })
           .eq('user_id', user.id)
           .eq('is_read', false)
           .neq('type', 'friend_request')
-          .then(r => r.count ?? 0),
+          .then(r => (r.error ? null : r.count ?? 0)),
       ]);
       const pruned = await NotificationService.pruneStaleFriendRequestNotifications(user.id, data);
       if (friendsOnly) {
         // The badge counts pending requests, but a request can lack a notification
-        // (old rows, or older than the 50 loaded). Show every pending request.
+        // (old rows, or older than the rows loaded). Show every pending request.
         const listed = new Set(
           pruned.filter(n => n.type === 'friend_request').map(n => String(n.data?.request_id ?? ''))
         );
@@ -123,11 +131,15 @@ export function NotificationsFeed({ friendsOnly }: NotificationsFeedProps) {
           pruned.sort((a, b) => b.created_at.localeCompare(a.created_at));
         }
       }
+      if (run !== latestLoad.current) return true;
       setNotifications(pruned);
-      setUnreadCount(unread);
+      setHasOlder(data.length >= limit);
+      if (unread !== null) setUnreadCount(unread); // a failed count keeps the last number
       setFailed(false);
+      return true;
     } catch {
-      setFailed(true); // rows already on screen stay; only an empty list shows the message
+      if (run === latestLoad.current) setFailed(true); // rows already on screen stay; only an empty list shows the message
+      return false;
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -158,6 +170,14 @@ export function NotificationsFeed({ friendsOnly }: NotificationsFeedProps) {
     setLoading(true);
     setFailed(false);
     void loadNotifications(false);
+  }, [loadNotifications]);
+
+  const showOlder = useCallback(async () => {
+    setOlder('loading');
+    limitRef.current += NOTIFICATIONS_PAGE_SIZE;
+    const ok = await loadNotifications(false);
+    if (!ok) limitRef.current -= NOTIFICATIONS_PAGE_SIZE;
+    setOlder(ok ? 'idle' : 'failed');
   }, [loadNotifications]);
 
   const onUserRefresh = useCallback(() => {
@@ -434,6 +454,25 @@ export function NotificationsFeed({ friendsOnly }: NotificationsFeedProps) {
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onUserRefresh} tintColor={PINK} />
         }
+        ListFooterComponent={
+          hasOlder ? (
+            <View style={styles.older}>
+              {older === 'failed' ? (
+                <Text style={styles.olderFailed} accessibilityRole="alert">
+                  Couldn't load older notifications. Please try again.
+                </Text>
+              ) : null}
+              <Pressable
+                onPress={() => void showOlder()}
+                disabled={older === 'loading'}
+                style={styles.olderBtn}
+                accessibilityRole="button"
+              >
+                <Text style={styles.headerActionText}>{older === 'loading' ? 'Loading...' : 'Show older'}</Text>
+              </Pressable>
+            </View>
+          ) : null
+        }
         ListEmptyComponent={
           loading ? (
             <NotificationsSkeleton />
@@ -511,6 +550,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
+  },
+  older: {
+    alignItems: 'center',
+    gap: 12,
+    padding: SynthTokens.spacing.md,
+  },
+  olderFailed: {
+    color: SynthTokens.colors.error,
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  olderBtn: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: PINK,
   },
   headerActionText: {
     color: PINK,

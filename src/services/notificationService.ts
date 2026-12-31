@@ -65,6 +65,9 @@ export class NotificationService {
           query = query.eq('is_read', filters.is_read);
         }
 
+        if (filters.group === 'friends_only') query = query.in('type', [...FRIENDS_HUB_NOTIFICATION_TYPES]);
+        if (filters.group === 'exclude_friends') query = query.not('type', 'in', `(${FRIENDS_HUB_NOTIFICATION_TYPES.join(',')})`);
+
         // Apply pagination with buffer to account for client-side filtering
         // The offset should apply to the database query, not the filtered results
         // This ensures pagination is based on database position, not filtered position
@@ -184,6 +187,9 @@ export class NotificationService {
     if (filters.is_read !== undefined) {
       query = query.eq('is_read', filters.is_read);
     }
+
+    if (filters.group === 'friends_only') query = query.in('type', [...FRIENDS_HUB_NOTIFICATION_TYPES]);
+    if (filters.group === 'exclude_friends') query = query.not('type', 'in', `(${FRIENDS_HUB_NOTIFICATION_TYPES.join(',')})`);
 
     // Apply pagination with buffer to account for client-side filtering
     // The offset should apply to the database query, not the filtered results

@@ -22,15 +22,6 @@ export function requestIdFromFriendRequestData(
   return String(rid);
 }
 
-export function friendIdFromFriendAcceptedData(
-  data: Record<string, unknown> | null | undefined
-): string | null {
-  if (!data) return null;
-  const fid = data.friend_id ?? data.sender_id;
-  if (fid == null || fid === '') return null;
-  return String(fid);
-}
-
 export async function deleteExpiredFriendAcceptedNotifications(
   client: SynthSupabaseClient,
   userId: string

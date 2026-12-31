@@ -27,7 +27,6 @@ export {
   type FriendsHubNotificationType,
   isFriendsHubNotificationType,
   requestIdFromFriendRequestData,
-  friendIdFromFriendAcceptedData,
   deleteExpiredFriendAcceptedNotifications,
   deleteFriendRequestNotificationsByRequestId,
   pruneStaleFriendRequestNotifications,
@@ -94,6 +93,10 @@ export {
   reviewInviteFromData,
   notificationIdFromPushData,
   isStoredNotificationId,
+  isRewindNotification,
+  friendIdFromNotification,
+  fallbackNotificationTarget,
+  NOTIFICATIONS_PAGE_SIZE,
 } from './notificationNavigation';
 export {
   COMMENT_MENTION_TOKEN_RE,

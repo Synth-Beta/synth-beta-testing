@@ -1,4 +1,6 @@
 import {
+    FRIENDS_HUB_NOTIFICATION_TYPES,
+    NOTIFICATIONS_PAGE_SIZE,
     shareInFlight,
     acceptFriendRequest as acceptFriendRequestShared,
     declineFriendRequest as declineFriendRequestShared,
@@ -90,16 +92,16 @@ export class NotificationService {
     }
 
     /** Throws when the list cannot be read, so a screen never shows a failure as "no notifications". */
-    static async getNotifications(userId: string): Promise<Notification[]> {
+    static async getNotifications(
+        userId: string,
+        { limit = NOTIFICATIONS_PAGE_SIZE, friendsOnly = false }: { limit?: number; friendsOnly?: boolean } = {}
+    ): Promise<Notification[]> {
         try {
             await NotificationService.deleteExpiredFriendAcceptedNotifications(userId);
 
-            const { data, error } = await supabase
-                .from('notifications')
-                .select('*')
-                .eq('user_id', userId)
-                .order('created_at', { ascending: false })
-                .limit(50);
+            let query = supabase.from('notifications').select('*').eq('user_id', userId);
+            if (friendsOnly) query = query.in('type', [...FRIENDS_HUB_NOTIFICATION_TYPES]);
+            const { data, error } = await query.order('created_at', { ascending: false }).limit(limit);
 
             if (error) throw error;
 
