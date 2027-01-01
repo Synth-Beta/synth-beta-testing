@@ -64,10 +64,7 @@ import {
   fetchUserChats,
   fetchChatMessages,
   sendEncryptedMessage,
-  decryptChatMessage,
-  fetchChatSenderProfiles,
   leaveChat,
-  resolveSenderDisplayName,
 } from '@/services/chatService';
 import type { ReviewWithEngagement } from '@/services/reviewService';
 import type { UnifiedFeedItem } from '@/services/unifiedFeedService';
@@ -75,7 +72,6 @@ import { VerifiedChatService } from '@/services/verifiedChatService';
 
 import { useViewTracking } from '@/hooks/useViewTracking';
 import { trackInteraction } from '@/services/interactionTrackingService';
-import { toast } from '@/hooks/use-toast';
 import { buildChatImageStoragePath, resolveChatImageDisplayUrl } from '@/utils/chatImageStorage';
 import PageShell from '@/components/layout/PageShell';
 import { GenreChatsSection } from '@/components/discover/GenreChatsSection';
@@ -93,6 +89,8 @@ import {
   setChatMuted,
   muteReason,
   restoreUnsentDraft,
+  peerLeftNotice,
+  getOrCreateDirectChat,
   type QuotedMessage,
 } from '@synth/shared';
 import { getCurrentUserSettingsPreferences } from '@/services/userSettingsPreferencesService';
@@ -197,6 +195,9 @@ interface Chat {
   event_image_url?: string | null;
   /** Direct-chat peer profile photo from shared chat fetch */
   peer_avatar_url?: string | null;
+  /** The other person in a direct chat, also after they left it. */
+  peer_id?: string | null;
+  peer_left?: boolean;
 }
 
 interface Message {
@@ -251,6 +252,7 @@ const chatViewCache = {
   chats: null as Chat[] | null,
   messages: new Map<string, Message[]>(),
   eventImages: new Map<string, string | null>(),
+  drafts: {} as Record<string, string>,
 };
 
 function getChatViewCache(userId: string) {
@@ -259,6 +261,7 @@ function getChatViewCache(userId: string) {
     chatViewCache.chats = null;
     chatViewCache.messages.clear();
     chatViewCache.eventImages.clear();
+    chatViewCache.drafts = {};
   }
   return chatViewCache;
 }
@@ -289,7 +292,12 @@ export const UnifiedChatView = ({ currentUserId, onBack, menuOpen = false, onMen
   const [chatFetchError, setChatFetchError] = useState(false);
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
-  const [newMessage, setNewMessage] = useState('');
+  // One draft per chat: the list stays clickable next to the thread, so a single draft
+  // would follow you into the next chat and could be sent to the wrong person.
+  const [drafts, setDrafts] = useState<Record<string, string>>(() => getChatViewCache(currentUserId).drafts);
+  const newMessage = (selectedChat && drafts[selectedChat.id]) || '';
+  const setDraft = (chatId: string, next: (current: string) => string) =>
+    setDrafts((prev) => ({ ...prev, [chatId]: next(prev[chatId] ?? '') }));
   const [sendFailed, setSendFailed] = useState(false);
   const [messagesFailed, setMessagesFailed] = useState(false);
   /** Message the composer is currently replying to, if any. */
@@ -340,6 +348,20 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
       cancelled = true;
     };
   }, [selectedChat?.id, currentUserId]);
+
+  // Scene Guide mute is saved per room, so show the saved choice rather than the last room's.
+  const guideRoomId = selectedChat?.entity_type === 'genre' ? selectedChat.id : null;
+  useEffect(() => {
+    setAiGuidesMuted(false);
+    if (!guideRoomId) return;
+    let cancelled = false;
+    void AiSceneGuideMuteService.isMuted(currentUserId, guideRoomId).then((muted) => {
+      if (!cancelled) setAiGuidesMuted(muted);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [guideRoomId, currentUserId]);
 
   // Settings are needed to explain WHY a chat is silent (global switch vs room
   // opt-in vs this chat), not to gate delivery — the trigger decides that.
@@ -414,7 +436,6 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
   
   // Settings menu state
   const [showSettingsMenu, setShowSettingsMenu] = useState(false);
-  const [chatParticipants, setChatParticipants] = useState<any[]>([]);
   // Backed by chat_participants.notifications_muted and enforced by the
   // notify_chat_message_v2 trigger. Before 2026-08-26 this was local-only state
   // that showed "Muted" and did nothing.
@@ -442,6 +463,8 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
   const nearBottomRef = useRef(true);
   /** Inline message above the composer; toasts are not drawn on the web app. */
   const [chatNotice, setChatNotice] = useState('');
+  /** Same place, for something that worked ("Message copied"). Clears itself. */
+  const [chatConfirmation, setChatConfirmation] = useState('');
   const [newChatError, setNewChatError] = useState('');
   const [creatingChat, setCreatingChat] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -450,6 +473,12 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
   const touchStartXRef = useRef<number | null>(null);
   const touchStartYRef = useRef<number | null>(null);
   const horizontalSwipeTriggeredRef = useRef(false);
+
+  useEffect(() => {
+    if (!chatConfirmation) return;
+    const timer = window.setTimeout(() => setChatConfirmation(''), 4000);
+    return () => window.clearTimeout(timer);
+  }, [chatConfirmation]);
 
   const scrollMessagesToBottom = useCallback(() => {
     const el = messagesScrollRef.current;
@@ -607,6 +636,13 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
     }
   }, [selectedActionMessage, getHeartUserIds, currentUserId, setHeartUserIds, closeMessageActionMenu]);
 
+  const handleToggleReaction = async (messageId: string, emoji: string) => {
+    const chatId = openChatIdRef.current;
+    const ok = await toggleReaction(messageId, emoji);
+    if (openChatIdRef.current !== chatId) return;
+    setChatNotice(ok ? '' : 'Could not add your reaction. Please try again.');
+  };
+
   const handleCopyMessage = useCallback(async () => {
     if (!selectedActionMessage) return;
     const text = copyTextForMessage(selectedActionMessage);
@@ -618,7 +654,8 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
       copyFeedbackTimerRef.current = window.setTimeout(() => {
         copyFeedbackTimerRef.current = null;
         closeMessageActionMenu();
-        toast({ title: 'Copied', description: 'Message copied to clipboard.' });
+        setChatNotice('');
+        setChatConfirmation('Message copied.');
       }, COPY_FEEDBACK_MS);
     } catch {
       copyFeedbackTimerRef.current = window.setTimeout(() => {
@@ -699,14 +736,15 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
     openChatIdRef.current = selectedChat?.id ?? null;
     nearBottomRef.current = true;
     setChatNotice('');
+    setChatConfirmation('');
+    setLinkedEvent(null);
     if (selectedChat) {
       setDidLoadMessages(false);
       setMessagesFailed(false);
       setSendFailed(false);
       setMessages(getChatViewCache(currentUserId).messages.get(selectedChat.id) ?? []);
       fetchMessages(selectedChat.id);
-      fetchChatParticipants(selectedChat.id);
-      fetchLinkedEvent(selectedChat.id);
+      if (selectedChat.is_group_chat) fetchLinkedEvent(selectedChat.id);
       // Mark messages as read when chat is opened
       markChatAsRead(selectedChat.id);
     }
@@ -723,6 +761,10 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
     if (chatListRefreshTimer.current) clearTimeout(chatListRefreshTimer.current);
     chatListRefreshTimer.current = setTimeout(() => void fetchChats(), 250);
   };
+
+  useEffect(() => {
+    getChatViewCache(currentUserId).drafts = drafts;
+  }, [drafts, currentUserId]);
 
   // Keep the cache current, including local changes such as marking a chat read.
   useEffect(() => {
@@ -1064,7 +1106,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
       // Build map of chat_id -> other_user_id for direct chats (Bug 1 fix)
       const chatToUserMap = new Map<string, string>();
       normalizedChats.forEach(chat => {
-        const otherUserId = chat.is_group_chat ? undefined : chat.users.find(id => id !== currentUserId);
+        const otherUserId = chat.is_group_chat ? undefined : chat.peer_id ?? chat.users.find(id => id !== currentUserId);
         if (otherUserId) chatToUserMap.set(chat.id, otherUserId);
       });
       setChatToOtherUserMap(chatToUserMap);
@@ -1283,13 +1325,13 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
     const quoted = replyTo;
     const replyToId = quoted?.id ?? null;
     const chatId = selectedChat.id;
-    setNewMessage('');
+    setDraft(chatId, () => '');
     setReplyTo(null);
     setSendFailed(false);
     const onFailed = () => {
-      // Don't drop the text into a different chat opened meanwhile.
+      setDraft(chatId, (typedSince) => restoreUnsentDraft(messageText, typedSince));
+      // The reply and the error belong to this chat, not one opened meanwhile.
       if (openChatIdRef.current !== chatId) return;
-      setNewMessage((typedSince) => restoreUnsentDraft(messageText, typedSince));
       setReplyTo((current) => current ?? quoted);
       setSendFailed(true);
     };
@@ -1402,6 +1444,34 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
       }
   };
 
+  // The list row is refetched after every message, so it knows first when the other person has left.
+  const peerLeft = Boolean((chats.find((c) => c.id === selectedChat?.id) ?? selectedChat)?.peer_left);
+
+  /** A fresh chat with someone who removed this one; what was typed comes along. */
+  const restartDirectChat = async () => {
+    if (!selectedChat) return;
+    const from = selectedChat.id;
+    const unsent = newMessage;
+    setChatNotice('');
+    setCreatingChat(true);
+    const { chatId, error } = await getOrCreateDirectChat(supabase as any, currentUserId, getOtherUserId(selectedChat));
+    const fresh = chatId ? (await fetchChats())?.find((c) => c.id === chatId) : undefined;
+    setCreatingChat(false);
+    if (fresh && unsent.trim()) {
+      setDraft(fresh.id, (typed) => restoreUnsentDraft(unsent, typed));
+      setDraft(from, () => '');
+    }
+    if (openChatIdRef.current !== from) return;
+    if (fresh) setSelectedChat(fresh);
+    else {
+      setChatNotice(
+        error?.includes('dm_restricted')
+          ? 'This person only accepts messages from friends.'
+          : 'Could not start the chat. Please try again.'
+      );
+    }
+  };
+
   const createGroupChat = async (autoGeneratedName?: string): Promise<string | null> => {
     const groupNameToUse = groupName.trim() || autoGeneratedName || selectedUsers.map(u => u.name).join(', ');
     
@@ -1500,6 +1570,8 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
     if (chat.is_group_chat) {
       return '';
     }
+
+    if (chat.peer_id) return chat.peer_id;
 
     const mappedUserId = chatToOtherUserMap.get(chat.id);
     if (mappedUserId) {
@@ -1657,79 +1729,6 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
   };
 
   // Settings menu functions
-  const fetchChatParticipants = async (chatId: string) => {
-    try {
-      // Use chat_participants table (3NF compliant) - fetch all participant fields
-      const { data: participantData, error: participantsError } = await supabase
-        .from('chat_participants')
-        .select(`
-          id,
-          user_id,
-          joined_at,
-          last_read_at,
-          is_admin,
-          notifications_enabled
-        `)
-        .eq('chat_id', chatId)
-        .order('joined_at', { ascending: true });
-
-      if (participantsError) {
-        console.error('Error fetching chat participants:', participantsError);
-        return;
-      }
-
-      if (!participantData || participantData.length === 0) {
-        setChatParticipants([]);
-        return;
-      }
-
-      const userIds = participantData.map(p => p.user_id).filter(Boolean);
-      const profileMap = await fetchChatSenderProfiles(chatId, userIds);
-      const verificationMap = new Map<string, boolean>();
-      
-      if (userIds.length > 0) {
-        const { data: verifications } = await supabase
-          .from('user_verifications')
-          .select('user_id, verified')
-          .in('user_id', userIds);
-        
-        if (verifications) {
-          verifications.forEach(v => {
-            verificationMap.set(v.user_id, v.verified || false);
-          });
-        }
-      }
-
-      // Map participant data with user info
-      const participantList = participantData
-        .map(p => {
-          const profile = profileMap.get(p.user_id);
-          if (!profile) return null;
-
-          const verified = verificationMap.get(p.user_id) || false;
-
-          return {
-            id: p.id,
-        user_id: p.user_id,
-            name: profile.name,
-            avatar_url: profile.avatar_url,
-            bio: profile.bio,
-            verified: verified,
-            account_type: profile.account_type,
-            joined_at: p.joined_at,
-            last_read_at: p.last_read_at,
-            is_admin: p.is_admin || false,
-            notifications_enabled: p.notifications_enabled !== false
-          };
-        })
-        .filter(Boolean);
-
-      setChatParticipants(participantList);
-    } catch (error) {
-      console.error('Error fetching chat participants:', error);
-    }
-  };
-
   const fetchLinkedEvent = async (chatId: string) => {
     // NOTE: event_groups table does not exist in 3NF schema - feature not available
     // Check if chat has a shared_event_id in messages instead
@@ -1758,6 +1757,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
 
         if (!eventError && eventData) {
           // Map normalized column names for backward compatibility
+          if (openChatIdRef.current !== chatId) return;
           setLinkedEvent({
             ...eventData,
             artist_name: (eventData as any).artist_name_normalized,
@@ -1878,6 +1878,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
   // Chat list view keeps the boxed MobileHeader (hamburger + "Messages" title, app-level chrome).
   // Thread view does not — see threadTopBar below, which renders inline in the scrolling panel instead.
   const openChatById = async (chatId: string) => {
+    setShowUsersModal(false);
     const current = chats.find((chat) => chat.id === chatId);
     if (current) {
       setSelectedChat(current);
@@ -1975,7 +1976,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
             </DropdownMenuItem>
           )}
 
-          {!selectedChat.is_group_chat && (
+          {!selectedChat.is_group_chat && getOtherUserId(selectedChat) && (
             <>
               <DropdownMenuItem onClick={() => handleViewProfile(getOtherUserId(selectedChat))}>
                 <User className="mr-2 h-4 w-4" />
@@ -2445,7 +2446,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
                             <MessageReactions
                               reactions={reactions.get(message.id) || []}
                               align={isSent ? 'flex-end' : 'flex-start'}
-                              onToggle={(emoji) => toggleReaction(message.id, emoji)}
+                              onToggle={(emoji) => void handleToggleReaction(message.id, emoji)}
                             />
                             <div
                               className="chat-msg-actions"
@@ -2477,7 +2478,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
                               </button>
                               <ReactionPicker
                                 align={isSent ? 'flex-end' : 'flex-start'}
-                                onPick={(emoji) => toggleReaction(message.id, emoji)}
+                                onPick={(emoji) => void handleToggleReaction(message.id, emoji)}
                               />
                             </div>
                           </>
@@ -2715,6 +2716,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
       >{selectedChat ? (
           showUsersModal && selectedChat.is_group_chat ? (
             <ChatMembersPage
+              key={selectedChat.id}
               chatId={selectedChat.id}
               currentUserId={currentUserId}
               onBack={() => setShowUsersModal(false)}
@@ -2758,7 +2760,14 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
                     if (!selectedChat) return;
                     const next = !aiGuidesMuted;
                     setAiGuidesMuted(next);
-                    await AiSceneGuideMuteService.setMuted(currentUserId, selectedChat.id, next);
+                    const roomId = selectedChat.id;
+                    try {
+                      await AiSceneGuideMuteService.setMuted(currentUserId, roomId, next);
+                    } catch {
+                      if (openChatIdRef.current !== roomId) return;
+                      setAiGuidesMuted(!next);
+                      setChatNotice('Could not update Scene Guides for this chat. Please try again.');
+                    }
                   }}
                 />
               )}
@@ -2814,7 +2823,31 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
               <p role="alert" className="px-5 pt-2 text-sm font-medium text-[var(--status-error-500)]">{chatNotice}</p>
             )}
 
+            {chatConfirmation && (
+              <p role="status" className="px-5 pt-2 text-sm font-medium text-[var(--neutral-600)]">{chatConfirmation}</p>
+            )}
+
             {/* Message Input */}
+            {peerLeft ? (
+              <div
+                className="flex flex-col items-center gap-3 px-5 pt-3 text-center"
+                style={{
+                  flexShrink: 0,
+                  borderTop: '1px solid var(--neutral-200)',
+                  paddingBottom: 'calc(var(--spacing-small, 12px) + env(safe-area-inset-bottom, 0px))',
+                }}
+              >
+                <p className="m-0 text-sm text-[var(--neutral-600)]">{peerLeftNotice(getChatDisplayName(selectedChat))}</p>
+                {newMessage.trim() && (
+                  <p className="m-0 text-sm text-[var(--neutral-900)]" style={{ overflowWrap: 'anywhere' }}>Not sent: {newMessage.trim()}</p>
+                )}
+                {getOtherUserId(selectedChat) && (
+                  <Button size="sm" variant="outline" disabled={creatingChat} onClick={() => void restartDirectChat()}>
+                    Start a new chat
+                  </Button>
+                )}
+              </div>
+            ) : (
             <div 
             style={{
               flexShrink: 0,
@@ -2947,7 +2980,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
                   <Input
                     value={newMessage}
                     onChange={(e) => {
-                      setNewMessage(e.target.value);
+                      setDraft(selectedChat.id, () => e.target.value);
                       // Throttled inside the shared presence handle, so per-keystroke is fine.
                       setTyping(e.target.value.trim().length > 0);
                     }}
@@ -2994,6 +3027,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
                   </div>{/* end flex row (image btn + input) */}
                 </div>
               </div>
+            )}
           </>
           )
         ) : (
@@ -3534,10 +3568,8 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
         contentId={reportMessageTarget?.id ?? ''}
         contentTitle={reportMessageTarget?.title}
         onReportSubmitted={() => {
-          toast({
-            title: 'Message reported',
-            description: 'Thanks for helping keep the community safe.',
-          });
+          setChatNotice('');
+          setChatConfirmation('Message reported. Thank you, we will review it.');
         }}
       />
 

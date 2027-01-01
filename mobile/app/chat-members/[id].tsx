@@ -13,14 +13,15 @@ import {
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { createFriendRequest } from '@synth/shared';
+import { createFriendRequest, loadMemberFriendStatuses, type ChatMemberFriendStatus as FriendStatus } from '@synth/shared';
+import { LoadFailed } from '../../src/components/LoadFailed';
+import { showToast } from '../../src/components/Toast';
+import { ChatService } from '../../src/services/chatService';
 import { SynthText } from '../../src/components/SynthText';
 import { SynthTokens } from '../../src/tokens/SynthTokens';
 import { supabase } from '../../src/integrations/supabase/client';
 
 const PINK = SynthTokens.colors.brandPink500;
-
-type FriendStatus = 'none' | 'pending' | 'friends';
 
 type MemberRow = {
   user_id: string;
@@ -28,65 +29,6 @@ type MemberRow = {
   username: string | null;
   avatar_url: string | null;
 };
-
-type FriendStatusMaps = {
-  statusByUserId: Record<string, FriendStatus>;
-  pendingRequestIdByUserId: Record<string, string>;
-};
-
-async function loadFriendStatuses(
-  currentUserId: string,
-  memberIds: string[]
-): Promise<FriendStatusMaps> {
-  const others = memberIds.filter((id) => id && id !== currentUserId);
-  const statusByUserId: Record<string, FriendStatus> = {};
-  const pendingRequestIdByUserId: Record<string, string> = {};
-  others.forEach((id) => {
-    statusByUserId[id] = 'none';
-  });
-  if (others.length === 0) return { statusByUserId, pendingRequestIdByUserId };
-
-  const [{ data: sent }, { data: received }] = await Promise.all([
-    supabase
-      .from('user_relationships')
-      .select('id, related_user_id, status')
-      .eq('user_id', currentUserId)
-      .eq('relationship_type', 'friend')
-      .in('status', ['pending', 'accepted'])
-      .in('related_user_id', others),
-    supabase
-      .from('user_relationships')
-      .select('id, user_id, status')
-      .eq('related_user_id', currentUserId)
-      .eq('relationship_type', 'friend')
-      .in('status', ['pending', 'accepted'])
-      .in('user_id', others),
-  ]);
-
-  sent?.forEach((row: { id: string; related_user_id: string; status: string }) => {
-    const id = String(row.related_user_id);
-    if (!(id in statusByUserId)) return;
-    if (row.status === 'accepted') {
-      statusByUserId[id] = 'friends';
-      return;
-    }
-    statusByUserId[id] = 'pending';
-    if (row.id) pendingRequestIdByUserId[id] = String(row.id);
-  });
-  received?.forEach((row: { id: string; user_id: string; status: string }) => {
-    const id = String(row.user_id);
-    if (!(id in statusByUserId)) return;
-    if (statusByUserId[id] === 'friends') return;
-    if (row.status === 'accepted') {
-      statusByUserId[id] = 'friends';
-      return;
-    }
-    // Incoming pending still shows "Pending", but only outgoing requests are cancelable.
-    statusByUserId[id] = 'pending';
-  });
-
-  return { statusByUserId, pendingRequestIdByUserId };
-}
 
 export default function ChatMembersScreen() {
   const router = useRouter();
@@ -103,6 +45,8 @@ export default function ChatMembersScreen() {
   const [sendingUserIds, setSendingUserIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [statusesKnown, setStatusesKnown] = useState(false);
 
   const load = useCallback(async () => {
     if (!chatId) {
@@ -125,10 +69,9 @@ export default function ChatMembersScreen() {
         .eq('chat_id', chatId)
         .order('joined_at', { ascending: true });
 
-      if (participantsError) {
-        setMembers([]);
-        return;
-      }
+      // Members already on screen stay there if a refresh fails.
+      setLoadFailed(!!participantsError);
+      if (participantsError) return;
 
       const participantIds = (participants || [])
         .map((p: { user_id: string }) => p.user_id)
@@ -141,36 +84,32 @@ export default function ChatMembersScreen() {
         return;
       }
 
-      const { data: userRows } = await supabase
-        .from('users')
-        .select('user_id, name, username, avatar_url')
-        .in('user_id', participantIds);
-
-      const byId = new Map((userRows || []).map((u: any) => [u.user_id, u]));
+      // By function call, not a list in the URL: a genre room has too many members for that.
+      const profiles = await ChatService.fetchSenderProfiles(chatId, participantIds);
       const list: MemberRow[] = participantIds.map((pid: string) => {
-        const row = byId.get(pid);
-        const name =
-          (typeof row?.name === 'string' && row.name.trim()) ||
-          (typeof row?.username === 'string' && row.username.trim()
-            ? row.username.trim()
-            : 'User');
+        const profile = profiles.get(pid);
         return {
           user_id: pid,
-          name,
-          username: typeof row?.username === 'string' ? row.username : null,
-          avatar_url: typeof row?.avatar_url === 'string' ? row.avatar_url : null,
+          name: profile?.name || 'User',
+          username: profile?.username ?? null,
+          avatar_url: profile?.avatar_url ?? null,
         };
       });
 
       setMembers(list);
       if (user?.id) {
-        const maps = await loadFriendStatuses(user.id, participantIds);
-        setFriendStatusByUserId(maps.statusByUserId);
-        setPendingRequestIdByUserId(maps.pendingRequestIdByUserId);
+        const statuses = await loadMemberFriendStatuses(supabase, user.id, participantIds);
+        setStatusesKnown(!!statuses);
+        setFriendStatusByUserId(statuses?.statusByUserId ?? {});
+        setPendingRequestIdByUserId(statuses?.pendingRequestIdByUserId ?? {});
       } else {
+        setStatusesKnown(false);
         setFriendStatusByUserId({});
         setPendingRequestIdByUserId({});
       }
+    } catch (e) {
+      console.warn('[chat-members] load failed', e);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -210,9 +149,12 @@ export default function ChatMembersScreen() {
           if (requestId) {
             setPendingRequestIdByUserId((prev) => ({ ...prev, [userId]: requestId! }));
           }
+        } else {
+          showToast('Please try again.', { title: 'Request not sent' });
         }
       } catch (e) {
         console.warn('[chat-members] add friend failed', e);
+        showToast('Please try again.', { title: 'Request not sent' });
       } finally {
         setSendingUserIds((prev) => {
           const next = new Set(prev);
@@ -250,9 +192,12 @@ export default function ChatMembersScreen() {
                       delete next[userId];
                       return next;
                     });
+                  } else {
+                    showToast('Please try again.', { title: 'Request not cancelled' });
                   }
                 } catch (e) {
                   console.warn('[chat-members] cancel friend request failed', e);
+                  showToast('Please try again.', { title: 'Request not cancelled' });
                 }
               })();
             },
@@ -294,9 +239,13 @@ export default function ChatMembersScreen() {
             />
           }
           ListEmptyComponent={
-            <SynthText variant="body" color="secondary" style={styles.empty}>
-              No members found.
-            </SynthText>
+            loadFailed ? (
+              <LoadFailed message="Could not load members." onRetry={() => { setLoading(true); void load(); }} />
+            ) : (
+              <SynthText variant="body" color="secondary" style={styles.empty}>
+                No members found.
+              </SynthText>
+            )
           }
           renderItem={({ item }) => {
             const isSelf = !!selfId && item.user_id === selfId;
@@ -340,7 +289,7 @@ export default function ChatMembersScreen() {
                   ) : null}
                 </View>
 
-                {!isSelf && status === 'none' ? (
+                {!isSelf && statusesKnown && status === 'none' ? (
                   <Pressable
                     onPress={() => void handleAddFriend(item.user_id)}
                     disabled={sending}

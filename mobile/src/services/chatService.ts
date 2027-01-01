@@ -102,6 +102,19 @@ export class ChatService {
         }
     }
 
+    static fetchSenderProfiles = chatCore.fetchChatSenderProfiles;
+
+    /** The other person in a direct chat and whether they have left it; null if that could not be loaded. */
+    static async getDirectPeer(
+        chatId: string,
+        userId: string
+    ): Promise<{ peerId: string | null; name: string | null; left: boolean } | null> {
+        const peer = await chatCore.findDirectPeer(chatId, userId);
+        if (!peer) return null;
+        const profiles = peer.peerId ? await chatCore.fetchChatSenderProfiles(chatId, [peer.peerId]) : null;
+        return { ...peer, name: (peer.peerId && profiles?.get(peer.peerId)?.name) || null };
+    }
+
     /** All chat threads for a user, newest activity first. */
     /** null on a failed fetch, so callers keep what they already show instead of blanking it. */
     static async getChats(userId: string): Promise<ChatThread[] | null> {

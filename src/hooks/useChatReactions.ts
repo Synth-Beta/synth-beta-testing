@@ -60,11 +60,12 @@ export function useChatReactions(
 
   const toggleReaction = useCallback(
     async (messageId: string, emoji: string) => {
-      if (!chatId) return;
-      await reactionsApi.toggleReaction(messageId, chatId, currentUserId, emoji);
+      if (!chatId) return false;
+      const { error } = await reactionsApi.toggleReaction(messageId, chatId, currentUserId, emoji);
       // Refetch rather than patch locally: the realtime event confirms other
       // clients, and one small query is simpler than reconciling both paths.
       await refresh();
+      return !error;
     },
     [chatId, currentUserId, reactionsApi, refresh]
   );

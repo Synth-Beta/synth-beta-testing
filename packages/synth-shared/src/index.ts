@@ -149,6 +149,7 @@ export {
   type SharedUserChat,
   type FetchUserChatsOptions,
   quotePreview,
+  peerLeftNotice,
   __resetReplyColumnProbe,
   type QuotedMessage,
 } from './chatCore';
@@ -183,6 +184,10 @@ export {
   type EntityChatType,
   type ChatNotificationSettings,
 } from './chatNotificationPolicy';
+export {
+  loadMemberFriendStatuses,
+  type ChatMemberFriendStatus,
+} from './chatMembers';
 export {
   isChatMuted,
   setChatMuted,
