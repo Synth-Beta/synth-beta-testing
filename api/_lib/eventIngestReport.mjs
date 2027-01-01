@@ -128,6 +128,16 @@ export function formatIngestSuccess(health, samples = [], startedAt) {
   return lines.join('\n').slice(0, 3900);
 }
 
+/** The sync worked but its numbers are not available. Never worded as a failure. */
+export function formatIngestCompleteWithoutReport(reason, startedAt) {
+  const duration = formatDuration(startedAt);
+  return [
+    '*JamBase ingest complete*',
+    duration ? `*Duration:* ${duration}` : null,
+    `Shows are up to date. The numbers for this report were not ready (${escapeSlack(reason)}).`,
+  ].filter(Boolean).join('\n');
+}
+
 export function formatIngestFailure(errorText) {
   return [
     '*JamBase ingest failed*',
@@ -164,7 +174,18 @@ export async function fetchHygieneSamples() {
   return Array.isArray(data) ? data : [];
 }
 
+/** Up to 3 tries, so one dropped request does not look like a missed sync. */
 async function postSlack(text) {
+  let result;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    result = await postSlackOnce(text).catch((err) => ({ ok: false, error: err.message }));
+    if (result.ok) return result;
+    if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, attempt * 2000));
+  }
+  return result;
+}
+
+async function postSlackOnce(text) {
   const token = process.env.SLACK_ADMIN_BOT_TOKEN?.trim();
   const channel = hygieneChannel();
   if (!token) return { ok: false, error: 'SLACK_ADMIN_BOT_TOKEN is not set' };
@@ -183,7 +204,7 @@ async function postSlack(text) {
 }
 
 /**
- * @param {{ kind: 'started' | 'success' | 'failure', error?: string, health?: object, startedAt?: string }} opts
+ * @param {{ kind: 'started' | 'success' | 'failure', error?: string, health?: object, startedAt?: string, staleReport?: boolean }} opts
  */
 export async function postEventIngestReport(opts) {
   const kind = opts.kind || 'success';
@@ -204,13 +225,15 @@ export async function postEventIngestReport(opts) {
         }
       }
       text = formatIngestStarted(health, opts.startedAt);
+    } else if (opts.staleReport) {
+      text = formatIngestCompleteWithoutReport('the report took too long to rebuild', opts.startedAt);
     } else {
       try {
         const health = opts.health || (await fetchIngestHealth());
         const samples = await fetchHygieneSamples();
         text = formatIngestSuccess(health, samples, opts.startedAt);
       } catch (err) {
-        text = formatIngestFailure(`Sync finished, but the hygiene report failed: ${err.message}`);
+        text = formatIngestCompleteWithoutReport(err.message, opts.startedAt);
       }
     }
 

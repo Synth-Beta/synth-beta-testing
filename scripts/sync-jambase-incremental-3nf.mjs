@@ -2,7 +2,8 @@
  * Daily Incremental Jambase Sync - 3NF Compliant
  * 
  * Strategy:
- * 1. Fetch upcoming events only (eventDateFrom=today) modified since MAX(last_modified_at)
+ * 1. Fetch upcoming events only (eventDateFrom=today) modified in the 7 days before MAX(last_modified_at),
+ *    and write only those that are missing, out of date or at the wrong time (see eventNeedsSync)
  * 2. Use external_entity_ids table as source of truth for deduplication
  * 3. For each event, check external_entity_ids to see if it exists
  * 4. For each artist/venue, check external_entity_ids to see if it exists
@@ -18,7 +19,7 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 import JambaseSyncService from '../backend/jambase-sync-service.mjs';
 import { fetchGenresForArtist, isEmptyGenres } from './fetch-artist-genres.mjs';
-import { isUnchanged, mergeExternalIdentifiers, stripServerOwned } from './sync-helpers.mjs';
+import { eventNeedsSync, isUnchanged, mergeExternalIdentifiers, stripServerOwned, syncWindowStart, waitForSnapshot } from './sync-helpers.mjs';
 import { postEventIngestReport } from '../api/_lib/eventIngestReport.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -1410,8 +1411,8 @@ class IncrementalSync3NF {
 
   /**
    * Persist a page that's still failing after all inline + second-chance
-   * retries, so a future run's drainFailedPageRetries() can replay it with
-   * these exact params. run_key sidesteps SQL's NULL-distinct-from-NULL
+   * retries, so later runs start far enough back to cover it (oldestFailedPageDate).
+   * run_key sidesteps SQL's NULL-distinct-from-NULL
    * uniqueness trap for catalog-mode rows (date_modified_from always null there).
    */
   async recordFailedPage({ page, perPage, dateModifiedFrom, eventDateFrom, upcomingCatalog, error }) {
@@ -1448,86 +1449,43 @@ class IncrementalSync3NF {
     }
   }
 
-  /**
-   * One-time Slack alert when a page has failed 5 auto-retry attempts across
-   * runs. Reuses the same #alerts webhook as the existing ops-alert system.
-   */
-  async alertStuckPage(row, attemptCount, errorMessage) {
-    const webhook = process.env.SLACK_ALERTS_WEBHOOK_URL?.trim();
-    if (!webhook) {
-      console.warn('⚠️  SLACK_ALERTS_WEBHOOK_URL not configured — cannot alert on stuck sync page.');
-      return;
+  /** Where the oldest page we never managed to sync started from, or null. */
+  async oldestFailedPageDate() {
+    const { data, error } = await this.syncService.supabase
+      .from('jambase_sync_failed_pages')
+      .select('date_modified_from')
+      .is('resolved_at', null)
+      .not('date_modified_from', 'is', null)
+      .order('date_modified_from', { ascending: true })
+      .limit(1);
+    if (error) {
+      console.warn(`⚠️  Could not load failed pages (non-fatal): ${error.message}`);
+      return null;
     }
-    try {
-      await fetch(webhook, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: `*Synth ops warning*\n*Area:* \`jambase-sync\`\n*Fail log:* Page ${row.page} (dateModifiedFrom=${row.date_modified_from || 'catalog'}) has failed ${attemptCount} times: ${errorMessage}\n*Next step:* Investigate manually; auto-retry has stopped for this page.`,
-        }),
-      });
-      await this.syncService.supabase
-        .from('jambase_sync_failed_pages')
-        .update({ alerted: true })
-        .eq('id', row.id);
-    } catch (err) {
-      console.warn(`⚠️  Failed to post Slack alert for stuck page (non-fatal): ${err.message}`);
-    }
+    return data?.[0]?.date_modified_from ?? null;
   }
 
-  /**
-   * Retry any page that failed on a previous run, using its exact saved
-   * query params (a page number only means something relative to the
-   * dateModifiedFrom/eventDateFrom it was originally fetched with).
-   */
-  async drainFailedPageRetries() {
-    const { data: pending, error } = await this.syncService.supabase
+  /** A complete run from dateModifiedFrom has covered every failed page from that date on. */
+  async resolveFailedPages(dateModifiedFrom) {
+    let query = this.syncService.supabase
       .from('jambase_sync_failed_pages')
-      .select('*')
-      .is('resolved_at', null)
-      .lt('attempt_count', 5)
-      .order('first_failed_at', { ascending: true });
+      .update({ resolved_at: new Date().toISOString() })
+      .is('resolved_at', null);
+    if (dateModifiedFrom) query = query.gte('date_modified_from', dateModifiedFrom);
+    const { error } = await query;
+    if (error) console.warn(`⚠️  Could not mark failed pages resolved (non-fatal): ${error.message}`);
+  }
 
-    if (error) {
-      console.warn(`⚠️  Could not load failed-page retry queue (non-fatal): ${error.message}`);
-      return;
-    }
-    if (!pending || pending.length === 0) return;
-
-    console.log(`\n🔁 Draining ${pending.length} previously-failed page(s) from earlier runs...`);
-    for (const row of pending) {
-      try {
-        const pageData = await this.syncService.fetchEventsPage(
-          row.page,
-          row.per_page,
-          row.date_modified_from,
-          row.event_date_from
-        );
-        if (pageData?.events?.length) {
-          await this.processPage3NF(pageData.events);
-        }
-        await this.syncService.supabase
-          .from('jambase_sync_failed_pages')
-          .update({ resolved_at: new Date().toISOString() })
-          .eq('id', row.id);
-        console.log(`  ✅ Page ${row.page} (dateModifiedFrom=${row.date_modified_from || 'catalog'}): recovered`);
-      } catch (err) {
-        const newAttemptCount = row.attempt_count + 1;
-        await this.syncService.supabase
-          .from('jambase_sync_failed_pages')
-          .update({
-            attempt_count: newAttemptCount,
-            last_attempted_at: new Date().toISOString(),
-            last_error: err.message,
-          })
-          .eq('id', row.id);
-        console.error(`  ❌ Page ${row.page}: still failing (attempt ${newAttemptCount}/5): ${err.message}`);
-        if (newAttemptCount >= 5 && !row.alerted) {
-          await this.alertStuckPage(row, newAttemptCount, err.message);
-        }
-      }
-      await new Promise(resolve => setTimeout(resolve, 150));
-    }
+  /** Drop events already stored as JamBase has them, so re-reading a week costs only page fetches. */
+  async eventsNeedingSync(jambaseEvents) {
+    const idOf = (e) => String(e?.identifier ?? '').replace(/^jambase:/, '');
+    const { data, error } = await this.syncService.supabase
+      .from('events')
+      .select('jambase_id, last_modified_at, event_date')
+      .in('jambase_id', jambaseEvents.map(idOf).filter(Boolean));
+    if (error) throw error;
+    const stored = new Map((data || []).map((row) => [row.jambase_id, row]));
+    return jambaseEvents.filter((e) => eventNeedsSync(e, stored.get(idOf(e))));
   }
 
   /**
@@ -1558,8 +1516,6 @@ class IncrementalSync3NF {
   }
 
   async _runInner() {
-    await this.drainFailedPageRetries();
-
     const upcomingCatalog = process.env.JAMBASE_UPCOMING_CATALOG === '1';
     console.log(
       upcomingCatalog
@@ -1568,7 +1524,6 @@ class IncrementalSync3NF {
     );
 
     let dateModifiedFrom = null;
-    let lastModifiedAt = null;
 
     if (upcomingCatalog) {
       if (process.env.JAMBASE_INCREMENTAL_FROM?.trim()) {
@@ -1589,7 +1544,6 @@ class IncrementalSync3NF {
       }
 
       const fromOverride = process.env.JAMBASE_INCREMENTAL_FROM?.trim();
-      lastModifiedAt = fromOverride || dbLastModifiedAt;
       if (fromOverride) {
         const parsed = Date.parse(fromOverride);
         if (Number.isNaN(parsed)) {
@@ -1600,8 +1554,10 @@ class IncrementalSync3NF {
         );
       }
 
-      console.log(`📅 dateModifiedFrom: ${lastModifiedAt}`);
-      dateModifiedFrom = new Date(lastModifiedAt).toISOString();
+      dateModifiedFrom = fromOverride
+        ? new Date(fromOverride).toISOString()
+        : syncWindowStart(dbLastModifiedAt, await this.oldestFailedPageDate());
+      console.log(`📅 dateModifiedFrom: ${dateModifiedFrom}`);
     }
 
     // Upcoming only: new listings + updates to future shows (skips past-event metadata noise).
@@ -1674,15 +1630,10 @@ class IncrementalSync3NF {
       console.log(`🧪 JAMBASE_MAX_PAGES enabled: will process pages ${startPage}–${endPage} (${maxPages} page(s))\n`);
     }
 
-    // dateModifiedFrom is fixed for the whole run (computed once from DB's
-    // current MAX(last_modified_at) above). If a page fails outright and we
-    // just move on, tomorrow's run recomputes that same watermark from the
-    // OTHER (successfully-synced, later/higher-dateModified) pages and it
-    // ends up past this page's events — they'd never be fetched again. So
-    // failed pages get one more retry pass at the end of THIS run, once
-    // whatever caused the failure (timeouts, transient conflicts) may have
-    // cleared, instead of being silently lost.
+    // Pages that fail get one more try at the end of this run. Any that still fail are
+    // recorded, and later runs reach back far enough to read them again.
     const failedPageNumbers = [];
+    const stillFailed = [];
 
     while (currentPage <= totalPages && currentPage <= endPage) {
       let pageData = null;
@@ -1727,9 +1678,11 @@ class IncrementalSync3NF {
       let processAttempt = 0;
       const maxProcessAttempts = 3;
       let processSucceeded = false;
+      let changed = pageData.events;
       while (processAttempt < maxProcessAttempts) {
         try {
-          await this.processPage3NF(pageData.events);
+          if (!upcomingCatalog) changed = await this.eventsNeedingSync(pageData.events);
+          if (changed.length > 0) await this.processPage3NF(changed);
           processSucceeded = true;
           break;
         } catch (err) {
@@ -1750,7 +1703,7 @@ class IncrementalSync3NF {
       const pageLabel = includePast
         ? `${pageData.events.length} events`
         : `${upcomingOnPage}/${pageData.events.length} upcoming`;
-      console.log(`${processSucceeded ? '✅ Processed' : '⚠️  Skipped'} page ${currentPage}/${totalPages} (${pageLabel})`);
+      console.log(`${processSucceeded ? '✅ Processed' : '⚠️  Skipped'} page ${currentPage}/${totalPages} (${pageLabel}, ${changed.length} to write)`);
 
       totalPages = pageData.totalPages || 1;
       saveCheckpoint(currentPage);
@@ -1762,11 +1715,9 @@ class IncrementalSync3NF {
 
     // Second-chance pass: re-fetch and re-process any page that failed above.
     // Transient causes (DB contention from other jobs, momentary timeouts)
-    // often clear within a few minutes, and this is the last opportunity to
-    // catch those events before tomorrow's watermark moves past them.
+    // often clear within a few minutes.
     if (failedPageNumbers.length > 0) {
       console.log(`\n🔁 Retrying ${failedPageNumbers.length} failed page(s) at end of run: ${failedPageNumbers.join(', ')}`);
-      const stillFailed = [];
       for (const pageNum of failedPageNumbers) {
         try {
           const retryPageData = await this.syncService.fetchEventsPage(
@@ -1779,7 +1730,10 @@ class IncrementalSync3NF {
             console.log(`  ✅ Page ${pageNum}: no events to reprocess`);
             continue;
           }
-          await this.processPage3NF(retryPageData.events);
+          const changed = upcomingCatalog
+            ? retryPageData.events
+            : await this.eventsNeedingSync(retryPageData.events);
+          if (changed.length > 0) await this.processPage3NF(changed);
           console.log(`  ✅ Page ${pageNum}: recovered on retry`);
         } catch (err) {
           console.error(`  ❌ Page ${pageNum}: still failing (${err.message}) — events on this page are not synced this run`);
@@ -1803,6 +1757,9 @@ class IncrementalSync3NF {
     }
 
     clearCheckpoint();
+    if (stillFailed.length === 0 && startPage === 1 && currentPage > totalPages) {
+      await this.resolveFailedPages(dateModifiedFrom);
+    }
 
     // Print statistics
     console.log(
@@ -1901,17 +1858,13 @@ async function main() {
 
   console.log(`✅ Sync completed at: ${new Date().toISOString()}`);
   const { error: snapshotError } = await syncService.supabase.rpc('refresh_jambase_ingest_snapshot');
+  let staleReport = false;
   if (snapshotError) {
-    console.error(`⚠️ Ingest snapshot refresh failed: ${snapshotError.message}`);
-    await postEventIngestReport({
-      kind: 'failure',
-      error: `Sync finished, but the stored report did not rebuild: ${snapshotError.message}`,
-      startedAt: ingestStartedAt,
-    });
-  } else {
-    console.log('✅ Ingest snapshot refreshed');
-    await postEventIngestReport({ kind: 'success', startedAt: ingestStartedAt });
+    // The API gateway gives up before the database does: the rebuild keeps running, so wait for it.
+    console.warn(`⚠️ Ingest snapshot refresh: ${snapshotError.message}. Waiting for it to finish...`);
+    staleReport = !(await waitForSnapshot(syncService.supabase, ingestStartedAt));
   }
+  await postEventIngestReport({ kind: 'success', startedAt: ingestStartedAt, staleReport });
 }
 
 main().catch(async (error) => {

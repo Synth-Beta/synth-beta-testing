@@ -2,12 +2,14 @@ name: JamBase daily sync
 
 on:
   schedule:
-    # 09:00 UTC = 4am EST / 5am EDT. GitHub may start scheduled runs a few minutes late.
-    - cron: '0 9 * * *'
+    # Twice a day. GitHub started the old 09:00 UTC run 6 to 10 hours late every day, so avoid the
+    # busy top of the hour and never depend on one run. Overlapping runs queue (see concurrency).
+    - cron: '23 5 * * *'
+    - cron: '23 17 * * *'
   workflow_dispatch: # "Run workflow" button in the Actions tab
     inputs:
       since:
-        description: 'Re-fetch every show changed since this time (blank = since the last sync), e.g. 2026-12-18T00:00:00Z'
+        description: 'Check every show changed since this time and fix missing, old or mistimed ones (blank = last 7 days), e.g. 2026-11-01T00:00:00Z'
         required: false
         default: ''
 
