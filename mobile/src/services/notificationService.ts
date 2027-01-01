@@ -1,4 +1,5 @@
 import {
+    FRIENDS_HUB_NOTIFICATION_TYPES,
     shareInFlight,
     acceptFriendRequest as acceptFriendRequestShared,
     declineFriendRequest as declineFriendRequestShared,
@@ -90,18 +91,25 @@ export class NotificationService {
     }
 
     /** Throws when the list cannot be read, so a screen never shows a failure as "no notifications". */
-    static async getNotifications(userId: string): Promise<Notification[]> {
+    static async getNotifications(
+        userId: string,
+        { limit, friendsOnly }: { limit: number; friendsOnly: boolean }
+    ): Promise<{ notifications: Notification[]; hasMore: boolean }> {
         try {
             await NotificationService.deleteExpiredFriendAcceptedNotifications(userId);
 
-            const { data, error } = await supabase
+            let query = supabase
                 .from('notifications')
                 .select('*')
                 .eq('user_id', userId)
-                .order('created_at', { ascending: false })
-                .limit(50);
+                .order('created_at', { ascending: false });
+            if (friendsOnly) query = query.in('type', [...FRIENDS_HUB_NOTIFICATION_TYPES]);
+            // One extra row says whether there are older ones.
+            const { data: found, error } = await query.limit(limit + 1);
 
             if (error) throw error;
+            const hasMore = (found?.length ?? 0) > limit;
+            const data = found?.slice(0, limit);
 
             const base = (data || []).map((n: any) => {
                 const fromRow = n.actor_user_id as string | undefined;
@@ -138,7 +146,7 @@ export class NotificationService {
                     .in('user_id', Array.from(needNames));
                 const byId = new Map<string, { name: string | null; avatar_url: string | null }>();
                 users?.forEach((u: any) => byId.set(u.user_id, { name: u.name, avatar_url: u.avatar_url }));
-                return base.map(row => {
+                const notifications = base.map(row => {
                     if (row.actor_name && row.actor_name !== 'Someone') return row;
                     const uid = row.actor_user_id;
                     if (!uid || !isUuid(uid)) return row;
@@ -150,9 +158,10 @@ export class NotificationService {
                         actor_avatar: row.actor_avatar || u.avatar_url || undefined,
                     };
                 });
+                return { notifications, hasMore };
             }
 
-            return base;
+            return { notifications: base, hasMore };
         } catch (error) {
             console.error('Error fetching notifications:', error);
             throw error;

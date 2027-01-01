@@ -12,6 +12,8 @@ import type {
 } from '@/types/notifications';
 import { cacheService, CacheKeys, CacheTTL } from './cacheService';
 
+const FRIEND_TYPES = `(${FRIENDS_HUB_NOTIFICATION_TYPES.join(',')})`;
+
 export class NotificationService {
   /**
    * One row per notification, and only the newest friend request per person. Nothing else is
@@ -60,6 +62,8 @@ export class NotificationService {
         if (filters.type) {
           query = query.eq('type', filters.type);
         }
+        if (filters.page === 'friends_only') query = query.filter('type', 'in', FRIEND_TYPES);
+        if (filters.page === 'exclude_friends') query = query.not('type', 'in', FRIEND_TYPES);
         
         if (filters.is_read !== undefined) {
           query = query.eq('is_read', filters.is_read);
@@ -180,6 +184,8 @@ export class NotificationService {
     if (filters.type) {
       query = query.eq('type', filters.type);
     }
+    if (filters.page === 'friends_only') query = query.filter('type', 'in', FRIEND_TYPES);
+    if (filters.page === 'exclude_friends') query = query.not('type', 'in', FRIEND_TYPES);
     
     if (filters.is_read !== undefined) {
       query = query.eq('is_read', filters.is_read);
@@ -414,6 +420,19 @@ export class NotificationService {
     }
 
     return enriched;
+  }
+
+  /** Unread on one page, including rows too old to be in the loaded list. Null if it cannot be read. */
+  static async countUnread(userId: string, page?: NotificationFilters['page']): Promise<number | null> {
+    let query = supabase
+      .from('notifications')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .eq('is_read', false);
+    if (page === 'friends_only') query = query.filter('type', 'in', FRIEND_TYPES);
+    if (page === 'exclude_friends') query = query.not('type', 'in', FRIEND_TYPES);
+    const { count, error } = await query;
+    return error ? null : count;
   }
 
   /**
@@ -769,14 +788,13 @@ export class NotificationService {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error('User not authenticated');
-      const friendTypes = `(${FRIENDS_HUB_NOTIFICATION_TYPES.join(',')})`;
       let update = supabase
         .from('notifications')
         .update({ is_read: true })
         .eq('user_id', session.user.id)
         .eq('is_read', false);
-      if (filter === 'friends_only') update = update.filter('type', 'in', friendTypes);
-      if (filter === 'exclude_friends') update = update.not('type', 'in', friendTypes);
+      if (filter === 'friends_only') update = update.filter('type', 'in', FRIEND_TYPES);
+      if (filter === 'exclude_friends') update = update.not('type', 'in', FRIEND_TYPES);
       const { error } = await update;
       if (error) throw error;
 

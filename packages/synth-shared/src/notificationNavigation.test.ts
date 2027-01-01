@@ -15,6 +15,7 @@ import assert from 'node:assert/strict';
 import {
   isStoredNotificationId,
   notificationIdFromPushData,
+  isPushForOpenChat,
   resolveNotificationExpoPath,
   reviewInviteFromData,
 } from './notificationNavigation.ts';
@@ -139,3 +140,12 @@ assert.deepEqual(resolveNotificationExpoPath('friend_tagged_in_review', tagged),
 assert.equal(notificationIdFromPushData({ type: 'review_liked' }), null);
 assert.equal(isStoredNotificationId('pending-abc'), false);
 assert.equal(isStoredNotificationId(REVIEW_ID), true);
+
+// A push for the chat on screen stays quiet; any other push shows.
+const chatPush = { type: 'chat_message', chat_id: 'c1' };
+assert.equal(isPushForOpenChat(chatPush, '/chat/c1'), true);
+assert.equal(isPushForOpenChat(chatPush, '/chat/c2'), false);
+assert.equal(isPushForOpenChat(chatPush, '/chat'), false);
+assert.equal(isPushForOpenChat(chatPush, null), false);
+assert.equal(isPushForOpenChat({ type: 'review_liked', review_id: 'c1' }, '/chat/c1'), false);
+assert.equal(isPushForOpenChat(null, '/chat/c1'), false);

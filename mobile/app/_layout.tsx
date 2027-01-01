@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, DeviceEventEmitter, type AppStateStatus } from 'react-native';
 import { ForceUpdateScreen, useUpdateRequired } from '../src/components/ForceUpdateGate';
-import { Stack, useRouter, useSegments, type Href } from 'expo-router';
+import { Stack, usePathname, useRouter, useSegments, type Href } from 'expo-router';
 import * as Linking from 'expo-linking';
 import * as QueryParams from 'expo-auth-session/build/QueryParams';
 import * as SplashScreen from 'expo-splash-screen';
@@ -17,7 +17,7 @@ import {
 } from '@expo-google-fonts/inter';
 import { supabase, readStoredSession, MAGIC_LINK_PENDING_KEY, MAGIC_LINK_MAX_AGE_MS } from '../src/integrations/supabase/client';
 import { OnboardingService } from '../src/services/onboardingService';
-import { ensureExpoPushNotificationHandler } from '../lib/registerPushNotifications';
+import { ensureExpoPushNotificationHandler, setOpenPathForPush } from '../lib/registerPushNotifications';
 import { syncExpoPushTokenWithBackend } from '../lib/pushTokenSync';
 import { NotificationService } from '../src/services/notificationService';
 import { CHAT_READ_EVENT } from '../src/hooks/useUnreadMessageCount';
@@ -141,6 +141,7 @@ function RootLayout() {
   const [onboardingEffectiveReady, setOnboardingEffectiveReady] = useState(false);
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const segments = useSegments();
+  const pathname = usePathname();
   const router = useRouter();
 
   useEffect(() => {
@@ -503,6 +504,10 @@ function RootLayout() {
   useEffect(() => {
     ensureExpoPushNotificationHandler();
   }, []);
+
+  useEffect(() => {
+    setOpenPathForPush(pathname);
+  }, [pathname]);
 
   useEffect(() => {
     if (fontError) {

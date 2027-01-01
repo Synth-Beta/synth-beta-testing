@@ -129,6 +129,8 @@ export interface NotificationData {
 
 export interface NotificationFilters {
   type?: NotificationType;
+  /** Which page is asking: Friends, or everything else. */
+  page?: 'friends_only' | 'exclude_friends';
   is_read?: boolean;
   limit?: number;
   offset?: number;

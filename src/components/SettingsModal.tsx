@@ -79,6 +79,9 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
   const [enableEntityChatNotifications, setEnableEntityChatNotifications] = useState(false);
   const [enableEmails, setEnableEmails] = useState(true);
   const [isLoadingPreferences, setIsLoadingPreferences] = useState(false);
+  const [preferencesFailed, setPreferencesFailed] = useState(false);
+  /** The switch that did not save, with a line under it. Web shows no pop-ups. */
+  const [unsavedSetting, setUnsavedSetting] = useState<'visibility' | 'push' | 'chat' | 'rooms' | null>(null);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [deleteAccountInput, setDeleteAccountInput] = useState('');
   const [deleteAccountError, setDeleteAccountError] = useState<string | null>(null);
@@ -273,6 +276,7 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
   const handleToggleProfileVisibility = async (checked: boolean) => {
     if (!user?.id) return;
     setIsLoadingVisibility(true);
+    setUnsavedSetting(null);
     try {
       if (checked) {
         const hasProfilePic = await UserVisibilityService.hasProfilePicture(user.id);
@@ -286,6 +290,7 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
         throw new Error('Failed to update visibility');
       }
     } catch (error) {
+      setUnsavedSetting('visibility');
       console.error('Error toggling profile visibility:', error);
     } finally {
       setIsLoadingVisibility(false);
@@ -295,10 +300,12 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
   const handleTogglePushNotifications = async (checked: boolean) => {
     if (!user?.id) return;
     setIsLoadingPreferences(true);
+    setUnsavedSetting(null);
     try {
       const updated = await updateCurrentUserSettingsPreferences({ enable_push_notifications: checked });
       if (updated) { setEnablePushNotifications(checked); } else { throw new Error('Failed to update preferences'); }
     } catch (error) {
+      setUnsavedSetting('push');
       console.error('Error toggling push notifications:', error);
     } finally {
       setIsLoadingPreferences(false);
@@ -308,10 +315,12 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
   const handleToggleChatNotifications = async (checked: boolean) => {
     if (!user?.id) return;
     setIsLoadingPreferences(true);
+    setUnsavedSetting(null);
     try {
       const updated = await updateCurrentUserSettingsPreferences({ enable_chat_notifications: checked });
       if (updated) { setEnableChatNotifications(checked); } else { throw new Error('Failed to update preferences'); }
     } catch (error) {
+      setUnsavedSetting('chat');
       console.error('Error toggling chat notifications:', error);
     } finally {
       setIsLoadingPreferences(false);
@@ -321,10 +330,12 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
   const handleToggleEntityChatNotifications = async (checked: boolean) => {
     if (!user?.id) return;
     setIsLoadingPreferences(true);
+    setUnsavedSetting(null);
     try {
       const updated = await updateCurrentUserSettingsPreferences({ enable_entity_chat_notifications: checked });
       if (updated) { setEnableEntityChatNotifications(checked); } else { throw new Error('Failed to update preferences'); }
     } catch (error) {
+      setUnsavedSetting('rooms');
       console.error('Error toggling room notifications:', error);
     } finally {
       setIsLoadingPreferences(false);
@@ -334,6 +345,7 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
   const handleToggleEmails = async (checked: boolean) => {
     if (!user?.id) return;
     setIsLoadingPreferences(true);
+    setUnsavedSetting(null);
     try {
       const updated = await updateCurrentUserSettingsPreferences({ enable_emails: checked });
       if (updated) { setEnableEmails(checked); } else { throw new Error('Failed to update preferences'); }
@@ -344,8 +356,24 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
     }
   };
 
+  const loadPreferences = async () => {
+    setIsLoadingPreferences(true);
+    const preferences = await getCurrentUserSettingsPreferences();
+    setPreferencesFailed(!preferences);
+    if (preferences) {
+      setEnablePushNotifications(preferences.enable_push_notifications);
+      // ?? keeps the documented defaults when migration 04/05 has not run yet.
+      setEnableChatNotifications(preferences.enable_chat_notifications ?? true);
+      setEnableEntityChatNotifications(preferences.enable_entity_chat_notifications ?? false);
+      setEnableEmails(preferences.enable_emails);
+      if (preferences.is_public_profile !== undefined) setIsPublicProfile(preferences.is_public_profile);
+    }
+    setIsLoadingPreferences(false);
+  };
+
   useEffect(() => {
     if (isOpen && user?.id) {
+      setUnsavedSetting(null);
       UserVisibilityService.getUserVisibilitySettings(user.id).then(settings => {
         if (settings) {
           setIsPublicProfile(settings.is_public_profile);
@@ -353,17 +381,7 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
         }
       }).catch(() => { setIsPublicProfile(true); setHasProfilePicture(true); });
 
-      setIsLoadingPreferences(true);
-      getCurrentUserSettingsPreferences().then(preferences => {
-        if (preferences) {
-          setEnablePushNotifications(preferences.enable_push_notifications);
-          // ?? keeps the documented defaults when migration 04/05 has not run yet.
-          setEnableChatNotifications(preferences.enable_chat_notifications ?? true);
-          setEnableEntityChatNotifications(preferences.enable_entity_chat_notifications ?? false);
-          setEnableEmails(preferences.enable_emails);
-          if (preferences.is_public_profile !== undefined) setIsPublicProfile(preferences.is_public_profile);
-        }
-      }).catch(console.error).finally(() => setIsLoadingPreferences(false));
+      void loadPreferences();
 
       // Fetch display name, avatar, verification in one query
       supabase
@@ -471,8 +489,19 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
                   onCheckedChange={handleToggleProfileVisibility}
                   disabled={isLoadingVisibility}
                   warning={!hasProfilePicture ? 'Profile picture required to go public' : undefined}
+                  error={unsavedSetting === 'visibility'}
                 />
                 <RowDivider />
+                {/* Without the saved choices the switches would show the defaults as if they were yours. */}
+                {preferencesFailed ? (
+                  <div role="alert" className="px-4 py-3.5 flex items-center justify-between gap-3">
+                    <p className="text-sm text-gray-900">Couldn't load your notification settings</p>
+                    <Button variant="outline" size="sm" disabled={isLoadingPreferences} onClick={() => void loadPreferences()}>
+                      {isLoadingPreferences ? 'Loading...' : 'Try again'}
+                    </Button>
+                  </div>
+                ) : (
+                <>
                 {/* Push Notifications */}
                 <ToggleRow
                   icon={Bell}
@@ -482,6 +511,7 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
                   description={enablePushNotifications ? 'Enabled' : 'Disabled'}
                   checked={enablePushNotifications}
                   onCheckedChange={handleTogglePushNotifications}
+                  error={unsavedSetting === 'push'}
                   disabled={isLoadingPreferences}
                 />
                 {/* Chat notifications. A burst in one conversation only notifies
@@ -498,6 +528,7 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
                   }
                   checked={enableChatNotifications}
                   onCheckedChange={handleToggleChatNotifications}
+                  error={unsavedSetting === 'chat'}
                   disabled={isLoadingPreferences}
                 />
                 {/* Genre / event / artist / venue rooms, off by default. */}
@@ -515,8 +546,11 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
                   }
                   checked={enableChatNotifications && enableEntityChatNotifications}
                   onCheckedChange={handleToggleEntityChatNotifications}
+                  error={unsavedSetting === 'rooms'}
                   disabled={isLoadingPreferences || !enableChatNotifications}
                 />
+                </>
+                )}
                 {/* Email Notifications — hidden until a real email pipeline exists.
                     The `send-email` edge function isn't deployed and nothing reads
                     `enable_emails`, so this toggle controlled nothing. Flip the flag
@@ -913,9 +947,11 @@ interface ToggleRowProps {
   onCheckedChange: (checked: boolean) => void;
   disabled?: boolean;
   warning?: string;
+  /** The last change did not save. */
+  error?: boolean;
 }
 
-function ToggleRow({ icon: Icon, iconBg, iconColor, label, description, checked, onCheckedChange, disabled, warning }: ToggleRowProps) {
+function ToggleRow({ icon: Icon, iconBg, iconColor, label, description, checked, onCheckedChange, disabled, warning, error }: ToggleRowProps) {
   return (
     <div className="flex items-center gap-3 px-4 py-3.5">
       <div className={`w-9 h-9 rounded-xl ${iconBg} flex items-center justify-center flex-shrink-0`}>
@@ -929,8 +965,13 @@ function ToggleRow({ icon: Icon, iconBg, iconColor, label, description, checked,
             <AlertCircle className="w-3 h-3" /> {warning}
           </p>
         )}
+        {error && (
+          <p role="alert" className="text-xs text-red-600 flex items-center gap-1 mt-0.5">
+            <AlertCircle className="w-3 h-3" /> Couldn't save. Please try again.
+          </p>
+        )}
       </div>
-      <Switch checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
+      <Switch checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} aria-label={label} />
     </div>
   );
 }

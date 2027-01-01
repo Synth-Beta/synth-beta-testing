@@ -18,6 +18,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { timingSafeEqual } from 'crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { buildPushData } from './_lib/pushData.js';
+import { burstCountFor } from './_lib/pushBurst.js';
 import { handleBrevoWebhook, isBrevoWebhookRequest } from './_lib/brevoWebhookHandler.js';
 
 // Constant-time comparison so response timing can't leak secret prefixes
@@ -341,14 +342,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // other notification-creating path doesn't go through that helper.
   const BURST_WINDOW_MS = 2 * 60 * 1000;
   const BURST_CAP = 2;
-  const { count: recentSentCount } = await supabase
+  const { data: recentSent } = await supabase
     .from('push_delivery_log')
-    .select('id', { count: 'exact', head: true })
+    .select('notification_id')
     .eq('user_id', record.user_id)
     .eq('status', 'sent')
     .gte('created_at', new Date(Date.now() - BURST_WINDOW_MS).toISOString());
+  const recentIds = [...new Set((recentSent ?? []).map((r) => r.notification_id).filter(Boolean))];
+  const { data: recentlyPushed } = recentIds.length
+    ? await supabase.from('notifications').select('type, data').in('id', recentIds)
+    : { data: [] };
+  const recentSentCount = burstCountFor(record, recentlyPushed ?? []);
 
-  if ((recentSentCount ?? 0) >= BURST_CAP) {
+  if (recentSentCount >= BURST_CAP) {
     const reason = 'burst cap reached';
     console.log(`[push-webhook] skipped: ${reason}`, {
       user_id: record.user_id,

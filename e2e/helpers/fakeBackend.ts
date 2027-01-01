@@ -32,22 +32,22 @@ export function applyFilters(rows: Row[], url: URL): Row[] {
   let out = rows;
   for (const [col, raw] of url.searchParams) {
     if (['select', 'order', 'limit', 'offset', 'on_conflict'].includes(col)) continue;
-    const m = raw.match(/^(eq|neq|gte|lte|gt|lt|in)\.(.*)$/s);
+    const m = raw.match(/^(eq|neq|gte|lte|gt|lt|in|not\.in)\.(.*)$/s);
     if (!m || !rows.some((r) => col in r)) continue;
     const [, op, value] = m;
-    const list = op === 'in' ? value.slice(1, -1).split(',').map((v) => v.replace(/^"|"$/g, '')) : [];
+    const list = op.endsWith('in') ? value.slice(1, -1).split(',').map((v) => v.replace(/^"|"$/g, '')) : [];
     out = out.filter((r) => {
       const v = String(r[col]);
       if (op === 'eq') return v === value;
       if (op === 'neq') return v !== value;
       if (op === 'in') return list.includes(v);
+      if (op === 'not.in') return !list.includes(v);
       if (op === 'gte') return v >= value;
       if (op === 'lte') return v <= value;
       return op === 'gt' ? v > value : v < value;
     });
   }
-  const limit = Number(url.searchParams.get('limit'));
-  return limit > 0 ? out.slice(0, limit) : out;
+  return out;
 }
 
 /**
@@ -96,8 +96,10 @@ export async function fakeBackend(page: Page, { tables = {}, rpcs = {} }: { tabl
       const rows = (found ?? (Array.isArray(body) ? body : [body])) as Row[];
       return route.fulfill({ status: 201, json: request.headers().accept?.includes('pgrst.object') ? rows[0] : rows });
     }
-    const rows = applyFilters((found ?? []) as Row[], url);
-    const headers = { 'content-range': `0-${Math.max(0, rows.length - 1)}/${rows.length}`, 'access-control-expose-headers': 'content-range' };
+    const matching = applyFilters((found ?? []) as Row[], url);
+    const limit = Number(url.searchParams.get('limit'));
+    const rows = limit > 0 ? matching.slice(0, limit) : matching;
+    const headers = { 'content-range': `0-${Math.max(0, rows.length - 1)}/${matching.length}`, 'access-control-expose-headers': 'content-range' };
     if (request.headers().accept?.includes('pgrst.object')) {
       return rows.length
         ? route.fulfill({ json: rows[0] })

@@ -45,6 +45,23 @@ export function notificationIdFromPushData(data: Record<string, unknown> | null 
 }
 
 /**
+ * True when a push is about the chat already on screen. Reading a chat clears its notification,
+ * so the next message makes a new one and would otherwise buzz for every line of a conversation.
+ */
+export function isPushForOpenChat(
+  data: Record<string, unknown> | null | undefined,
+  openPath: string | null | undefined
+): boolean {
+  const chatId = str(data?.chat_id);
+  const type = str(data?.type);
+  if (!chatId || (type !== 'chat_message' && type !== 'message')) return false;
+  return openPath === `/chat/${chatId}`;
+}
+
+/** How many notifications a list loads at a time. */
+export const NOTIFICATIONS_PAGE_SIZE = 50;
+
+/**
  * A pending request with no notification is listed as `pending-<request id>`.
  * Those rows are not in the database, so there is nothing to mark as read.
  */

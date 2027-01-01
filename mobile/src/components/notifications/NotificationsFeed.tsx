@@ -7,13 +7,14 @@ import {
   RefreshControl,
   Text,
   ActivityIndicator,
+  AppState,
 } from 'react-native';
 import { SynthText } from '../SynthText';
 import { SynthTokens } from '../../tokens/SynthTokens';
-import { isFriendsHubNotificationType, isStoredNotificationId, resolveNotificationExpoPath } from '@synth/shared';
+import { NOTIFICATIONS_PAGE_SIZE, isStoredNotificationId, resolveNotificationExpoPath } from '@synth/shared';
 import { NotificationService, Notification } from '../../services/notificationService';
 import { supabase } from '../../integrations/supabase/client';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bell, ChevronLeft, UserPlus, Heart, MessageSquare, Menu, Music2, MapPin, CheckCheck, Award, Stamp, CheckCircle } from 'lucide-react-native';
 import { NotificationsSkeleton } from '../skeletons/NotificationsSkeleton';
@@ -51,6 +52,11 @@ export function NotificationsFeed({ friendsOnly }: NotificationsFeedProps) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [more, setMore] = useState<'idle' | 'loading' | 'failed'>('idle');
+  const limitRef = useRef(NOTIFICATIONS_PAGE_SIZE);
+  /** Only the newest load may update the list: a slower, older one holds fewer rows. */
+  const latestLoad = useRef(0);
   const [refreshing, setRefreshing] = useState(false);
   const [busyNotificationId, setBusyNotificationId] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -60,7 +66,9 @@ export function NotificationsFeed({ friendsOnly }: NotificationsFeedProps) {
 
   const title = friendsOnly ? 'Friends' : 'Notifications';
 
-  const loadNotifications = useCallback(async (userRefresh: boolean) => {
+  /** False if it failed. */
+  const loadNotifications = useCallback(async (userRefresh: boolean): Promise<boolean> => {
+    const load = ++latestLoad.current;
     if (userRefresh) {
       setRefreshing(true);
     }
@@ -72,13 +80,13 @@ export function NotificationsFeed({ friendsOnly }: NotificationsFeedProps) {
       if (!user) {
         setNotifications([]);
         setUnreadCount(0);
-        return;
+        return true;
       }
 
       setCurrentUserId(user.id);
       // Pill = the app-menu "Notifications" row (requests are counted on the Friends row).
-      const [data, unread] = await Promise.all([
-        NotificationService.getNotifications(user.id),
+      const [{ notifications: data, hasMore: olderExist }, unread] = await Promise.all([
+        NotificationService.getNotifications(user.id, { limit: limitRef.current, friendsOnly }),
         supabase
           .from('notifications')
           .select('id', { count: 'exact', head: true })
@@ -90,7 +98,7 @@ export function NotificationsFeed({ friendsOnly }: NotificationsFeedProps) {
       const pruned = await NotificationService.pruneStaleFriendRequestNotifications(user.id, data);
       if (friendsOnly) {
         // The badge counts pending requests, but a request can lack a notification
-        // (old rows, or older than the 50 loaded). Show every pending request.
+        // (old rows, or older than the rows loaded). Show every pending request.
         const listed = new Set(
           pruned.filter(n => n.type === 'friend_request').map(n => String(n.data?.request_id ?? ''))
         );
@@ -123,20 +131,40 @@ export function NotificationsFeed({ friendsOnly }: NotificationsFeedProps) {
           pruned.sort((a, b) => b.created_at.localeCompare(a.created_at));
         }
       }
+      if (load !== latestLoad.current) return true;
       setNotifications(pruned);
+      setHasMore(olderExist);
       setUnreadCount(unread);
       setFailed(false);
+      return true;
     } catch {
-      setFailed(true); // rows already on screen stay; only an empty list shows the message
+      if (load === latestLoad.current) setFailed(true); // rows already on screen stay
+      return false;
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   }, [friendsOnly]);
 
-  useEffect(() => {
-    void loadNotifications(false);
-  }, [loadNotifications]);
+  // On opening, on coming back from a notification, and on returning to the app.
+  useFocusEffect(
+    useCallback(() => {
+      void loadNotifications(false);
+      const sub = AppState.addEventListener('change', state => {
+        if (state === 'active') void loadNotifications(false);
+      });
+      return () => sub.remove();
+    }, [loadNotifications])
+  );
+
+  const loadMore = async () => {
+    const before = limitRef.current;
+    limitRef.current = before + NOTIFICATIONS_PAGE_SIZE;
+    setMore('loading');
+    const ok = await loadNotifications(false);
+    if (!ok) limitRef.current = before;
+    setMore(ok ? 'idle' : 'failed');
+  };
 
   // Realtime: reload when notifications are inserted, updated, or deleted for this user
   useEffect(() => {
@@ -183,10 +211,6 @@ export function NotificationsFeed({ friendsOnly }: NotificationsFeedProps) {
       setBusyNotificationId(null);
     }
   }, [loadNotifications]);
-
-  const listData = friendsOnly
-    ? notifications.filter(n => isFriendsHubNotificationType(n.type))
-    : notifications;
 
   const getIcon = (type: string) => {
     switch (type) {
@@ -427,12 +451,27 @@ export function NotificationsFeed({ friendsOnly }: NotificationsFeedProps) {
       </View>
 
       <FlatList
-        data={listData}
+        data={notifications}
         renderItem={renderItem}
         keyExtractor={item => item.id}
         contentContainerStyle={styles.listContent}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onUserRefresh} tintColor={PINK} />
+        }
+        onEndReached={() => {
+          if (hasMore && more === 'idle') void loadMore();
+        }}
+        ListHeaderComponent={
+          failed && more === 'idle' && notifications.length > 0 ? (
+            <LoadFailed message="Couldn't refresh. These may be out of date." onRetry={() => void loadNotifications(false)} />
+          ) : null
+        }
+        ListFooterComponent={
+          more === 'loading' ? (
+            <ActivityIndicator color={PINK} style={styles.more} />
+          ) : more === 'failed' ? (
+            <LoadFailed message="Couldn't load more" onRetry={() => void loadMore()} />
+          ) : null
         }
         ListEmptyComponent={
           loading ? (
@@ -598,6 +637,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: 4,
   },
+  more: { padding: SynthTokens.spacing.lg },
   empty: {
     padding: SynthTokens.spacing.xl,
     alignItems: 'center',

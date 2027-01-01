@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import {
@@ -19,7 +19,7 @@ import {
   acceptFriendRequest as acceptFriendRequestShared,
   declineFriendRequest as declineFriendRequestShared,
   deleteFriendRequestNotificationsByRequestId,
-  isFriendsHubNotificationType,
+  NOTIFICATIONS_PAGE_SIZE,
   isStoredNotificationId,
   reviewInviteFromData,
 } from '@synth/shared';
@@ -68,17 +68,18 @@ export const NotificationsPage = ({
   // Shown inside that notification's card, or above the list for "Mark all read".
   const [actionError, setActionError] = useState<{ id: string; text: string } | null>(null);
 
+  // A ref, not part of the query key, so loading more keeps the rows already on screen.
+  const limitRef = useRef(NOTIFICATIONS_PAGE_SIZE);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreFailed, setLoadMoreFailed] = useState(false);
+
   const { data: notificationsData, isLoading: loading, isError, isFetching, refetch: fetchNotifications } = useQuery({
     queryKey: ['notifications', 'list', currentUserId, filter],
     queryFn: async () => {
-      const result = await NotificationService.getNotifications({ limit: 50 });
-      const nonChatNotifications = result.notifications;
-      let filtered = nonChatNotifications;
-      if (filter === 'friends_only') {
-        filtered = nonChatNotifications.filter(n => isFriendsHubNotificationType(n.type));
-      } else if (filter === 'exclude_friends') {
-        filtered = nonChatNotifications.filter(n => !isFriendsHubNotificationType(n.type));
-      }
+      const limit = limitRef.current;
+      const result = await NotificationService.getNotifications({ limit, page: filter });
+      const hasMore = result.total > limit;
+      let filtered = result.notifications;
 
       // Auto-clean stale friend_request notifications where the request is no longer pending
       // (friendship was already accepted/declined via another path and the notification wasn't cleaned up)
@@ -131,7 +132,7 @@ export const NotificationsPage = ({
       }
 
       // The menu badge counts pending requests, but a request can lack a notification
-      // (old rows, or older than the 50 loaded). Show every pending request.
+      // (old rows, or older than the rows loaded). Show every pending request.
       if (filter !== 'exclude_friends' && currentUserId) {
         const listed = new Set(
           filtered.filter(n => n.type === 'friend_request').map(n => String((n.data as any)?.request_id ?? ''))
@@ -168,11 +169,30 @@ export const NotificationsPage = ({
         }
       }
 
-      return { notifications: filtered, unreadCount: filtered.filter(n => !n.is_read).length };
+      // Older unread rows count in the menu badge, so they must count here too: otherwise
+      // "Mark all read" is missing and the badge can never be cleared.
+      const loadedUnread = filtered.filter(n => !n.is_read).length;
+      const unread = hasMore ? await NotificationService.countUnread(currentUserId, filter) : null;
+      return { notifications: filtered, unreadCount: Math.max(loadedUnread, unread ?? 0), hasMore };
     },
     enabled: !!currentUserId && !sessionExpired,
     staleTime: 30 * 1000,
+    // Same rhythm as the menu badge, which otherwise goes up while this list stays as it was.
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
   });
+
+  const loadMore = async () => {
+    const before = limitRef.current;
+    limitRef.current = before + NOTIFICATIONS_PAGE_SIZE;
+    setLoadingMore(true);
+    setLoadMoreFailed(false);
+    // A refresh already under way would answer with the old, shorter list.
+    const { isError: failed } = await fetchNotifications({ cancelRefetch: true });
+    if (failed) limitRef.current = before;
+    setLoadMoreFailed(failed);
+    setLoadingMore(false);
+  };
 
   const notifications = notificationsData?.notifications ?? [];
   const unreadCount = notificationsData?.unreadCount ?? 0;
@@ -968,6 +988,18 @@ export const NotificationsPage = ({
                 </div>
               </div>
             ))}
+            {notificationsData?.hasMore && (
+              <div style={{ textAlign: 'center', padding: '12px 0' }}>
+                {loadMoreFailed && (
+                  <p role="alert" style={{ color: 'var(--status-error-500)', fontSize: 14, margin: '0 0 12px' }}>
+                    Couldn't load more. Please try again.
+                  </p>
+                )}
+                <Button variant="outline" disabled={loadingMore} onClick={() => void loadMore()}>
+                  {loadingMore ? 'Loading...' : 'Load More'}
+                </Button>
+              </div>
+            )}
           </div>
         )}
       </div>

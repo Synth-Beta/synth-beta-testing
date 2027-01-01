@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
+import { isPushForOpenChat } from '@synth/shared';
 import { Platform } from 'react-native';
 
 function notificationPermissionGranted(
@@ -37,19 +38,29 @@ export async function getNotificationPermissionStatus(): Promise<
 }
 
 let notificationHandlerInstalled = false;
+let openPath: string | null = null;
+
+/** The screen on top right now, so a push about the chat being read stays quiet. */
+export function setOpenPathForPush(path: string | null): void {
+  openPath = path;
+}
 
 /** Call once after the JS runtime is up (e.g. root layout mount). Avoids module-scope native work during the first tick. */
 export function ensureExpoPushNotificationHandler(): void {
   if (notificationHandlerInstalled) return;
   try {
     Notifications.setNotificationHandler({
-      handleNotification: async () => ({
-        shouldShowAlert: true,
-        shouldPlaySound: true,
-        shouldSetBadge: true,
-        shouldShowBanner: true,
-        shouldShowList: true,
-      }),
+      // Only asked while the app is open; in the background iOS always shows the push.
+      handleNotification: async (notification) => {
+        const show = !isPushForOpenChat(notification.request.content.data, openPath);
+        return {
+          shouldShowAlert: show,
+          shouldPlaySound: show,
+          shouldSetBadge: show,
+          shouldShowBanner: show,
+          shouldShowList: show,
+        };
+      },
     });
     notificationHandlerInstalled = true;
   } catch (e) {

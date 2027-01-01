@@ -44,6 +44,7 @@ import {
 import { SettingsScreenSkeleton } from '../src/components/skeletons/SettingsScreenSkeleton';
 import { unregisterExpoPushToken, syncExpoPushTokenWithBackend } from '../lib/pushTokenSync';
 import { getNotificationPermissionStatus } from '../lib/registerPushNotifications';
+import { LoadFailed } from '../src/components/LoadFailed';
 import { showToast } from '../src/components/Toast';
 
 const PINK = SynthTokens.colors.brandPink500;
@@ -75,6 +76,21 @@ export default function SettingsScreen() {
   const [enableEntityChatNotifs, setEnableEntityChatNotifs] = useState(false);
   const [enableEmails, setEnableEmails] = useState(true);
   const [loadingPreferences, setLoadingPreferences] = useState(false);
+  const [preferencesFailed, setPreferencesFailed] = useState(false);
+
+  const loadPreferences = useCallback(async () => {
+    setLoadingPreferences(true);
+    const prefs = await getCurrentUserSettingsPreferences();
+    setPreferencesFailed(!prefs);
+    if (prefs) {
+      setEnablePush(prefs.enable_push_notifications);
+      // ?? keeps the documented defaults when migration 04/05 has not run yet.
+      setEnableChatNotifs(prefs.enable_chat_notifications ?? true);
+      setEnableEntityChatNotifs(prefs.enable_entity_chat_notifications ?? false);
+      setEnableEmails(prefs.enable_emails);
+    }
+    setLoadingPreferences(false);
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -96,16 +112,7 @@ export default function SettingsScreen() {
       setHasProfilePicture(vis.has_avatar);
     }
 
-    setLoadingPreferences(true);
-    const prefs = await getCurrentUserSettingsPreferences();
-    if (prefs) {
-      setEnablePush(prefs.enable_push_notifications);
-      // ?? keeps the documented defaults when migration 04/05 has not run yet.
-      setEnableChatNotifs(prefs.enable_chat_notifications ?? true);
-      setEnableEntityChatNotifs(prefs.enable_entity_chat_notifications ?? false);
-      setEnableEmails(prefs.enable_emails);
-    }
-    setLoadingPreferences(false);
+    await loadPreferences();
 
     const { data: row } = await supabase
       .from('users')
@@ -119,7 +126,7 @@ export default function SettingsScreen() {
     }
 
     setLoading(false);
-  }, []);
+  }, [loadPreferences]);
 
   useEffect(() => {
     void load();
@@ -173,6 +180,7 @@ export default function SettingsScreen() {
     try {
       const updated = await updateCurrentUserSettingsPreferences({ enable_chat_notifications: checked });
       if (updated) setEnableChatNotifs(checked);
+      else showToast('Your message notification choice was not saved. Please try again.', { title: 'Could not save' });
     } catch (error) {
       console.error('Error toggling chat notifications:', error);
     } finally {
@@ -186,6 +194,7 @@ export default function SettingsScreen() {
     try {
       const updated = await updateCurrentUserSettingsPreferences({ enable_entity_chat_notifications: checked });
       if (updated) setEnableEntityChatNotifs(checked);
+      else showToast('Your room notification choice was not saved. Please try again.', { title: 'Could not save' });
     } catch (error) {
       console.error('Error toggling room notifications:', error);
     } finally {
@@ -342,6 +351,11 @@ export default function SettingsScreen() {
             </SynthText>
           ) : null}
           <RowDivider />
+          {/* Without the saved choices the switches would show the defaults as if they were yours. */}
+          {preferencesFailed ? (
+            <LoadFailed message="Couldn't load your notification settings" onRetry={() => void loadPreferences()} />
+          ) : (
+          <>
           <ToggleRow
             icon={Bell}
             label="Push notifications"
@@ -380,6 +394,8 @@ export default function SettingsScreen() {
             onValueChange={onToggleEntityChatNotifs}
             disabled={loadingPreferences || !enableChatNotifs}
           />
+          </>
+          )}
           {EMAIL_NOTIFICATIONS_ENABLED ? (
             <>
               <RowDivider />
