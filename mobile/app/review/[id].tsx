@@ -47,6 +47,7 @@ import {
     reviewOverallScore,
     withOpenerCategoryRow,
     showLocalDate,
+    loadReviewShow,
 } from '@synth/shared';
 import { SynthText } from '../../src/components/SynthText';
 import { SynthTokens } from '../../src/tokens/SynthTokens';
@@ -101,6 +102,8 @@ const REVIEW_SELECT_WEB_PARITY = `
             event_id,
             artist_id,
             venue_id,
+            user_created_artist_id,
+            user_created_venue_id,
             attendees,
             is_public
         `;
@@ -956,19 +959,15 @@ export default function ReviewDetailScreen() {
                 let resolvedVenueName: string | null = evOne?.venue_name ?? null;
                 const directArtistId = row.artist_id != null ? String(row.artist_id) : evOne?.artist_id ?? null;
                 const directVenueId = row.venue_id != null ? String(row.venue_id) : evOne?.venue_id ?? null;
-                if (!resolvedArtistName && directArtistId) {
+                if (!resolvedArtistName || !resolvedVenueName) {
                     try {
-                        const { data: a, error: aError } = await supabase.from('artists').select('name').eq('id', directArtistId).maybeSingle();
-                        if (aError) console.warn('[[id]] a query failed', aError);
-                        if (a?.name) resolvedArtistName = a.name;
-                    } catch { /* non-fatal */ }
-                }
-                if (!resolvedVenueName && directVenueId) {
-                    try {
-                        const { data: v, error: vError } = await supabase.from('venues').select('name').eq('id', directVenueId).maybeSingle();
-                        if (vError) console.warn('[[id]] v query failed', vError);
-                        if (v?.name) resolvedVenueName = v.name;
-                    } catch { /* non-fatal */ }
+                        // Also finds an artist or venue the reviewer typed in.
+                        const show = await loadReviewShow(supabase as any, { ...row, artist_id: directArtistId, venue_id: directVenueId } as any);
+                        resolvedArtistName ??= show.artist?.name ?? null;
+                        resolvedVenueName ??= show.venue?.name ?? null;
+                    } catch (e) {
+                        console.warn('[review] artist or venue name failed', e);
+                    }
                 }
                 let openerName: string | null = null;
                 if (row.opener_artist_id) {
