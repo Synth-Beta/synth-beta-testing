@@ -103,6 +103,7 @@ export default function ChatMembersScreen() {
         setFriendStatusByUserId(statuses?.statusByUserId ?? {});
         setPendingRequestIdByUserId(statuses?.pendingRequestIdByUserId ?? {});
       } else {
+        setStatusesKnown(false);
         setFriendStatusByUserId({});
         setPendingRequestIdByUserId({});
       }

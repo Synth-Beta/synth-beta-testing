@@ -1878,6 +1878,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
   // Chat list view keeps the boxed MobileHeader (hamburger + "Messages" title, app-level chrome).
   // Thread view does not — see threadTopBar below, which renders inline in the scrolling panel instead.
   const openChatById = async (chatId: string) => {
+    setShowUsersModal(false);
     const current = chats.find((chat) => chat.id === chatId);
     if (current) {
       setSelectedChat(current);
@@ -2715,6 +2716,7 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
       >{selectedChat ? (
           showUsersModal && selectedChat.is_group_chat ? (
             <ChatMembersPage
+              key={selectedChat.id}
               chatId={selectedChat.id}
               currentUserId={currentUserId}
               onBack={() => setShowUsersModal(false)}

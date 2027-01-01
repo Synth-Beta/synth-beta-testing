@@ -121,6 +121,18 @@ test('the members page says when it cannot load or a request is not sent', async
   await page.screenshot({ path: 'test-results/chat-members-add-failed.png' });
 });
 
+test("opening a community from another group's members page shows its messages", async ({ page }) => {
+  await open(page, [group(A, 'Trip one', [say(A, PAT, 'Hello one')]), { ...group(B, 'Rock room', [say(B, PAT, 'Hello rock')]), genre: 'rock' }], {
+    rpcs: { get_genre_chat_member_counts: () => [{ entity_id: 'rock', chat_id: B, member_count: 3 }] },
+  });
+  await row(page, 'Trip one').click();
+  await page.getByRole('button', { name: 'More options' }).click();
+  await page.getByRole('menuitem', { name: 'View Users' }).click();
+  await expect(page.getByText('Members', { exact: true })).toBeVisible();
+  await page.getByRole('region', { name: 'Communities' }).getByRole('button', { name: 'Open' }).first().click();
+  await expect(page.locator('#chat-thread-panel').getByText('Hello rock', { exact: true })).toBeVisible();
+});
+
 test('copying confirms, and a reaction that fails says so', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await open(page, [direct(A, PAT, 'Hi from Pat')], { tables: {

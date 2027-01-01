@@ -658,8 +658,11 @@ export default function ChatThreadScreen() {
             } else {
                 // Saved directly too: this screen may have been closed while it was sending.
                 if (draftKey) drafts.set(draftKey, restoreUnsentDraft(unsent, drafts.get(draftKey) ?? ''));
-                setInputText(typedSince => restoreUnsentDraft(unsent, typedSince));
-                setReplyTo(current => current ?? quoted);
+                // Only into the chat it was written for, if another one is showing by now.
+                if (draftKeyRef.current === draftKey) {
+                    setInputText(typedSince => restoreUnsentDraft(unsent, typedSince));
+                    setReplyTo(current => current ?? quoted);
+                }
                 showToast('Check your connection and try again.', { title: 'Message not sent' });
             }
         } finally {
