@@ -57,10 +57,13 @@ test('a chat the other person left keeps their name, says so, and offers a new c
   await expect(thread.getByText("Pat Peer is no longer in this chat, so new messages here won't reach them.")).toBeVisible();
   await expect(box(page)).toHaveCount(0);
   await page.screenshot({ path: 'test-results/chat-left.png' });
+  // Changing between phone and desktop layout closes the open chat, so open it again.
   await page.setViewportSize({ width: 390, height: 844 });
+  await row(page, 'Pat Peer').click();
   await expect(thread.getByRole('button', { name: 'Start a new chat' })).toBeInViewport();
   await page.screenshot({ path: 'test-results/chat-left-phone.png' });
   await page.setViewportSize({ width: 1440, height: 900 });
+  await row(page, 'Pat Peer').click();
   await page.getByRole('button', { name: 'More options' }).click();
   await expect(page.getByRole('menuitem', { name: 'Block User' })).toBeVisible();
   await page.keyboard.press('Escape');
