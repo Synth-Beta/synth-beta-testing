@@ -28,7 +28,7 @@ import {
 } from '../../src/components/chat/ChatMessageExtras';
 import { useChatPresence } from '../../src/hooks/useChatPresence';
 import { useChatReactions } from '../../src/hooks/useChatReactions';
-import { quotePreview, isChatMuted, setChatMuted, restoreUnsentDraft, type QuotedMessage } from '@synth/shared';
+import { quotePreview, isChatMuted, setChatMuted, restoreUnsentDraft, peerLeftNotice, getOrCreateDirectChat, type QuotedMessage } from '@synth/shared';
 import { EventService, type EventDetail } from '../../src/services/eventService';
 import { supabase } from '../../src/integrations/supabase/client';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -42,6 +42,9 @@ const PINK = SynthTokens.colors.brandPink500;
 const MUTED_ICON = SynthTokens.colors.neutral400;
 const CHAT_IMAGE_MAX_BYTES = 8 * 1024 * 1024;
 const COPY_FEEDBACK_MS = 140;
+
+/** Unsent text by user and chat, so going back to the list does not lose it. Memory only. */
+const drafts = new Map<string, string>();
 
 type ReviewCardInfo = {
     headline: string;
@@ -175,6 +178,8 @@ export default function ChatThreadScreen() {
     const [uploadingImage, setUploadingImage] = useState(false);
     const [imageSourceSheetVisible, setImageSourceSheetVisible] = useState(false);
     const [isGroupChat, setIsGroupChat] = useState(false);
+    /** Null until the chat itself has loaded. */
+    const [chatKind, setChatKind] = useState<'direct' | 'group' | null>(null);
     const [entityType, setEntityType] = useState<string | null>(null);
     const [entityId, setEntityId] = useState<string | null>(null);
     const [chatParticipants, setChatParticipants] = useState<ChatParticipant[]>([]);
@@ -199,6 +204,10 @@ export default function ChatThreadScreen() {
     const [actionsFor, setActionsFor] = useState<Message | null>(null);
     /** chat_participants.notifications_muted — enforced by notify_chat_message_v2. */
     const [muted, setMuted] = useState(false);
+    const draftKeyRef = useRef<string | null>(null);
+    /** Set when the other person has removed this direct chat: messages here reach nobody. */
+    const [leftPeer, setLeftPeer] = useState<{ peerId: string | null; name: string | null } | null>(null);
+    const [restarting, setRestarting] = useState(false);
 
     /** Inverted list: index 0 renders at the bottom — newest message first. */
     const listMessages = useMemo(() => [...messages].reverse(), [messages]);
@@ -220,6 +229,31 @@ export default function ChatThreadScreen() {
         });
         return () => { cancelled = true; };
     }, [id, userId]);
+
+    const handleToggleReaction = async (messageId: string, emoji: string) => {
+        if (!(await toggleReaction(messageId, emoji))) {
+            showToast('Please try again.', { title: 'Could not add your reaction' });
+        }
+    };
+
+    // Put back what was typed here before. Never over something typed while this loaded.
+    const draftKey = userId && id ? `${userId}:${id}` : null;
+    useEffect(() => {
+        if (!draftKey) return;
+        const saved = drafts.get(draftKey) ?? '';
+        const switchedChat = draftKeyRef.current !== null;
+        setInputText(current => (switchedChat ? saved : current || saved));
+    }, [draftKey]);
+    useEffect(() => {
+        if (!draftKey) return;
+        if (draftKeyRef.current !== draftKey) {
+            // First run for this chat: the effect above is still putting its draft back.
+            draftKeyRef.current = draftKey;
+            return;
+        }
+        if (inputText.trim()) drafts.set(draftKey, inputText);
+        else drafts.delete(draftKey);
+    }, [draftKey, inputText]);
 
     const toggleMuted = useCallback(async () => {
         if (!id || !userId) return;
@@ -336,6 +370,7 @@ export default function ChatThreadScreen() {
                     // No row and no error: the chat is hidden from us (block) or gone.
                     setUnavailable(!data && !error);
                     setIsGroupChat(!!data?.is_group_chat);
+                    setChatKind(data ? (data.is_group_chat ? 'group' : 'direct') : null);
                     setEntityType(data?.entity_type ?? null);
                     setEntityId(data?.entity_id ?? null);
                 }
@@ -411,6 +446,40 @@ export default function ChatThreadScreen() {
             cancelled = true;
         };
     }, [id, userId]);
+
+    // A direct chat with nobody else in it: find out who left.
+    const aloneInDirectChat =
+        chatKind === 'direct' && chatParticipants.length > 0 && chatParticipants.every(p => p.user_id === userId);
+    useEffect(() => {
+        setLeftPeer(null);
+        if (!id || !userId || !aloneInDirectChat) return;
+        let cancelled = false;
+        void ChatService.getDirectPeer(id, userId).then(peer => {
+            if (!cancelled && peer?.left) setLeftPeer({ peerId: peer.peerId, name: peer.name });
+        });
+        return () => { cancelled = true; };
+    }, [id, userId, aloneInDirectChat]);
+
+    /** A fresh chat with someone who removed this one; what was typed comes along. */
+    const restartDirectChat = async () => {
+        if (!userId || !leftPeer?.peerId || restarting) return;
+        setRestarting(true);
+        const { chatId, error } = await getOrCreateDirectChat(supabase, userId, leftPeer.peerId);
+        setRestarting(false);
+        if (!chatId) {
+            showToast(
+                error?.includes('dm_restricted') ? 'This person only accepts messages from friends.' : 'Please try again.',
+                { title: 'Could not start the chat' }
+            );
+            return;
+        }
+        if (inputText.trim()) {
+            drafts.set(`${userId}:${chatId}`, inputText);
+            drafts.delete(`${userId}:${id}`);
+            setInputText('');
+        }
+        router.replace(`/chat/${chatId}` as any);
+    };
 
     // Open on the most recent messages (inverted list: offset 0 = newest at bottom).
     useEffect(() => {
@@ -587,6 +656,8 @@ export default function ChatThreadScreen() {
                 await loadMessages();
                 setTimeout(() => scrollToLatest(true), 200);
             } else {
+                // Saved directly too: this screen may have been closed while it was sending.
+                if (draftKey) drafts.set(draftKey, restoreUnsentDraft(unsent, drafts.get(draftKey) ?? ''));
                 setInputText(typedSince => restoreUnsentDraft(unsent, typedSince));
                 setReplyTo(current => current ?? quoted);
                 showToast('Check your connection and try again.', { title: 'Message not sent' });
@@ -675,8 +746,11 @@ export default function ChatThreadScreen() {
 
     const otherParticipant = useMemo(() => {
         if (!userId) return null;
-        return chatParticipants.find((p) => p.user_id !== userId) ?? null;
-    }, [chatParticipants, userId]);
+        const present = chatParticipants.find((p) => p.user_id !== userId);
+        if (present) return present;
+        // Their profile, Block and Report still work after they left.
+        return leftPeer?.peerId ? { user_id: leftPeer.peerId, name: leftPeer.name ?? 'User', username: null } : null;
+    }, [chatParticipants, userId, leftPeer]);
 
     const closeMenu = () => setMenuVisible(false);
 
@@ -1022,7 +1096,7 @@ export default function ChatThreadScreen() {
                     <MessageReactions
                         reactions={reactions.get(item.id) || []}
                         isMine={item.is_mine}
-                        onToggle={emoji => void toggleReaction(item.id, emoji)}
+                        onToggle={emoji => void handleToggleReaction(item.id, emoji)}
                     />
                     <SynthText variant="meta" color="secondary" style={styles.messageTime}>
                         {new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -1109,7 +1183,7 @@ export default function ChatThreadScreen() {
                     <MessageReactions
                         reactions={reactions.get(item.id) || []}
                         isMine={item.is_mine}
-                        onToggle={emoji => void toggleReaction(item.id, emoji)}
+                        onToggle={emoji => void handleToggleReaction(item.id, emoji)}
                     />
                     <SynthText variant="meta" color="secondary" style={styles.messageTime}>
                         {new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -1199,7 +1273,7 @@ export default function ChatThreadScreen() {
                     <MessageReactions
                         reactions={reactions.get(item.id) || []}
                         isMine={item.is_mine}
-                        onToggle={emoji => void toggleReaction(item.id, emoji)}
+                        onToggle={emoji => void handleToggleReaction(item.id, emoji)}
                     />
                     <SynthText variant="meta" color="secondary" style={styles.messageTime}>
                         {new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -1247,7 +1321,7 @@ export default function ChatThreadScreen() {
                 <MessageReactions
                     reactions={reactions.get(item.id) || []}
                     isMine={item.is_mine}
-                    onToggle={emoji => void toggleReaction(item.id, emoji)}
+                    onToggle={emoji => void handleToggleReaction(item.id, emoji)}
                 />
                 <SynthText variant="meta" color="secondary" style={styles.messageTime}>
                     {new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -1341,6 +1415,21 @@ export default function ChatThreadScreen() {
                 </View>
             ) : null}
 
+            {leftPeer ? (
+                <View style={[styles.leftArea, { paddingBottom: insets.bottom + 12 }]}>
+                    <SynthText variant="meta" color="secondary" style={styles.leftText}>
+                        {peerLeftNotice(leftPeer.name ?? chatTitle)}
+                    </SynthText>
+                    {inputText.trim() ? (
+                        <SynthText variant="meta" style={styles.leftText}>Not sent: {inputText.trim()}</SynthText>
+                    ) : null}
+                    {leftPeer.peerId ? (
+                        <Pressable onPress={() => void restartDirectChat()} disabled={restarting} accessibilityRole="button" style={styles.retryButton}>
+                            <Text style={styles.retryText}>Start a new chat</Text>
+                        </Pressable>
+                    ) : null}
+                </View>
+            ) : (
             <View style={[styles.inputArea, { paddingBottom: keyboardVisible ? 8 : insets.bottom + 8 }]}>
                 <Pressable
                     style={styles.iconButton}
@@ -1378,6 +1467,7 @@ export default function ChatThreadScreen() {
                     <Send size={20} color="#FFFDFA" />
                 </Pressable>
             </View>
+            )}
         </KeyboardAvoidingView>
 
         <ChatImageSourceSheet
@@ -1390,7 +1480,7 @@ export default function ChatThreadScreen() {
             visible={actionsFor != null}
             onClose={() => setActionsFor(null)}
             onReact={emoji => {
-                if (actionsFor) void toggleReaction(actionsFor.id, emoji);
+                if (actionsFor) void handleToggleReaction(actionsFor.id, emoji);
             }}
             onReply={() => {
                 if (actionsFor) startReplyTo(actionsFor);
@@ -1573,6 +1663,15 @@ const styles = StyleSheet.create({
         fontSize: 10,
         marginTop: 4,
     },
+    leftArea: {
+        alignItems: 'center',
+        gap: 4,
+        paddingTop: 12,
+        paddingHorizontal: SynthTokens.spacing.md,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: SynthTokens.colors.neutral200,
+    },
+    leftText: { textAlign: 'center' },
     replyBar: {
         marginHorizontal: SynthTokens.spacing.md,
         marginBottom: 6,

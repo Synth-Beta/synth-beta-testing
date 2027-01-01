@@ -34,7 +34,7 @@ Core features and where they are proven (web and mobile must both have it):
 | Feed | none yet | `feed` (web), `feed-offline` (mobile), `signed-in` (web), `tabs` (mobile) |
 | Calendar | `packages/synth-shared/src/calendarRows.test.ts` | `calendar-offline` (web), `calendar` |
 | Artist and venue pages | none yet | `search` (web), `review-opener` |
-| Chat | block rules only | `chat` |
+| Chat | `packages/synth-shared/src/chatPeers.test.ts`, block rules | `chat`, `chat-actions`, `chat-switching` (web), `chat-live` (mobile) |
 
 ## 2. Commands
 
