@@ -11,6 +11,7 @@ const PENDING_MIGRATIONS = [
   '20261223150200_report_users_messages_comments.sql',
   '20261223160000_review_comments_follow_review_privacy.sql',
   '20261227120000_chat_access_rules.sql',
+  '20261230120000_notification_dates_and_blocked_group_chats.sql',
 ];
 
 const id = (suffix) => `00000000-0000-4000-8000-0000000000${suffix}`;

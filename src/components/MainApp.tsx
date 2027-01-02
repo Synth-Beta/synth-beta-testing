@@ -751,17 +751,17 @@ export const MainApp = ({ onSignOut }: MainAppProps) => {
     setCurrentView('notifications');
   };
 
-  const handleNavigateToEvent = async (eventId: string) => {
+  const handleNavigateToEvent = async (eventId: string): Promise<'opened' | 'missing' | 'failed'> => {
     try {
       const { event: normalizedEvent, error } = await fetchEventForModal(eventId);
       if (error) {
         console.error('Error fetching event:', error);
-        return;
+        return 'failed';
       }
 
       if (!normalizedEvent) {
         console.warn('Event not found for id:', eventId);
-        return;
+        return 'missing';
       }
 
       localStorage.setItem('selectedEvent', JSON.stringify(normalizedEvent));
@@ -777,8 +777,10 @@ export const MainApp = ({ onSignOut }: MainAppProps) => {
       open();
       setTimeout(open, 300);
       setTimeout(open, 1000);
+      return 'opened';
     } catch (error) {
       console.error('Error navigating to event:', error);
+      return 'failed';
     }
   };
 

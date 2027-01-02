@@ -592,13 +592,11 @@ interface FriendEventInterest {
 
       try {
         const item = await UnifiedFeedService.getReviewFeedItemById(reviewId.trim());
-        if (!item) {
-          console.warn('Review not found for share link:', reviewId);
-          return;
-        }
-        setSelectedReview(item);
+        // Open it even when it cannot be read: the review page says whether it is gone or just
+        // failed to load. Staying on Home looked like the tap did nothing.
+        setSelectedReview(item ?? ({ id: reviewId.trim(), type: 'review', author: { name: 'this person' } } as UnifiedFeedItem));
         setReviewDetailOpen(true);
-        if (commentId) {
+        if (item && commentId) {
           setTimeout(() => {
             window.dispatchEvent(
               new CustomEvent('open-review-comments', {

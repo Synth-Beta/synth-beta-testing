@@ -145,3 +145,66 @@ test('"Mark all read" on Friends leaves other notifications unread', async ({ pa
   await expect.poll(() => writes().length).toBe(1);
   expect(writes()[0].search).toContain('type=in.(friend_request,friend_accepted)');
 });
+
+// The list shows the newest 50, but the red badge counts every unread one.
+const readRows = Array.from({ length: 80 }, (_, i) => row(i + 10, 'stamp_unlocked', `Seen ${i}`, { is_read: true }));
+
+test('an unread notification older than the list can still be cleared', async ({ page }) => {
+  const rows = [...readRows, row(400, 'review_liked', 'Old like')];
+  const calls = await open(page, rows);
+  await expect(page.getByText('Seen 0', { exact: true })).toBeVisible();
+  await expect(page.getByText('Old like', { exact: true })).toBeHidden();
+  await page.getByRole('button', { name: 'Mark all read' }).click();
+  await expect.poll(() => calls.filter((c) => c.method === 'PATCH' && c.name === 'notifications').length).toBe(1);
+});
+
+const SHOW = { id: uuid(50), title: 'Big Thief at Brooklyn Steel', artist_name: 'Big Thief', venue_name: 'Brooklyn Steel', event_date: new Date(Date.now() + 9 * 86_400_000).toISOString() };
+const shows = { events: [SHOW], events_with_artist_venue: [SHOW] };
+
+for (const type of ['bucket_list_new_event', 'venue_new_event']) {
+  test(`tapping "${type}" opens the show`, async ({ page }) => {
+    const calls = await open(page, [
+      row(1, type, 'A new show!', { data: { event_id: SHOW.id, venue_id: uuid(61), venue_name: 'Brooklyn Steel', entity_type: 'artist' } }),
+    ], { tables: shows });
+    // Only the show: opening the venue as well left its page underneath.
+    await page.evaluate(() => window.addEventListener('open-venue-card', () => { document.title = 'venue opened'; }));
+    const before = calls.length;
+    await page.getByText('A new show!', { exact: true }).click();
+    await expect.poll(() => calls.slice(before).some((c) => c.name.startsWith('events') && c.search.includes(`id=eq.${SHOW.id}`))).toBe(true);
+    await expect(page.getByText(SHOW.title).first()).toBeVisible();
+    expect(await page.title()).not.toBe('venue opened');
+    await page.screenshot({ path: `test-results/notifications-${type}.png` });
+  });
+}
+
+const bucket = row(1, 'bucket_list_new_event', 'Bucket list show', { data: { event_id: SHOW.id } });
+
+test('a show that is gone, or cannot load, says so on its notification', async ({ page }) => {
+  let down = true;
+  await open(page, [bucket, row(2, 'event_reminder_1_day', 'Event Tomorrow', { data: { event_id: SHOW.id } })], {
+    tables: { events: () => (down ? fail() : []) },
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByText('Event Tomorrow', { exact: true }).click();
+  await expect(page.getByText("Couldn't open this show. Please try again.")).toBeVisible();
+  down = false;
+  await page.getByText('Event Tomorrow', { exact: true }).click();
+  await expect(page.getByText('This show is no longer on Synth.')).toBeVisible();
+  await page.screenshot({ path: 'test-results/notifications-show-gone-phone.png' });
+});
+
+test('a notification about a deleted review says the review is gone', async ({ page }) => {
+  await open(page, [row(1, 'review_liked', 'Your Review Got a Like!', { data: { review_id: REVIEW } })]);
+  await page.getByText('Your Review Got a Like!', { exact: true }).click();
+  await expect(page.getByText('Review not found')).toBeVisible();
+  await page.screenshot({ path: 'test-results/notifications-review-gone.png' });
+});
+
+test('"View Match" works when a friend joined from your invite', async ({ page }) => {
+  // Same data redeem_invite() writes: the friend is only the actor.
+  const calls = await open(page, [
+    row(1, 'friend_accepted', 'Your invite worked!', { data: { actor_user_id: SAM, invite_code: 'ABC123', event_id: null }, actor_user_id: SAM }),
+  ], { menu: 'Friend Requests' });
+  await page.getByRole('button', { name: 'View Match' }).click();
+  await expect.poll(() => calls.find((c) => c.name === 'rpc/get_new_friend_celebration_data')?.body.p_friend_id).toBe(SAM);
+});

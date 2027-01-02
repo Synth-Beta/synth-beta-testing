@@ -30,6 +30,7 @@ import { useChatPresence } from '../../src/hooks/useChatPresence';
 import { useChatReactions } from '../../src/hooks/useChatReactions';
 import { quotePreview, isChatMuted, setChatMuted, restoreUnsentDraft, peerLeftNotice, getOrCreateDirectChat, type QuotedMessage } from '@synth/shared';
 import { EventService, type EventDetail } from '../../src/services/eventService';
+import { chatOnScreen } from '../../lib/openChats';
 import { supabase } from '../../src/integrations/supabase/client';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { resolveChatImageDisplayUrl } from '../../src/utils/chatImageStorage';
@@ -353,7 +354,11 @@ export default function ChatThreadScreen() {
                         }
                     });
             }
-            return () => { isFocusedRef.current = false; };
+            const leaveScreen = id ? chatOnScreen(id) : undefined;
+            return () => {
+                isFocusedRef.current = false;
+                leaveScreen?.();
+            };
         }, [loadMessages, id])
     );
 

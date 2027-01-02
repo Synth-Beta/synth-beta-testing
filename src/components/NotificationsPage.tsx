@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import {
@@ -19,8 +19,11 @@ import {
   acceptFriendRequest as acceptFriendRequestShared,
   declineFriendRequest as declineFriendRequestShared,
   deleteFriendRequestNotificationsByRequestId,
-  isFriendsHubNotificationType,
+  fallbackNotificationTarget,
+  friendIdFromNotification,
+  isRewindNotification,
   isStoredNotificationId,
+  NOTIFICATIONS_PAGE_SIZE,
   reviewInviteFromData,
 } from '@synth/shared';
 import { supabase } from '@/integrations/supabase/client';
@@ -36,7 +39,8 @@ interface NotificationsPageProps {
   currentUserId: string;
   onBack: () => void;
   onNavigateToProfile?: (userId?: string, tab?: 'timeline' | 'interested' | 'passport') => void;
-  onNavigateToEvent?: (eventId: string) => void;
+  /** Says whether the show opened, so a tap that leads nowhere can explain itself. */
+  onNavigateToEvent?: (eventId: string) => Promise<'opened' | 'missing' | 'failed'>;
   onNavigateToArtist?: (artistId: string) => void;
   onNavigateToVenue?: (venueName: string) => void;
   onNavigateToChat?: (chatId: string) => void;
@@ -68,17 +72,18 @@ export const NotificationsPage = ({
   // Shown inside that notification's card, or above the list for "Mark all read".
   const [actionError, setActionError] = useState<{ id: string; text: string } | null>(null);
 
+  // A ref, not part of the query key, so loading older ones keeps the rows already on screen.
+  const limitRef = useRef(NOTIFICATIONS_PAGE_SIZE);
+  const [older, setOlder] = useState<'idle' | 'loading' | 'failed'>('idle');
+
   const { data: notificationsData, isLoading: loading, isError, isFetching, refetch: fetchNotifications } = useQuery({
     queryKey: ['notifications', 'list', currentUserId, filter],
     queryFn: async () => {
-      const result = await NotificationService.getNotifications({ limit: 50 });
-      const nonChatNotifications = result.notifications;
-      let filtered = nonChatNotifications;
-      if (filter === 'friends_only') {
-        filtered = nonChatNotifications.filter(n => isFriendsHubNotificationType(n.type));
-      } else if (filter === 'exclude_friends') {
-        filtered = nonChatNotifications.filter(n => !isFriendsHubNotificationType(n.type));
-      }
+      const limit = limitRef.current;
+      // Filtered in the database: 50 newer updates must not push an unread friend row off Friends.
+      const result = await NotificationService.getNotifications({ limit, page: filter });
+      const hasOlder = result.total > limit;
+      let filtered = result.notifications;
 
       // Auto-clean stale friend_request notifications where the request is no longer pending
       // (friendship was already accepted/declined via another path and the notification wasn't cleaned up)
@@ -131,7 +136,7 @@ export const NotificationsPage = ({
       }
 
       // The menu badge counts pending requests, but a request can lack a notification
-      // (old rows, or older than the 50 loaded). Show every pending request.
+      // (old rows, or older than the rows loaded). Show every pending request.
       if (filter !== 'exclude_friends' && currentUserId) {
         const listed = new Set(
           filtered.filter(n => n.type === 'friend_request').map(n => String((n.data as any)?.request_id ?? ''))
@@ -168,11 +173,28 @@ export const NotificationsPage = ({
         }
       }
 
-      return { notifications: filtered, unreadCount: filtered.filter(n => !n.is_read).length };
+      // Older unread rows count in the menu badge, so they must count here too: otherwise
+      // "Mark all read" is missing and the badge can never be cleared.
+      const loadedUnread = filtered.filter(n => !n.is_read).length;
+      const unread = hasOlder ? await NotificationService.countUnread(currentUserId, filter) : null;
+      return { notifications: filtered, unreadCount: Math.max(loadedUnread, unread ?? 0), hasOlder };
     },
     enabled: !!currentUserId && !sessionExpired,
     staleTime: 30 * 1000,
+    // Same rhythm as the menu badge, which otherwise goes up while this list stays as it was.
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
   });
+
+  const showOlder = async () => {
+    const before = limitRef.current;
+    limitRef.current = before + NOTIFICATIONS_PAGE_SIZE;
+    setOlder('loading');
+    // A refresh already under way would answer with the old, shorter list.
+    const { isError: failed } = await fetchNotifications({ cancelRefetch: true });
+    if (failed) limitRef.current = before;
+    setOlder(failed ? 'failed' : 'idle');
+  };
 
   const notifications = notificationsData?.notifications ?? [];
   const unreadCount = notificationsData?.unreadCount ?? 0;
@@ -283,6 +305,9 @@ export const NotificationsPage = ({
       case 'review_commented':
       case 'comment_replied':
         return <MessageCircle className="w-4 h-4" />;
+      case 'artist_new_event':
+      case 'venue_new_event':
+      case 'bucket_list_new_event':
       case 'event_reminder':
       case 'event_reminder_1_week':
       case 'event_reminder_3_days':
@@ -340,6 +365,13 @@ export const NotificationsPage = ({
     return `${Math.floor(diffInMinutes / 1440)}d ago`;
   };
 
+  const openEvent = async (notification: NotificationWithDetails, eventId: string) => {
+    setActionError(null);
+    const result = await onNavigateToEvent?.(eventId);
+    if (result === 'missing') setActionError({ id: notification.id, text: 'This show is no longer on Synth.' });
+    if (result === 'failed') setActionError({ id: notification.id, text: "Couldn't open this show. Please try again." });
+  };
+
   const handleNotificationClick = async (notification: NotificationWithDetails) => {
     // Mark as read first (don't await, navigate immediately)
     markAsRead(notification.id);
@@ -347,7 +379,7 @@ export const NotificationsPage = ({
     const data = notification.data as any;
 
     // Synth Rewind announcement (hosted web experience — no App Store update required).
-    if (data?.synth_rewind || data?.path === '/rewind/2026') {
+    if (isRewindNotification(data)) {
       window.location.assign(typeof data?.url === 'string' ? data.url : '/rewind/2026');
       return;
     }
@@ -357,7 +389,7 @@ export const NotificationsPage = ({
       case 'artist_new_event':
         // Prioritize navigating to event if available (more specific)
         if (data?.event_id && onNavigateToEvent) {
-          onNavigateToEvent(data.event_id);
+          void openEvent(notification, data.event_id);
         } else if (data?.artist_id && onNavigateToArtist) {
           // Navigate to artist page
           onNavigateToArtist(data.artist_id);
@@ -369,15 +401,12 @@ export const NotificationsPage = ({
         break;
 
       case 'venue_new_event':
-        // Navigate to venue if venue name is available
-        if (notification.venue_name && onNavigateToVenue) {
-          onNavigateToVenue(notification.venue_name);
-        } else if (data?.venue_name && onNavigateToVenue) {
-          onNavigateToVenue(data.venue_name);
-        }
-        // If event_id is available, navigate to event instead
+        // The show itself; the venue only when there is no show. Opening both left Back on the wrong page.
         if (data?.event_id && onNavigateToEvent) {
-          onNavigateToEvent(data.event_id);
+          void openEvent(notification, data.event_id);
+        } else {
+          const venue = data?.venue_id || notification.venue_name || data?.venue_name;
+          if (venue) onNavigateToVenue?.(venue);
         }
         break;
 
@@ -453,7 +482,7 @@ export const NotificationsPage = ({
       case 'bucket_list_new_events_summary':
         // Navigate to event or discover feed
         if (data?.event_id && onNavigateToEvent) {
-          onNavigateToEvent(data.event_id);
+          void openEvent(notification, data.event_id);
         } else if (notification.type === 'event_interest' && data?.interested_user_id && onNavigateToProfile) {
           // Merged "interested in N shows": open that friend's Interested tab.
           onNavigateToProfile(String(data.interested_user_id), 'interested');
@@ -499,7 +528,7 @@ export const NotificationsPage = ({
           break;
         }
         if (data?.event_id && onNavigateToEvent) {
-          onNavigateToEvent(data.event_id);
+          void openEvent(notification, data.event_id);
         }
         break;
       }
@@ -507,7 +536,7 @@ export const NotificationsPage = ({
       case 'week1_nudge':
       case 'reengagement':
         if (data?.event_id && onNavigateToEvent) {
-          onNavigateToEvent(data.event_id);
+          void openEvent(notification, data.event_id);
         } else if (onNavigateToDiscover) {
           onNavigateToDiscover();
         }
@@ -526,7 +555,11 @@ export const NotificationsPage = ({
         break;
 
       default:
-        // For other types, just mark as read (handled above)
+        {
+          const target = fallbackNotificationTarget(data, notification.actor_user_id);
+          if (target?.eventId) void openEvent(notification, target.eventId);
+          else if (target?.userId) onNavigateToProfile?.(target.userId);
+        }
         break;
     }
   };
@@ -902,8 +935,8 @@ export const NotificationsPage = ({
                               e.stopPropagation();
                               e.preventDefault();
                               const data = notification.data as any;
-                              const friendId = data?.friend_id || data?.sender_id;
-                              const friendName = data?.friend_name || notification.title?.replace("You're now friends with ", '').replace('!', '') || 'Friend';
+                              const friendId = friendIdFromNotification(data, notification.actor_user_id);
+                              const friendName = data?.friend_name || notification.actor_name || notification.title?.replace("You're now friends with ", '').replace('!', '') || 'Friend';
                               if (friendId) {
                                 window.dispatchEvent(new CustomEvent('open-friend-match', {
                                   detail: { friendId, friendName, notificationId: notification.id },
@@ -934,7 +967,7 @@ export const NotificationsPage = ({
                               e.stopPropagation();
                               e.preventDefault();
                               const data = notification.data as any;
-                              const friendId = data?.friend_id || data?.sender_id || notification.actor_user_id;
+                              const friendId = friendIdFromNotification(data, notification.actor_user_id);
                               if (friendId && onNavigateToProfile) {
                                 onNavigateToProfile(friendId);
                               }
@@ -968,6 +1001,18 @@ export const NotificationsPage = ({
                 </div>
               </div>
             ))}
+            {notificationsData?.hasOlder && (
+              <div style={{ textAlign: 'center', padding: '12px 0' }}>
+                {older === 'failed' && (
+                  <p role="alert" style={{ color: 'var(--status-error-500)', fontSize: 14, margin: '0 0 12px' }}>
+                    Couldn't load older notifications. Please try again.
+                  </p>
+                )}
+                <Button variant="outline" disabled={older === 'loading'} onClick={() => void showOlder()}>
+                  {older === 'loading' ? 'Loading...' : 'Show older'}
+                </Button>
+              </div>
+            )}
           </div>
         )}
       </div>

@@ -47,3 +47,24 @@ test('tapping a notification opens it without waiting for "read" to save', async
   await expect.poll(() => calls.filter((c) => c.method === 'PATCH' && c.name === 'notifications').length).toBe(1);
   finishSave();
 });
+
+const REVIEW = uuid(20);
+const note = (n: number, type: string, title: string, data: Record<string, unknown>) => ({
+  ...liked, id: uuid(200 + n), type, title, message: `About ${title}`, data, created_at: new Date(Date.now() - n * 60_000).toISOString(),
+});
+
+for (const [name, type, data, url] of [
+  // Same data api/_lib/rewindSession.ts writes.
+  ['the Rewind announcement opens Rewind', 'reengagement', { synth_rewind: true, year: 2026, path: '/rewind/2026' }, /\/rewind\?year=2026/],
+  ['a tag with no listed artist or venue opens that review', 'friend_tagged_in_review', { review_id: REVIEW }, new RegExp(`/review/${REVIEW}`)],
+] as const) {
+  test(name, async ({ page }) => {
+    await page.context().route(/getsynth\.app/, (route) => route.abort());
+    const visited: string[] = [];
+    page.on('framenavigated', (f) => { if (f === page.mainFrame()) visited.push(f.url()); });
+    await open(page, '/notifications', { notifications: ({ request }) => (request.method() === 'DELETE' ? [] : [note(1, type, 'Tap me', data)]) });
+    await page.getByText('Tap me', { exact: true }).click();
+    // Rewind hands over to the browser and steps back, so check that it was visited.
+    await expect.poll(() => visited.some((u) => url.test(u)), { timeout: 15_000 }).toBe(true);
+  });
+}

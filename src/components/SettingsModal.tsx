@@ -34,10 +34,12 @@ import { toast } from '@/hooks/use-toast';
 import { CONTACT_EMAIL_COPY, contactEmailError as checkContactEmail, deliveryEmail, requestContactEmailConfirmation } from '@synth/shared';
 import { OnboardingService } from '@/services/onboardingService';
 
-// Email notifications are disabled app-wide until a real email pipeline exists
-// (no `send-email` edge function is deployed and nothing honors `enable_emails`).
-// Set to true once emails actually send AND respect the preference.
-const EMAIL_NOTIFICATIONS_ENABLED = false;
+type NotificationSwitch =
+  | 'enable_push_notifications'
+  | 'enable_chat_notifications'
+  | 'enable_entity_chat_notifications'
+  | 'enable_emails';
+const SWITCH_ERROR = "Couldn't save this. Please try again.";
 
 export type SettingsModalView =
   | 'menu'
@@ -78,7 +80,11 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
   // Opt-in by default — genre/event rooms can have hundreds of members.
   const [enableEntityChatNotifications, setEnableEntityChatNotifications] = useState(false);
   const [enableEmails, setEnableEmails] = useState(true);
+  // The switch that did not save, or 'is_public_profile'. Shown under that switch.
+  const [switchError, setSwitchError] = useState<NotificationSwitch | 'is_public_profile' | null>(null);
   const [isLoadingPreferences, setIsLoadingPreferences] = useState(false);
+  // The switches would show defaults, not what this person chose, so they are hidden instead.
+  const [preferencesFailed, setPreferencesFailed] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [deleteAccountInput, setDeleteAccountInput] = useState('');
   const [deleteAccountError, setDeleteAccountError] = useState<string | null>(null);
@@ -273,6 +279,7 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
   const handleToggleProfileVisibility = async (checked: boolean) => {
     if (!user?.id) return;
     setIsLoadingVisibility(true);
+    setSwitchError(null);
     try {
       if (checked) {
         const hasProfilePic = await UserVisibilityService.hasProfilePicture(user.id);
@@ -287,61 +294,35 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
       }
     } catch (error) {
       console.error('Error toggling profile visibility:', error);
+      setSwitchError('is_public_profile');
     } finally {
       setIsLoadingVisibility(false);
     }
   };
 
-  const handleTogglePushNotifications = async (checked: boolean) => {
-    if (!user?.id) return;
+  const loadPreferences = () => {
     setIsLoadingPreferences(true);
-    try {
-      const updated = await updateCurrentUserSettingsPreferences({ enable_push_notifications: checked });
-      if (updated) { setEnablePushNotifications(checked); } else { throw new Error('Failed to update preferences'); }
-    } catch (error) {
-      console.error('Error toggling push notifications:', error);
-    } finally {
-      setIsLoadingPreferences(false);
-    }
+    getCurrentUserSettingsPreferences().then(preferences => {
+      setPreferencesFailed(!preferences);
+      if (preferences) {
+        setEnablePushNotifications(preferences.enable_push_notifications);
+        // ?? keeps the documented defaults when migration 04/05 has not run yet.
+        setEnableChatNotifications(preferences.enable_chat_notifications ?? true);
+        setEnableEntityChatNotifications(preferences.enable_entity_chat_notifications ?? false);
+        setEnableEmails(preferences.enable_emails);
+        if (preferences.is_public_profile !== undefined) setIsPublicProfile(preferences.is_public_profile);
+      }
+    }).catch(console.error).finally(() => setIsLoadingPreferences(false));
   };
 
-  const handleToggleChatNotifications = async (checked: boolean) => {
+  const savePreference = async (key: NotificationSwitch, checked: boolean, apply: (on: boolean) => void) => {
     if (!user?.id) return;
     setIsLoadingPreferences(true);
-    try {
-      const updated = await updateCurrentUserSettingsPreferences({ enable_chat_notifications: checked });
-      if (updated) { setEnableChatNotifications(checked); } else { throw new Error('Failed to update preferences'); }
-    } catch (error) {
-      console.error('Error toggling chat notifications:', error);
-    } finally {
-      setIsLoadingPreferences(false);
-    }
-  };
-
-  const handleToggleEntityChatNotifications = async (checked: boolean) => {
-    if (!user?.id) return;
-    setIsLoadingPreferences(true);
-    try {
-      const updated = await updateCurrentUserSettingsPreferences({ enable_entity_chat_notifications: checked });
-      if (updated) { setEnableEntityChatNotifications(checked); } else { throw new Error('Failed to update preferences'); }
-    } catch (error) {
-      console.error('Error toggling room notifications:', error);
-    } finally {
-      setIsLoadingPreferences(false);
-    }
-  };
-
-  const handleToggleEmails = async (checked: boolean) => {
-    if (!user?.id) return;
-    setIsLoadingPreferences(true);
-    try {
-      const updated = await updateCurrentUserSettingsPreferences({ enable_emails: checked });
-      if (updated) { setEnableEmails(checked); } else { throw new Error('Failed to update preferences'); }
-    } catch (error) {
-      console.error('Error toggling email notifications:', error);
-    } finally {
-      setIsLoadingPreferences(false);
-    }
+    setSwitchError(null);
+    const updated = await updateCurrentUserSettingsPreferences({ [key]: checked });
+    if (updated) apply(checked);
+    else setSwitchError(key);
+    setIsLoadingPreferences(false);
   };
 
   useEffect(() => {
@@ -353,17 +334,7 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
         }
       }).catch(() => { setIsPublicProfile(true); setHasProfilePicture(true); });
 
-      setIsLoadingPreferences(true);
-      getCurrentUserSettingsPreferences().then(preferences => {
-        if (preferences) {
-          setEnablePushNotifications(preferences.enable_push_notifications);
-          // ?? keeps the documented defaults when migration 04/05 has not run yet.
-          setEnableChatNotifications(preferences.enable_chat_notifications ?? true);
-          setEnableEntityChatNotifications(preferences.enable_entity_chat_notifications ?? false);
-          setEnableEmails(preferences.enable_emails);
-          if (preferences.is_public_profile !== undefined) setIsPublicProfile(preferences.is_public_profile);
-        }
-      }).catch(console.error).finally(() => setIsLoadingPreferences(false));
+      loadPreferences();
 
       // Fetch display name, avatar, verification in one query
       supabase
@@ -471,8 +442,20 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
                   onCheckedChange={handleToggleProfileVisibility}
                   disabled={isLoadingVisibility}
                   warning={!hasProfilePicture ? 'Profile picture required to go public' : undefined}
+                  error={switchError === 'is_public_profile' ? SWITCH_ERROR : undefined}
                 />
                 <RowDivider />
+                {preferencesFailed ? (
+                  <div role="alert" className="flex items-center justify-between gap-3 px-4 py-3">
+                    <p className="text-sm" style={{ color: 'var(--status-error-500)' }}>
+                      Couldn't load your notification settings
+                    </p>
+                    <Button variant="outline" size="sm" disabled={isLoadingPreferences} onClick={loadPreferences}>
+                      {isLoadingPreferences ? 'Loading...' : 'Try again'}
+                    </Button>
+                  </div>
+                ) : (
+                <>
                 {/* Push Notifications */}
                 <ToggleRow
                   icon={Bell}
@@ -481,7 +464,8 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
                   label="Push Notifications"
                   description={enablePushNotifications ? 'Enabled' : 'Disabled'}
                   checked={enablePushNotifications}
-                  onCheckedChange={handleTogglePushNotifications}
+                  onCheckedChange={(on) => void savePreference('enable_push_notifications', on, setEnablePushNotifications)}
+                  error={switchError === 'enable_push_notifications' ? SWITCH_ERROR : undefined}
                   disabled={isLoadingPreferences}
                 />
                 {/* Chat notifications. A burst in one conversation only notifies
@@ -497,7 +481,8 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
                       : 'Off — unread messages still show the red dot'
                   }
                   checked={enableChatNotifications}
-                  onCheckedChange={handleToggleChatNotifications}
+                  onCheckedChange={(on) => void savePreference('enable_chat_notifications', on, setEnableChatNotifications)}
+                  error={switchError === 'enable_chat_notifications' ? SWITCH_ERROR : undefined}
                   disabled={isLoadingPreferences}
                 />
                 {/* Genre / event / artist / venue rooms, off by default. */}
@@ -514,27 +499,23 @@ export const SettingsModal = ({ isOpen, onClose, onSignOut, userEmail, initialVi
                         : 'Off by default'
                   }
                   checked={enableChatNotifications && enableEntityChatNotifications}
-                  onCheckedChange={handleToggleEntityChatNotifications}
+                  onCheckedChange={(on) => void savePreference('enable_entity_chat_notifications', on, setEnableEntityChatNotifications)}
+                  error={switchError === 'enable_entity_chat_notifications' ? SWITCH_ERROR : undefined}
                   disabled={isLoadingPreferences || !enableChatNotifications}
                 />
-                {/* Email Notifications — hidden until a real email pipeline exists.
-                    The `send-email` edge function isn't deployed and nothing reads
-                    `enable_emails`, so this toggle controlled nothing. Flip the flag
-                    once emails actually send and honor the preference. */}
-                {EMAIL_NOTIFICATIONS_ENABLED && (
-                  <>
-                    <RowDivider />
-                    <ToggleRow
-                      icon={Mail}
-                      iconBg="bg-blue-100"
-                      iconColor="text-blue-500"
-                      label="Email Notifications"
-                      description={enableEmails ? 'Enabled' : 'Disabled'}
-                      checked={enableEmails}
-                      onCheckedChange={handleToggleEmails}
-                      disabled={isLoadingPreferences}
-                    />
-                  </>
+                {/* Honored by api/_lib/cron/notificationEmails.ts. */}
+                <ToggleRow
+                  icon={Mail}
+                  iconBg="bg-blue-100"
+                  iconColor="text-blue-500"
+                  label="Email Notifications"
+                  description={enableEmails ? 'Reminders, new shows and friend requests' : 'Off'}
+                  checked={enableEmails}
+                  onCheckedChange={(on) => void savePreference('enable_emails', on, setEnableEmails)}
+                  error={switchError === 'enable_emails' ? SWITCH_ERROR : undefined}
+                  disabled={isLoadingPreferences}
+                />
+                </>
                 )}
               </SettingsSection>
 
@@ -913,9 +894,10 @@ interface ToggleRowProps {
   onCheckedChange: (checked: boolean) => void;
   disabled?: boolean;
   warning?: string;
+  error?: string;
 }
 
-function ToggleRow({ icon: Icon, iconBg, iconColor, label, description, checked, onCheckedChange, disabled, warning }: ToggleRowProps) {
+function ToggleRow({ icon: Icon, iconBg, iconColor, label, description, checked, onCheckedChange, disabled, warning, error }: ToggleRowProps) {
   return (
     <div className="flex items-center gap-3 px-4 py-3.5">
       <div className={`w-9 h-9 rounded-xl ${iconBg} flex items-center justify-center flex-shrink-0`}>
@@ -929,8 +911,9 @@ function ToggleRow({ icon: Icon, iconBg, iconColor, label, description, checked,
             <AlertCircle className="w-3 h-3" /> {warning}
           </p>
         )}
+        {error && <p role="alert" className="text-xs mt-0.5" style={{ color: 'var(--status-error-500)' }}>{error}</p>}
       </div>
-      <Switch checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
+      <Switch aria-label={label} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
     </div>
   );
 }

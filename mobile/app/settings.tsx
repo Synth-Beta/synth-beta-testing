@@ -44,14 +44,11 @@ import {
 import { SettingsScreenSkeleton } from '../src/components/skeletons/SettingsScreenSkeleton';
 import { unregisterExpoPushToken, syncExpoPushTokenWithBackend } from '../lib/pushTokenSync';
 import { getNotificationPermissionStatus } from '../lib/registerPushNotifications';
+import { LoadFailed } from '../src/components/LoadFailed';
 import { showToast } from '../src/components/Toast';
 
 const PINK = SynthTokens.colors.brandPink500;
 
-// Email notifications are hidden until a real email pipeline exists (no `send-email`
-// edge function is deployed and nothing honors `enable_emails`). Flip to true once
-// emails actually send AND respect the preference. Mirrors web SettingsModal.
-const EMAIL_NOTIFICATIONS_ENABLED = false;
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -75,6 +72,22 @@ export default function SettingsScreen() {
   const [enableEntityChatNotifs, setEnableEntityChatNotifs] = useState(false);
   const [enableEmails, setEnableEmails] = useState(true);
   const [loadingPreferences, setLoadingPreferences] = useState(false);
+  // The switches would show defaults, not what this person chose, so they are hidden instead.
+  const [preferencesFailed, setPreferencesFailed] = useState(false);
+
+  const loadPreferences = useCallback(async () => {
+    setLoadingPreferences(true);
+    const prefs = await getCurrentUserSettingsPreferences();
+    setPreferencesFailed(!prefs);
+    if (prefs) {
+      setEnablePush(prefs.enable_push_notifications);
+      // ?? keeps the documented defaults when migration 04/05 has not run yet.
+      setEnableChatNotifs(prefs.enable_chat_notifications ?? true);
+      setEnableEntityChatNotifs(prefs.enable_entity_chat_notifications ?? false);
+      setEnableEmails(prefs.enable_emails);
+    }
+    setLoadingPreferences(false);
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -96,16 +109,7 @@ export default function SettingsScreen() {
       setHasProfilePicture(vis.has_avatar);
     }
 
-    setLoadingPreferences(true);
-    const prefs = await getCurrentUserSettingsPreferences();
-    if (prefs) {
-      setEnablePush(prefs.enable_push_notifications);
-      // ?? keeps the documented defaults when migration 04/05 has not run yet.
-      setEnableChatNotifs(prefs.enable_chat_notifications ?? true);
-      setEnableEntityChatNotifs(prefs.enable_entity_chat_notifications ?? false);
-      setEnableEmails(prefs.enable_emails);
-    }
-    setLoadingPreferences(false);
+    await loadPreferences();
 
     const { data: row } = await supabase
       .from('users')
@@ -119,7 +123,7 @@ export default function SettingsScreen() {
     }
 
     setLoading(false);
-  }, []);
+  }, [loadPreferences]);
 
   useEffect(() => {
     void load();
@@ -172,9 +176,11 @@ export default function SettingsScreen() {
     setLoadingPreferences(true);
     try {
       const updated = await updateCurrentUserSettingsPreferences({ enable_chat_notifications: checked });
-      if (updated) setEnableChatNotifs(checked);
+      if (!updated) throw new Error('not saved');
+      setEnableChatNotifs(checked);
     } catch (error) {
       console.error('Error toggling chat notifications:', error);
+      showToast('Message notifications were not updated. Please try again.', { title: 'Could not save' });
     } finally {
       setLoadingPreferences(false);
     }
@@ -185,9 +191,11 @@ export default function SettingsScreen() {
     setLoadingPreferences(true);
     try {
       const updated = await updateCurrentUserSettingsPreferences({ enable_entity_chat_notifications: checked });
-      if (updated) setEnableEntityChatNotifs(checked);
+      if (!updated) throw new Error('not saved');
+      setEnableEntityChatNotifs(checked);
     } catch (error) {
       console.error('Error toggling room notifications:', error);
+      showToast('Room notifications were not updated. Please try again.', { title: 'Could not save' });
     } finally {
       setLoadingPreferences(false);
     }
@@ -342,6 +350,10 @@ export default function SettingsScreen() {
             </SynthText>
           ) : null}
           <RowDivider />
+          {preferencesFailed ? (
+            <LoadFailed message="Couldn't load your notification settings" onRetry={() => void loadPreferences()} />
+          ) : (
+          <>
           <ToggleRow
             icon={Bell}
             label="Push notifications"
@@ -380,19 +392,18 @@ export default function SettingsScreen() {
             onValueChange={onToggleEntityChatNotifs}
             disabled={loadingPreferences || !enableChatNotifs}
           />
-          {EMAIL_NOTIFICATIONS_ENABLED ? (
-            <>
-              <RowDivider />
-              <ToggleRow
-                icon={Mail}
-                label="Email notifications"
-                description={enableEmails ? 'Enabled' : 'Disabled'}
-                value={enableEmails}
-                onValueChange={onToggleEmails}
-                disabled={loadingPreferences}
-              />
-            </>
-          ) : null}
+          <RowDivider />
+          {/* Honored by api/_lib/cron/notificationEmails.ts. */}
+          <ToggleRow
+            icon={Mail}
+            label="Email notifications"
+            description={enableEmails ? 'Reminders, new shows and friend requests' : 'Off'}
+            value={enableEmails}
+            onValueChange={onToggleEmails}
+            disabled={loadingPreferences}
+          />
+          </>
+          )}
         </View>
 
         <SettingsSection title="Account" />

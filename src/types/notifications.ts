@@ -14,6 +14,7 @@ export type NotificationType =
   | 'artist_followed'
   | 'artist_new_event'
   | 'venue_new_event'
+  | 'bucket_list_new_event'
   | 'event_share'
   | 'friend_rsvp_going'
   | 'friend_rsvp_changed'
@@ -129,6 +130,8 @@ export interface NotificationData {
 
 export interface NotificationFilters {
   type?: NotificationType;
+  /** Only the types that notification page shows. */
+  page?: 'friends_only' | 'exclude_friends';
   is_read?: boolean;
   limit?: number;
   offset?: number;
