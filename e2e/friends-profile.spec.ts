@@ -260,6 +260,47 @@ test('accepting a request shows their friends-only reviews, and unfriending take
   await expect(page.getByText('No reviews yet')).toBeVisible();
 });
 
+test('a list that could not refresh after unfriending says it may be out of date', async ({ page }) => {
+  let rows: any[] = both(ME, ANA);
+  let down = false;
+  await start(page, { events: [show], user_relationships: () => rows, reviews: () => (down ? fail() : rows.length ? [review(uuid(300), ANA, { is_public: false })] : []) },
+    { unfriend_user: () => { rows = []; down = true; return null as any; } });
+  await open(page, ANA);
+  await expect(stat(page, 'Events')).toContainText('1');
+  await page.getByRole('button', { name: 'Friends', exact: true }).last().click();
+  await page.getByRole('button', { name: 'Yes' }).click();
+  await expect(page.getByText('Could not refresh. This list may be out of date.')).toBeVisible();
+  await page.screenshot({ path: 'test-results/profile-stale.png' });
+  down = false;
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByText('No reviews yet')).toBeVisible();
+});
+
+test('a slow first load does not bring back reviews after unfriending', async ({ page }) => {
+  let rows: any[] = both(ME, ANA);
+  let release = () => {};
+  const held = new Promise<void>((r) => { release = r; });
+  let first = true;
+  await start(page, {
+    events: [show], user_relationships: () => rows,
+    reviews: (async ({ url }: { url: URL }) => {
+      if (!decodeURIComponent(url.search).includes('"Event_date"')) return [];
+      const seen = rows.length ? [review(uuid(300), ANA, { is_public: false })] : [];
+      if (first) { first = false; await held; }
+      return seen;
+    }) as any,
+  }, { unfriend_user: () => { rows = []; return null as any; } });
+  await open(page, ANA);
+  await expect(page.getByText('Loading reviews...')).toBeVisible();
+  await page.getByRole('button', { name: 'Friends', exact: true }).last().click();
+  await page.getByRole('button', { name: 'Yes' }).click();
+  await expect(page.getByText('No reviews yet')).toBeVisible();
+  release();
+  await page.waitForTimeout(1000);
+  await expect(page.getByText('No reviews yet')).toBeVisible();
+  await expect(stat(page, 'Events')).toContainText('0');
+});
+
 test('opening a profile asks for each thing once', async ({ page }) => {
   const calls = await start(page, { user_relationships: both(ME, ANA), reviews: [review(uuid(300), ANA)], events: [show] });
   await page.waitForTimeout(3000);

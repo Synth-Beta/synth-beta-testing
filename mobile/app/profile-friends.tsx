@@ -21,10 +21,15 @@ import { getFriendsForProfile, type ProfileFriend } from '../src/services/friend
 const PINK = SynthTokens.colors.brandPink500;
 
 export default function ProfileFriendsScreen() {
+  // Someone else's list when opened from their profile, otherwise your own. A new list per
+  // person, so one person's rows never show under another.
+  const { userId } = useLocalSearchParams<{ userId?: string }>();
+  return <List key={userId ?? 'me'} userId={userId} />;
+}
+
+function List({ userId }: { userId?: string }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  // Someone else's list when opened from their profile, otherwise your own.
-  const { userId } = useLocalSearchParams<{ userId?: string }>();
   const [friends, setFriends] = useState<ProfileFriend[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -75,6 +80,11 @@ export default function ProfileFriendsScreen() {
       ) : (
         <FlatList
           data={friends}
+          ListHeaderComponent={
+            failed && friends.length > 0 ? (
+              <LoadFailed message="Could not refresh. This list may be out of date." onRetry={() => void load()} />
+            ) : null
+          }
           keyExtractor={(item) => item.user_id}
           contentContainerStyle={styles.list}
           refreshControl={

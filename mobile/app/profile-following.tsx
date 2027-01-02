@@ -28,10 +28,15 @@ const PINK = SynthTokens.colors.brandPink500;
 type FollowingTab = 'artists' | 'venues';
 
 export default function ProfileFollowingScreen() {
+  // Someone else's list when opened from their profile, otherwise your own. A new list per
+  // person, so one person's rows never show under another.
+  const { userId } = useLocalSearchParams<{ userId?: string }>();
+  return <List key={userId ?? 'me'} userId={userId} />;
+}
+
+function List({ userId }: { userId?: string }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  // Someone else's list when opened from their profile, otherwise your own.
-  const { userId } = useLocalSearchParams<{ userId?: string }>();
   const [tab, setTab] = useState<FollowingTab>('artists');
   const [artists, setArtists] = useState<FollowedArtistRow[]>([]);
   const [venues, setVenues] = useState<FollowedVenueRow[]>([]);
@@ -107,6 +112,11 @@ export default function ProfileFollowingScreen() {
       ) : tab === 'artists' ? (
         <FlatList
           data={artists}
+          ListHeaderComponent={
+            failed && artists.length > 0 ? (
+              <LoadFailed message="Could not refresh. This list may be out of date." onRetry={() => void load()} />
+            ) : null
+          }
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
           refreshControl={
@@ -140,6 +150,11 @@ export default function ProfileFollowingScreen() {
       ) : (
         <FlatList
           data={venues}
+          ListHeaderComponent={
+            failed && venues.length > 0 ? (
+              <LoadFailed message="Could not refresh. This list may be out of date." onRetry={() => void load()} />
+            ) : null
+          }
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
           refreshControl={

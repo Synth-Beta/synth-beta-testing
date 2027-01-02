@@ -603,7 +603,11 @@ const { user, sessionExpired } = useAuth();
   // Filter events based on showPastEvents toggle using new utilities
   const filteredUserEvents = showPastEvents ? getPastEvents(userEvents) : getUpcomingEvents(userEvents);
 
+  const reviewsRequest = useRef(0);
   const fetchReviews = async () => {
+    // Only the newest request may answer: an old one can hold reviews you may no longer see.
+    const request = ++reviewsRequest.current;
+    const current = () => reviewsRequest.current === request;
     try {
       // Check if session is expired before making any requests
       if (sessionExpired || !user) {
@@ -632,7 +636,7 @@ const { user, sessionExpired } = useAuth();
       }
       } catch (serviceError) {
         logger.error('❌ ProfileView: Error calling ReviewService.getUserReviewHistory:', serviceError);
-        setReviewsState('failed');
+        if (current()) setReviewsState('failed');
         return;
       }
       
@@ -749,11 +753,12 @@ const { user, sessionExpired } = useAuth();
         was_there: (r as any).was_there
       })));
       
+      if (!current()) return;
       setReviews(transformedReviews);
       setReviewsState('ready');
     } catch (error) {
       logger.error('❌ ProfileView: Error fetching reviews:', error);
-      setReviewsState('failed');
+      if (current()) setReviewsState('failed');
     }
   };
 
@@ -1550,6 +1555,13 @@ const { user, sessionExpired } = useAuth();
 
   logger.debug('✅ ProfileView: Rendering profile for:', profile.name);
 
+  const staleNotice = (retry: () => Promise<void>) => (
+    <div className="mb-4 flex flex-wrap items-center justify-center gap-2">
+      <p role="alert" style={{ color: 'var(--neutral-600)' }}>Could not refresh. This list may be out of date.</p>
+      <Button variant="secondary" size="sm" onClick={() => void retry()}>Try again</Button>
+    </div>
+  );
+
   // Only admins can open the profile of someone they blocked, so ask when the menu opens, not on every visit.
   const checkBlockedOnMenuOpen = (open: boolean) => {
     if (open) void ContentModerationService.isUserBlocked(targetUserId).then(setIsUserBlocked);
@@ -2291,6 +2303,8 @@ const { user, sessionExpired } = useAuth();
                   }}>{isViewingOwnProfile ? 'Attend a show and write one from the event page.' : 'This user has not published any reviews yet.'}</p>
                 </div>
               ) : (
+                <>
+                {reviewsState === 'failed' && staleNotice(fetchReviews)}
                 <ProfileStarBuckets
                   reviews={reviews}
                   onSelectReview={(review) => {
@@ -2298,6 +2312,7 @@ const { user, sessionExpired } = useAuth();
                     setViewReviewOpen(true);
                   }}
                 />
+                </>
               )
             )}
 
@@ -2685,6 +2700,7 @@ const { user, sessionExpired } = useAuth();
 
             {canViewInterested && (
             <TabsContent value="interested" className="mt-4 pb-8 w-full max-w-full overflow-x-hidden">
+              {userEvents.length > 0 && eventsState === 'failed' && staleNotice(fetchUserEvents)}
               {/* Toggle between Upcoming and Past */}
               {userEvents.length > 0 && (
                 <div className="flex justify-center mb-4 w-full max-w-full">

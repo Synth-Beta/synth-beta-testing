@@ -119,3 +119,32 @@ test('accepting a request shows their friends-only reviews straight away', async
   await page.getByLabel('Accept friend request').click();
   await expect(page.getByText('4 Star Reviews', { exact: false })).toBeVisible();
 });
+
+test('saved shows that only partly load are not shown as the whole list', async ({ page }) => {
+  const ids = Array.from({ length: 100 }, (_, i) => uuid(1000 + i));
+  let down = true;
+  await openAt(page, `/user/${ANA}`, {
+    user_event_relationships: ({ url }) => (url.search.includes(ANA)
+      ? ids.map((event_id, i) => ({ id: uuid(5000 + i), user_id: ANA, event_id, relationship_type: 'interested', created_at: '2026-01-01T00:00:00Z' })) : []),
+    // Shows are read 80 at a time; the second batch fails.
+    events: ({ url }) => (down && url.search.includes(ids[99]) ? fail() : ids.map((id, i) => ({ id, title: `Show ${i}`, event_date: '2099-01-01T20:00:00Z', artist_id: null, venue_id: null }))),
+  });
+  await page.getByText('Interested', { exact: true }).first().click({ timeout: 40_000 });
+  await expect(page.getByText('Could not load these shows.')).toBeVisible();
+  down = false;
+  await page.getByText('Try again', { exact: true }).click();
+  await expect(page.getByText('Show 99', { exact: true })).toBeVisible();
+});
+
+test('reviews that could not refresh after accepting a request say so', async ({ page }) => {
+  let down = false;
+  const pub = { id: uuid(300), user_id: ANA, event_id: null, rating: 4, review_text: 'Loud', was_there: true, is_draft: false, is_public: true, created_at: '2026-01-02T00:00:00Z' };
+  await openAt(page, `/user/${ANA}`, {
+    user_relationships: () => (down ? both : [{ ...both[1], status: 'pending' }]),
+    reviews: ({ url }) => (down ? fail() : url.search.includes(ANA) ? [pub] : []),
+  }, { accept_friend_request: () => { down = true; return null as any; } });
+  await expect(page.getByText('4 Star Reviews', { exact: false })).toBeVisible({ timeout: 40_000 });
+  await page.getByLabel('Accept friend request').click();
+  await expect(page.getByText('Could not refresh. This list may be out of date.')).toBeVisible();
+  await page.screenshot({ path: 'test-results/profile-stale-mobile.png' });
+});

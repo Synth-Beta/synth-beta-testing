@@ -5,6 +5,7 @@ import React, {
   useEffect,
   useImperativeHandle,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import {
@@ -128,7 +129,10 @@ export const ProfileMyEventsPanel = forwardRef<ProfileMyEventsPanelHandle, Props
     const [refreshing, setRefreshing] = useState(false);
     const [activeUserId, setActiveUserId] = useState<string | null>(null);
 
+    // Only the newest load may answer: an old one can hold reviews you may no longer see.
+    const loadIdRef = useRef(0);
     const load = useCallback(async (opts?: { silent?: boolean }) => {
+      const loadId = ++loadIdRef.current;
       if (!opts?.silent) setLoading(true);
       const uid =
         userIdProp ??
@@ -146,6 +150,7 @@ export const ProfileMyEventsPanel = forwardRef<ProfileMyEventsPanelHandle, Props
           MyEventsService.getProfileUnreviewedQueue(uid),
           MyEventsService.countDraftReviews(uid),
         ]);
+        if (loadIdRef.current !== loadId) return;
         // A failed refresh keeps the reviews already on screen.
         if (!r.error) setReviews(r.items);
         setReviewsLoadError(r.error);
@@ -163,6 +168,7 @@ export const ProfileMyEventsPanel = forwardRef<ProfileMyEventsPanelHandle, Props
         // Visibility is enforced by RLS (public reviews, or a direct friend's
         // private reviews) - no publicOnly flag needed here.
         const r = await MyEventsService.getMyReviews(uid);
+        if (loadIdRef.current !== loadId) return;
         // A failed refresh keeps the reviews already on screen.
         if (!r.error) setReviews(r.items);
         setReviewsLoadError(r.error);
@@ -381,6 +387,9 @@ export const ProfileMyEventsPanel = forwardRef<ProfileMyEventsPanelHandle, Props
       } else {
         body = (
           <View style={styles.bucketsWrap}>
+            {reviewsLoadError ? (
+              <LoadFailed message="Could not refresh. This list may be out of date." onRetry={() => void load()} />
+            ) : null}
             {STAR_SECTIONS.map(({ stars, label }) => {
               const bucket = starGrouped.buckets[stars];
               if (!bucket?.length) return null;

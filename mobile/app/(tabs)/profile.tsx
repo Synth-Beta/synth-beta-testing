@@ -450,7 +450,11 @@ export default function ProfileScreen() {
                 </SynthText>
               </>
             ) : (
-              upcomingInterested.map(ev => (
+              [
+                interestedFailed ? (
+                  <LoadFailed key="failed" message="Could not refresh. This list may be out of date." onRetry={() => void loadInterested(authUserId!)} />
+                ) : null,
+                ...upcomingInterested.map(ev => (
                 <EventCard
                   key={ev.event_id}
                   id={ev.event_id}
@@ -467,7 +471,8 @@ export default function ProfileScreen() {
                   cornerLabel={ev.relationship_type === 'going' ? 'Going' : undefined}
                   onPress={() => router.push(`/event/${ev.event_id}`)}
                 />
-              ))
+                )),
+              ]
             )}
           </View>
         ) : null}

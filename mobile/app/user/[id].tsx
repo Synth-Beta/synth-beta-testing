@@ -503,6 +503,7 @@ export default function PublicUserProfileScreen() {
             {shownTab === 'events' ? (
               <View style={styles.panel}>
                 <ProfileMyEventsPanel
+                  key={String(id)}
                   ref={reviewsPanelRef}
                   userId={String(id)}
                   isOwnProfile={isOwnProfile}
