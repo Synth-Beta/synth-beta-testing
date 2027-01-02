@@ -34,6 +34,7 @@ Core features and where they are proven (web and mobile must both have it):
 | Feed | none yet | `feed` (web), `feed-offline` (mobile), `signed-in` (web), `tabs` (mobile) |
 | Calendar | `packages/synth-shared/src/calendarRows.test.ts` | `calendar-offline` (web), `calendar` |
 | Artist and venue pages | none yet | `search` (web), `review-opener` |
+| Notifications | `api/_lib/pushCaps.test.ts`, `api/_lib/pushTicket.test.ts`, `db-tests/event-reminders.test.mjs`, `db-tests/notification-rules.test.mjs`, `packages/synth-shared/src/notificationNavigation.test.ts` | `notification-taps`, `notification-settings`, `notification-list` (faked backend, web and mobile) |
 | Chat | `packages/synth-shared/src/chatPeers.test.ts`, block rules | `chat`, `chat-actions`, `chat-switching` (web), `chat-live` (mobile) |
 
 ## 2. Commands
@@ -76,7 +77,7 @@ State the expected result (row count or error code) before they run it.
 - Never edit a test or check to make it pass. Fix the code, or explain why the check is wrong and ask.
 - No retries, sleeps or `retries > 0` for flaky tests. Find the cause, or delete the test and say why.
 - Still failing after 3 fix attempts: stop and bring it to the user with the output.
-- Never commit or push (the user does).
+- Never commit or push (the user does), except inside `/land`.
 - Windows: Application Control can block freshly downloaded native `.node` files (e.g. Rollup). That is a machine policy, not a code failure — report it and note Vercel builds on Linux.
 
 ## 6. Report
