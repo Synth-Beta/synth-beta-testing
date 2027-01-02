@@ -15,7 +15,7 @@ const send = (page: Page) => page.getByRole('button', { name: 'Send message' }).
 test('open a chat, read it, send a message, and see it arrive encrypted', async ({ page }) => {
   const state: ChatState = { sent: [] };
   await openMessages(page, state);
-  await page.getByText('Pat Peer').last().click();
+  await page.getByText('Going to the show?').last().click();
   await expect(page.getByText('Going to the show?').last()).toBeVisible();
   await box(page).fill('See you there');
   await send(page);
@@ -29,7 +29,7 @@ test('open a chat, read it, send a message, and see it arrive encrypted', async 
 test('text typed while a message is sending is kept', async ({ page }) => {
   const state: ChatState = { sent: [], sendDelayMs: 1500 };
   await openMessages(page, state);
-  await page.getByText('Pat Peer').last().click();
+  await page.getByText('Going to the show?').last().click();
   await box(page).fill('first');
   await send(page);
   await box(page).fill('second');
@@ -40,7 +40,7 @@ test('text typed while a message is sending is kept', async ({ page }) => {
 
 test('a message that fails to send says so and keeps everything typed', async ({ page }) => {
   await openMessages(page, { sent: [], sendDown: true, sendDelayMs: 800 });
-  await page.getByText('Pat Peer').last().click();
+  await page.getByText('Going to the show?').last().click();
   await box(page).fill('first thought');
   await send(page);
   await expect(box(page)).toHaveValue('');
@@ -52,7 +52,7 @@ test('a message that fails to send says so and keeps everything typed', async ({
 test('a chat that fails to load offers a retry instead of looking empty', async ({ page }, info) => {
   const state: ChatState = { sent: [], threadDown: true };
   await openMessages(page, state);
-  await page.getByText('Pat Peer').last().click();
+  await page.getByText('Going to the show?').last().click();
   await expect(page.getByText('Could not load messages')).toBeVisible();
   await page.screenshot({ path: info.outputPath('thread-failed.png') });
   state.threadDown = false;
@@ -68,5 +68,5 @@ test('a chat list that fails to load offers a retry instead of claiming there ar
   await page.screenshot({ path: info.outputPath('list-failed.png') });
   state.listDown = false;
   await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.getByText('Pat Peer').last()).toBeVisible();
+  await expect(page.getByText('Going to the show?').last()).toBeVisible();
 });
