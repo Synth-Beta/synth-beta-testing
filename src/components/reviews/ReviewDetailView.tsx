@@ -4,7 +4,7 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { reviewCategoryRows, reviewOverallScore, showLocalDate, withOpenerCategoryRow } from '@synth/shared';
+import { loadReviewShow, reviewCategoryRows, reviewOverallScore, showLocalDate, withOpenerCategoryRow } from '@synth/shared';
 import { SetlistDisplay } from './SetlistDisplay';
 import { supabase } from '@/integrations/supabase/client';
 import { ReviewService, type ReviewWithEngagement } from '@/services/reviewService';
@@ -167,6 +167,8 @@ export function ReviewDetailView({
             event_id,
             artist_id,
             venue_id,
+            user_created_artist_id,
+            user_created_venue_id,
             attendees,
             opener_artist_id,
             opener_rating,
@@ -217,19 +219,12 @@ export function ReviewDetailView({
               event_date: event.event_date,
             };
           }
-        } else if (review.artist_id || review.venue_id) {
-          // Most reviews carry artist_id/venue_id with no event_id; either one may be missing.
+        } else {
+          // Most reviews carry the artist and venue with no event_id; either may be one the user typed in.
           artistId = review.artist_id;
           venueId = review.venue_id;
-          const [artistRes, venueRes] = await Promise.all([
-            review.artist_id ? supabase.from('artists').select('name').eq('id', review.artist_id).maybeSingle() : null,
-            review.venue_id ? supabase.from('venues').select('name').eq('id', review.venue_id).maybeSingle() : null,
-          ]);
-
-          eventInfo = {
-            artist_name: artistRes?.data?.name,
-            venue_name: venueRes?.data?.name,
-          };
+          const show = await loadReviewShow(supabase as any, review as any).catch(() => ({ artist: null, venue: null })); // names only, never a dead page
+          eventInfo = { artist_name: show.artist?.name, venue_name: show.venue?.name };
         }
         eventInfo.event_date ??= (review as any).Event_date ?? undefined;
 

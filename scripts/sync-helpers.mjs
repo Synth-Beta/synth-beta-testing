@@ -108,3 +108,33 @@ export function showTimeToIso(raw) {
   const guess = wall - offsetAt(wall);
   return new Date(wall - offsetAt(guess)).toISOString();
 }
+
+const LOOKBACK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Where an incremental sync starts reading JamBase changes. JamBase pages are sorted by show date,
+ * so shows added while a run is going, or left unread when one dies, are older than the newest
+ * change we stored. Going back a week picks them up.
+ */
+export function syncWindowStart(latestModifiedAt, oldestFailedFrom = null) {
+  const start = Date.parse(latestModifiedAt) - LOOKBACK_MS;
+  return new Date(oldestFailedFrom ? Math.min(start, Date.parse(oldestFailedFrom)) : start).toISOString();
+}
+
+/** True when our stored row is missing, older than JamBase's, or has a different start time. */
+export function eventNeedsSync(jambaseEvent, stored) {
+  if (!stored) return true;
+  if (!(Date.parse(stored.last_modified_at) >= Date.parse(jambaseEvent.dateModified))) return true;
+  const start = showTimeToIso(jambaseEvent.startDate);
+  return start !== null && Date.parse(start) !== Date.parse(stored.event_date);
+}
+
+/** Wait for the stored report to be rebuilt after `since`. False if it is still old after the timeout. */
+export async function waitForSnapshot(db, since, { tries = 30, delayMs = 20_000 } = {}) {
+  for (let i = 0; i < tries; i++) {
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+    const { data } = await db.rpc('admin_event_ingest_snapshot');
+    if (Date.parse(data?.refreshed_at) > Date.parse(since)) return true;
+  }
+  return false;
+}

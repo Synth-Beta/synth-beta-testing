@@ -6,6 +6,7 @@ import {
     View,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { photosLeftOutMessage, REVIEW_MAX_PHOTOS } from '@synth/shared';
 import { Image } from 'expo-image';
 import { X } from 'lucide-react-native';
 import { SynthText } from '../SynthText';
@@ -13,7 +14,7 @@ import { SynthTokens } from '../../tokens/SynthTokens';
 import { uploadReviewPhotoFromUri } from '../../services/reviewPhotoUpload';
 import { showToast } from '../Toast';
 
-const MAX_PHOTOS = 5;
+const MAX_PHOTOS = REVIEW_MAX_PHOTOS;
 
 interface Props {
     value: string[];
@@ -58,15 +59,19 @@ export function ReviewPhotoField({
 
         setUploading(true);
         const next = [...value];
+        let failed = 0;
         const wasEmpty = next.length === 0;
         for (const a of r.assets) {
             if (next.length >= MAX_PHOTOS) break;
             if (!a.uri) continue;
             const url = await uploadReviewPhotoFromUri(userId, a.uri);
             if (url) next.push(url);
+            else failed++;
         }
         setUploading(false);
         onChange(next);
+        const notice = photosLeftOutMessage({ failed });
+        if (notice) showToast(notice, { title: 'Photo not added' });
 
         if (wasEmpty && next.length > 0) {
             onThumbnailIndexChange?.(0);

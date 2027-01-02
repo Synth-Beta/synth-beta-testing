@@ -7,6 +7,7 @@ import {
   RefreshControl,
   Text,
   Alert,
+  AppState,
   TouchableOpacity,
 } from 'react-native';
 import { Image } from 'expo-image';
@@ -44,7 +45,11 @@ export default function ChatListScreen() {
   const listRef = useRef<FlatList<ChatThread>>(null);
   const insets = useSafeAreaInsets();
 
+  // Only the newest load may write, so a slow older list can't replace a newer one.
+  const loadSeq = useRef(0);
+
   const loadChats = useCallback(async () => {
+    const seq = ++loadSeq.current;
     const {
       data: { session },
     } = await supabase.auth.getSession();
@@ -57,6 +62,7 @@ export default function ChatListScreen() {
     }
 
     const data = await ChatService.getChats(user.id);
+    if (seq !== loadSeq.current) return;
     setLoadFailed(!data);
     if (data) setChats(data);
     setLoading(false);
@@ -68,6 +74,34 @@ export default function ChatListScreen() {
     useCallback(() => {
       void loadChats();
     }, [loadChats])
+  );
+
+  // New messages show up while the list is open, as on web.
+  useFocusEffect(
+    useCallback(() => {
+      if (!userId) return;
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      const reloadSoon = () => {
+        if (timer) return; // one reload per burst
+        timer = setTimeout(() => {
+          timer = null;
+          void loadChats();
+        }, 500);
+      };
+      const channel = supabase
+        .channel(`chat-list-${userId}-${Math.random().toString(36).slice(2, 8)}`)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, reloadSoon)
+        .subscribe();
+      // Live updates stop while the app is in the background.
+      const appState = AppState.addEventListener('change', (next) => {
+        if (next === 'active') reloadSoon();
+      });
+      return () => {
+        if (timer) clearTimeout(timer);
+        appState.remove();
+        void supabase.removeChannel(channel);
+      };
+    }, [userId, loadChats])
   );
 
   const onRefresh = useCallback(() => {

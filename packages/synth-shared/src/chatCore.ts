@@ -19,6 +19,13 @@ import type { ChatCrypto } from './chatCrypto';
 
 export const CHAT_SENDER_NAME_FALLBACK = 'Unknown';
 
+/** Shown in place of the message box once the other person has removed a direct chat. */
+export function peerLeftNotice(name: string | null | undefined): string {
+  const who = name?.trim();
+  const known = who && who !== 'Direct Chat' && who !== 'Messages';
+  return `${known ? who : 'The other person'} is no longer in this chat, so new messages here won't reach them.`;
+}
+
 /** Default history window. Web previously loaded every message in a chat with no cap. */
 export const DEFAULT_MESSAGE_LIMIT = 300;
 
@@ -90,6 +97,10 @@ export interface SharedUserChat {
   entity_id: string | null;
   /** Direct-chat peer `users.avatar_url`; null for groups / missing photo. */
   peer_avatar_url: string | null;
+  /** The other person in a direct chat, also after they left it. Null for groups or when unknown. */
+  peer_id: string | null;
+  /** They removed this direct chat, so new messages in it reach nobody. */
+  peer_left: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -256,6 +267,33 @@ export function createChatCore(deps: ChatCoreDeps) {
     return map;
   }
 
+  /**
+   * The other person in a direct chat. Someone who removed the chat is no longer a participant,
+   * so they are recognised by the messages they sent. Null when the lookup fails.
+   */
+  async function findDirectPeer(
+    chatId: string,
+    userId: string
+  ): Promise<{ peerId: string | null; left: boolean } | null> {
+    const { data: parts, error } = await supabase
+      .from('chat_participants')
+      .select('user_id')
+      .eq('chat_id', chatId)
+      .neq('user_id', userId)
+      .limit(1);
+    if (error) return null;
+    if (parts?.[0]?.user_id) return { peerId: String(parts[0].user_id), left: false };
+
+    const { data: sent } = await supabase
+      .from('messages')
+      .select('sender_id')
+      .eq('chat_id', chatId)
+      .neq('sender_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(1);
+    return { peerId: sent?.[0]?.sender_id ? String(sent[0].sender_id) : null, left: true };
+  }
+
   /** Header/list title: peer name for direct chats, group name for groups. */
   async function resolveChatDisplayName(
     chat: { id: string; chat_name: string | null; is_group_chat: boolean | null },
@@ -267,14 +305,7 @@ export function createChatCore(deps: ChatCoreDeps) {
     if (chat.is_group_chat) return title || 'Group Chat';
     if (peerNameHint?.trim()) return peerNameHint.trim();
 
-    const { data: parts } = await supabase
-      .from('chat_participants')
-      .select('user_id')
-      .eq('chat_id', chat.id)
-      .neq('user_id', userId)
-      .limit(1);
-
-    const otherUid = parts?.[0]?.user_id as string | undefined;
+    const otherUid = (await findDirectPeer(chat.id, userId))?.peerId;
     if (otherUid) {
       const { data: userRow } = await supabase
         .from('users')
@@ -386,6 +417,19 @@ export function createChatCore(deps: ChatCoreDeps) {
         const peer = (participantsByChat.get(chat.id) || []).find((id: string) => id !== userId);
         if (peer) directPeerIds.set(chat.id, peer);
       }
+
+      // Nobody else listed: they left, or the participant list above hit the server's row limit.
+      const leftChatIds = new Set<string>();
+      await Promise.all(
+        list
+          .filter((chat: any) => !chat.is_group_chat && !directPeerIds.has(chat.id))
+          .map(async (chat: any) => {
+            const found = await findDirectPeer(chat.id, userId);
+            if (found?.peerId) directPeerIds.set(chat.id, found.peerId);
+            if (found?.left) leftChatIds.add(chat.id);
+          })
+      );
+
       if (directPeerIds.size > 0) {
         const { data: peers } = await supabase
           .from('users')
@@ -442,6 +486,8 @@ export function createChatCore(deps: ChatCoreDeps) {
             entity_uuid: chat.entity_uuid ?? null,
             entity_id: chat.entity_id ?? null,
             peer_avatar_url: chat.is_group_chat ? null : (peerAvatarByChat.get(chat.id) ?? null),
+            peer_id: directPeerIds.get(chat.id) ?? null,
+            peer_left: leftChatIds.has(chat.id),
             created_at: chat.created_at,
             updated_at: chat.updated_at,
           } satisfies SharedUserChat;
@@ -750,6 +796,7 @@ export function createChatCore(deps: ChatCoreDeps) {
     sendChatMessage,
     fetchChatSenderProfiles,
     resolveChatDisplayName,
+    findDirectPeer,
     leaveChat,
   };
 }

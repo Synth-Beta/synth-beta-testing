@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clearEmptiedReviewFields, OtherNightReviewError, showLocalDate } from './reviewSave.ts';
+import {
+  clearEmptiedReviewFields, isDuplicateReview, OtherNightReviewError, photosLeftOutMessage, ReviewConflictError, SameNightReviewError, showLocalDate,
+} from './reviewSave.ts';
 
 test('a plain show day is that same day in every time zone', () => {
   const before = process.env.TZ;
@@ -36,4 +38,16 @@ test('emptied fields clear, filled fields and ratings stay as sent', () => {
 test('the other-night message names the earlier night', () => {
   assert.match(new OtherNightReviewError('2026-05-01').message, /from May 1, 2026/);
   assert.match(new OtherNightReviewError(null).message, /at this venue\./);
+});
+
+test('left-out photos are counted and explained, and nothing is said when all were added', () => {
+  assert.equal(photosLeftOutMessage({ tooMany: 0, failed: 0 }), null);
+  assert.equal(photosLeftOutMessage({ tooMany: 2 }), '2 photos were left out: a review holds up to 5.');
+  assert.match(photosLeftOutMessage({ tooBig: 1, failed: 1 })!, /1 photo is over the 5 MB limit\. 1 photo did not upload\..*add it again/);
+});
+
+test('a refused duplicate is recognised and both conflicts can be shown to the user', () => {
+  assert.ok(isDuplicateReview({ code: '23505' }));
+  assert.ok(!isDuplicateReview({ code: '23514' }) && !isDuplicateReview(null));
+  assert.ok(new SameNightReviewError() instanceof ReviewConflictError && new OtherNightReviewError() instanceof ReviewConflictError);
 });

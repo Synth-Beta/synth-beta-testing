@@ -35,7 +35,7 @@ Core features and where they are proven (web and mobile must both have it):
 | Calendar | `packages/synth-shared/src/calendarRows.test.ts` | `calendar-offline` (web), `calendar` |
 | Artist and venue pages | none yet | `search` (web), `review-opener` |
 | Notifications | `api/_lib/pushCaps.test.ts`, `db-tests/event-reminders.test.mjs`, `packages/synth-shared/src/notificationNavigation.test.ts` | `notification-taps`, `notification-settings` (faked backend, web and mobile) |
-| Chat | block rules only | `chat` |
+| Chat | `packages/synth-shared/src/chatPeers.test.ts`, block rules | `chat`, `chat-actions`, `chat-switching` (web), `chat-live` (mobile) |
 
 ## 2. Commands
 

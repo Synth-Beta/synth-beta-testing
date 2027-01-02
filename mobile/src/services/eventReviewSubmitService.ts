@@ -1,6 +1,8 @@
 import { todayLocalYmd } from '../utils/localYmd';
 import { supabase } from '../integrations/supabase/client';
-import { clearEmptiedReviewFields, OtherNightReviewError } from '@synth/shared';
+import {
+  clearEmptiedReviewFields, isDuplicateReview, OtherNightReviewError, ReviewConflictError, reviewShowColumns, SameNightReviewError,
+} from '@synth/shared';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const isValidUuid = (value?: string | null): value is string =>
@@ -128,44 +130,9 @@ export class EventReviewSubmitService {
   }
 
   /**
-   * Create a user-created artist when the artist is not in the catalog.
-   * Call this when the user enters a custom artist name, then pass the returned id
-   * to setEventReview as userCreatedArtistId.
-   */
-  static async createUserCreatedArtist(
-    userId: string,
-    name: string,
-    imageUrl?: string | null
-  ): Promise<string> {
-    const { data, error } = await supabase
-      .from('user_created_artists')
-      .insert({ user_id: userId, name: name.trim(), image_url: imageUrl ?? null })
-      .select('id')
-      .single();
-    if (error) throw error;
-    if (!data?.id) throw new Error('Failed to create user-created artist');
-    return data.id;
-  }
-
-  static async createUserCreatedVenue(
-    userId: string,
-    name: string,
-    imageUrl?: string | null
-  ): Promise<string> {
-    const { data, error } = await supabase
-      .from('user_created_venues')
-      .insert({ user_id: userId, name: name.trim(), image_url: imageUrl ?? null })
-      .select('id')
-      .single();
-    if (error) throw error;
-    if (!data?.id) throw new Error('Failed to create user-created venue');
-    return data.id;
-  }
-
-  /**
    * Create or update a review - identified by artist_id + venue_id only.
    * event_id is not used in the review submission flow.
-   * Use artistId for catalog artists or userCreatedArtistId when the artist was created via createUserCreatedArtist.
+   * Use artistId for catalog artists or userCreatedArtistId for one the user typed in (see resolveReviewPick).
    */
   static async setEventReview(
     userId: string,
@@ -362,10 +329,10 @@ export class EventReviewSubmitService {
           // Update existing review
           // Save all 5 category ratings and feedback directly to database
           let fullUpdate: any = {
-            ...(normalizedVenueId ? { venue_id: normalizedVenueId } : {}),
-            ...(normalizedUserCreatedVenueId ? { user_created_venue_id: normalizedUserCreatedVenueId } : {}),
-            ...(normalizedArtistId ? { artist_id: normalizedArtistId } : {}),
-            ...(normalizedUserCreatedArtistId ? { user_created_artist_id: normalizedUserCreatedArtistId } : {}),
+            ...reviewShowColumns(
+              { catalogId: normalizedArtistId, userCreatedId: normalizedUserCreatedArtistId },
+              { catalogId: normalizedVenueId, userCreatedId: normalizedUserCreatedVenueId }
+            ),
           // rating will be calculated by database trigger from category ratings
           review_text: reviewData.review_text,
           is_public: reviewData.is_public,
@@ -492,6 +459,7 @@ export class EventReviewSubmitService {
             error = retry.error as any;
           }
 
+          if (isDuplicateReview(error)) throw new SameNightReviewError();
           if (error) throw error as any;
           
           // CRITICAL: After updating an existing review, ensure no drafts remain for this artist+venue
@@ -681,7 +649,7 @@ export class EventReviewSubmitService {
 
       if (error) {
         const err: any = error as any;
-        if (err?.code === '23505' || /duplicate key/i.test(err?.message || '')) {
+        if (isDuplicateReview(err)) {
           const { data: taken } = await (supabase as any)
             .from('reviews')
             .select('id, Event_date')
@@ -838,7 +806,7 @@ export class EventReviewSubmitService {
       
       return data as any as UserReview;
     } catch (error) {
-      if (error instanceof OtherNightReviewError) throw error;
+      if (error instanceof ReviewConflictError) throw error;
       // Surface deeper Supabase details when possible
       const errObj: any = error as any;
       const message = errObj?.message || errObj?.error_description || errObj?.details || errObj?.hint || JSON.stringify(errObj);

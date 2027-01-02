@@ -20,6 +20,8 @@ import { VerifiedChatService } from '@/services/verifiedChatService';
 import { getUserArtistAffinity, boostEventsByArtistAffinity } from '@/services/artistAffinityService';
 import { BucketListService } from '@/services/bucketListService';
 import {
+  appendFeedPage,
+  FRIEND_EVENT_WEAVE,
   getEventsFromRankedArtists,
   fetchFeedHidden,
   weaveBucketListIntoFeed,
@@ -86,7 +88,6 @@ type ThreadEntry =
 // these ranges instead of a fixed every-Nth slot. Pick5 shows only arrive through the
 // ranker's groups (Trending gives Pick5 artists a lift server-side).
 const REVIEW_WEAVE = { firstAt: 4, minGap: 5, maxGap: 9 };
-const FRIEND_EVENT_WEAVE = { firstAt: 3, minGap: 4, maxGap: 7 };
 const BUCKET_SPACING = 4;
 
 /** Shows the RPC pinned (new shows from the user's own artists) stay on top after client re-ranking. */
@@ -117,12 +118,12 @@ interface UnifiedEventsFeedProps {
   hiddenEventIds?: ReadonlySet<string>;
 }
 
+const FAILED_LINE = 'px-4 pb-2 text-center text-sm font-medium text-[var(--status-error-500)]';
 const PAGE_SIZE = 20;
 const INITIAL_FEED_SIZE = 20; // First load: fewer events for faster first paint
 const BATCH_SIZE = 100; // Load-more batches
 const PREFETCH_THRESHOLD = 60; // Start prefetching when 60 events are displayed (3rd load more)
 const LOCATION_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 hours
-const LOCATION_RELOAD_THRESHOLD_MILES = 50; // Only reload when location changes meaningfully
 
 function filterUpcomingFeedItems(items: UnifiedEventItem[]): UnifiedEventItem[] {
   return items.filter((item) => isEventUpcomingForFeed(item.event_date));
@@ -178,75 +179,35 @@ async function fetchBucketListTopEvents(
   }
 }
 
-/** Later pages can return shows already woven/pinned into page 1 (bucket list, just announced). */
-const appendUnique = (existing: UnifiedEventItem[], next: UnifiedEventItem[]) => {
-  const seen = new Set(existing.map((e) => e.event_id));
-  return [...existing, ...next.filter((e) => !seen.has(e.event_id))];
+const areaOf = (f: PersonalizedFeedFilters) =>
+  f.latitude != null && f.longitude != null ? { lat: f.latitude, lng: f.longitude } : null;
+
+const rememberArea = (f: PersonalizedFeedFilters) => {
+  const area = areaOf(f);
+  if (area) saveLastKnownLocation(area.lat, area.lng);
 };
 
-/** Fetch feed for the filter location (the user's browse pick), else the device location */
+/** First page: ranked shows with the user's own artists on top and bucket-list shows mixed in. */
 async function fetchFeedForLocations(
   userId: string,
-  baseFilters: Omit<PersonalizedFeedFilters, 'latitude' | 'longitude'>,
-  filterLoc: { lat: number; lng: number } | null,
-  userLoc: { lat: number; lng: number } | null,
+  feedFilters: PersonalizedFeedFilters,
   limit: number
 ): Promise<{ events: UnifiedEventItem[]; hasMore: boolean }> {
-  // Never mix in GPS results when a filter location is set: a picked city must
-  // not be diluted with events from wherever the device happens to be.
-  const locs: { lat: number; lng: number }[] = [];
-  if (filterLoc) locs.push(filterLoc);
-  else if (userLoc) locs.push(userLoc);
-
-  const [affinity, bucketTop] = await Promise.all([
+  const [affinity, bucketTop, result] = await Promise.all([
     getUserArtistAffinity(userId),
-    fetchBucketListTopEvents(userId, locs[0] ?? null, baseFilters.radiusMiles),
+    fetchBucketListTopEvents(userId, areaOf(feedFilters), feedFilters.radiusMiles),
+    PersonalizationEngineV5.getUnifiedFeed(userId, limit, 0, feedFilters),
   ]);
-  const bucketSeed = dailySeed(`${userId}:bucket`);
-
-  if (locs.length === 0) {
-    const result = await PersonalizationEngineV5.getUnifiedFeed(userId, limit, 0, baseFilters);
-    const boosted = boostEventsByArtistAffinity(result.events, affinity);
-    return {
-      events: weaveBucketListIntoFeed(
-        keepPinnedFirst(filterUpcomingFeedItems(boosted.map((e) => personalEventToItem(e, (e as any).event_type)))),
-        bucketTop,
-        (e) => e.event_id,
-        BUCKET_SPACING,
-        bucketSeed
-      ),
-      hasMore: result.hasMore,
-    };
-  }
-
-  const results = await Promise.all(
-    locs.map(({ lat, lng }) =>
-      PersonalizationEngineV5.getUnifiedFeed(userId, limit, 0, { ...baseFilters, latitude: lat, longitude: lng })
-    )
-  );
-
-  const seen = new Set<string>();
-  const mergedEvents: typeof results[number]['events'] = [];
-  for (const r of results) {
-    for (const e of r.events) {
-      if (!seen.has(e.id || '')) {
-        seen.add(e.id || '');
-        mergedEvents.push(e);
-      }
-    }
-  }
-  const boostedMerged = boostEventsByArtistAffinity(mergedEvents, affinity);
-  const merged = boostedMerged.map(e => personalEventToItem(e, (e as any).event_type));
-  const hasMore = results.some(r => r.hasMore) || merged.length >= limit;
+  const boosted = boostEventsByArtistAffinity(result.events, affinity);
   return {
     events: weaveBucketListIntoFeed(
-      keepPinnedFirst(filterUpcomingFeedItems(merged)),
+      keepPinnedFirst(filterUpcomingFeedItems(boosted.map((e) => personalEventToItem(e, (e as any).event_type)))),
       bucketTop,
       (e) => e.event_id,
       BUCKET_SPACING,
-      bucketSeed
+      dailySeed(`${userId}:bucket`)
     ),
-    hasMore,
+    hasMore: result.hasMore,
   };
 }
 
@@ -295,16 +256,17 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
 }) => {
   const queryClient = useQueryClient();
 
-  // All fetched events (batch of 100) and displayed events (paginated from batch)
+  // Everything fetched so far; the page shows the first `displayCount` of them.
   const [allFetchedEvents, setAllFetchedEvents] = useState<UnifiedEventItem[]>([]);
-  const [displayedEvents, setDisplayedEvents] = useState<UnifiedEventItem[]>([]);
-  const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   // Rows asked of the server so far. Never the card count: woven-in friend and bucket-list
   // shows inflate that, and every extra card would skip a ranked show for good.
   const [apiOffset, setApiOffset] = useState(0);
   const [displayCount, setDisplayCount] = useState(PAGE_SIZE); // How many to show
   const [hasMoreFromApi, setHasMoreFromApi] = useState(true); // More from server
+  const displayedEvents = useMemo(() => allFetchedEvents.slice(0, displayCount), [allFetchedEvents, displayCount]);
+  /** What the last button press or pull could not do, said next to where it happened. */
+  const [failed, setFailed] = useState<'more' | 'refresh' | null>(null);
   const feedRef = useRef<HTMLDivElement>(null);
   const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
   const [interestedEvents, setInterestedEvents] = useState<Set<string>>(new Set());
@@ -337,85 +299,49 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
   const isPrefetchingRef = useRef(false);
   const prefetchedEventsRef = useRef<UnifiedEventItem[]>([]);
   const prefetchedOffsetRef = useRef<number>(0);
+  const prefetchedMoreRef = useRef(true);
   
   // Ref for refresh function to avoid stale closures in touch handlers
   const refreshFnRef = useRef<() => Promise<void>>();
   const isRefreshingRef = useRef(false);
   
-  // Track if initial load has completed to prevent re-fetching on filter changes
-  const initialLoadCompleteRef = useRef(false);
   const allFetchedEventsRef = useRef<UnifiedEventItem[]>([]);
 
-  const filterSignature = useMemo(() => {
-    const f = filters as any;
-    const cached = typeof window !== 'undefined'
-      ? getLastKnownLocation(LOCATION_CACHE_MAX_AGE_MS)
-      : null;
-    return JSON.stringify({
-      genres: f?.genres,
-      selectedCities: f?.selectedCities,
-      radiusMiles: f?.radiusMiles,
-      latitude: f?.latitude,
-      longitude: f?.longitude,
-      dateRange: f?.dateRange
-        ? { from: f.dateRange.from?.toISOString(), to: f.dateRange.to?.toISOString() }
-        : undefined,
-      cachedLat: cached?.lat,
-      cachedLng: cached?.lng,
-    });
-  }, [filters]);
- 
-  // User location and preferences
+  // Device position, only asked for when Home has no browse location to pass in.
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const [userTopGenres, setUserTopGenres] = useState<string[]>([]);
-  // Track if we already used location/genres in a reload (so catch-up effect only runs once when they become available)
-  const hadLocationForReloadRef = useRef(false);
-  const hadGenresForReloadRef = useRef(false);
-  const lastReloadLocationRef = useRef<{ lat: number; lng: number } | null>(null);
 
-  const { data: cachedFeed, isLoading: queryLoading, isError: feedIsError, refetch: refetchFeed } = useQuery({
-    queryKey: ['feed', 'home', currentUserId, filterSignature],
-    queryFn: async () => {
-      const f = filters as any;
-      const dateTo = f?.dateRange?.to;
-      const maxDaysAhead = dateTo ? Math.ceil((dateTo.getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : FEED_HORIZON_DAYS;
-      const cached = getLastKnownLocation(LOCATION_CACHE_MAX_AGE_MS);
+  /** Everything the server needs to know about where and when. One value, so every request agrees. */
+  const feedFilters = useMemo<PersonalizedFeedFilters>(() => {
+    const f = filters as any;
+    const cached = getLastKnownLocation(LOCATION_CACHE_MAX_AGE_MS);
+    const loc = f?.latitude != null && f?.longitude != null
+      ? { lat: f.latitude, lng: f.longitude }
+      : userLocation ?? (cached ? { lat: cached.lat, lng: cached.lng } : null);
+    const dateTo = f?.dateRange?.to;
+    return {
+      latitude: loc?.lat,
+      longitude: loc?.lng,
+      genres: f?.genres?.length ? f.genres : undefined,
+      dateRange: f?.dateRange,
+      radiusMiles: f?.radiusMiles ?? 50,
+      selectedCities: f?.selectedCities,
+      includePast: false,
+      maxDaysAhead: dateTo ? Math.ceil((dateTo.getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : FEED_HORIZON_DAYS,
+    };
+  }, [filters, userLocation]);
+  const feedKey = JSON.stringify([currentUserId, feedFilters]);
 
-      const baseFilters = {
-        genres: (f?.genres && f.genres.length > 0) ? f.genres : undefined,
-        dateRange: f?.dateRange,
-        radiusMiles: f?.radiusMiles ?? 50,
-        selectedCities: f?.selectedCities,
-        includePast: false,
-        maxDaysAhead,
-      };
-      const filterLoc = (f?.latitude != null && f?.longitude != null) ? { lat: f.latitude, lng: f.longitude } : null;
-      const cachedLoc = cached ? { lat: cached.lat, lng: cached.lng } : null;
-
-      const result = await fetchFeedForLocations(
-        currentUserId,
-        baseFilters,
-        filterLoc,
-        cachedLoc,
-        INITIAL_FEED_SIZE
-      );
-
-      const primaryLoc = filterLoc ?? cachedLoc;
-      if (primaryLoc) {
-        saveLastKnownLocation(primaryLoc.lat, primaryLoc.lng);
-      }
-
-      return {
-        events: result.events,
-        hasMore: result.hasMore,
-        latitude: primaryLoc?.lat,
-        longitude: primaryLoc?.lng,
-      };
-    },
+  // The only first-page request. The key holds the area, so a slow answer for the last city can
+  // never land in this one, and a city that fails to load shows as failed.
+  const { data: cachedFeed, isPending, fetchStatus, isError: feedIsError, refetch: refetchFeed } = useQuery({
+    queryKey: ['feed', 'home', currentUserId, feedKey],
+    queryFn: () => fetchFeedForLocations(currentUserId, feedFilters, INITIAL_FEED_SIZE),
     enabled: !!currentUserId,
     staleTime: 5 * 60 * 1000,  // treat feed as fresh for 5 min — RPC is expensive
     gcTime: 15 * 60 * 1000,    // keep in memory for 15 min so back-nav is instant
   });
+  // Not isLoading: that is false while offline, which drew an empty feed with no message.
+  const loading = isPending && !!currentUserId;
 
   // Mix friend-interested events in with natural spacing (after the pinned shows).
   // Ones that don't fit wait for later pages rather than being dumped at the end.
@@ -439,23 +365,52 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
     return hiddenEventIds?.size ? woven.filter((e) => !hiddenEventIds.has(e.event_id)) : woven;
   }, [extraEvents, hiddenEventIds, currentUserId]);
 
+  // Goes up whenever the list starts over. A request that began before that is dropped.
+  const listVersionRef = useRef(0);
+  const startOver = useCallback((items: UnifiedEventItem[], more: boolean, offset: number) => {
+    listVersionRef.current += 1;
+    prefetchedEventsRef.current = [];
+    prefetchedOffsetRef.current = 0;
+    isPrefetchingRef.current = false;
+    allFetchedEventsRef.current = items;
+    setAllFetchedEvents(items);
+    setDisplayCount(PAGE_SIZE);
+    setHasMoreFromApi(more);
+    setApiOffset(offset);
+    setLoadingMore(false);
+    setFailed(null);
+  }, []);
+
+  /** What the list was last built from; null until this city's first page is in. */
+  const appliedRef = useRef<{ feed: unknown; friendShowIds: Set<string> } | null>(null);
+
+  // Another city or filter is another list: never show the old one under the new name.
+  const hadAreaRef = useRef(areaOf(feedFilters) != null);
+  const listKeyRef = useRef(feedKey);
   useEffect(() => {
-    if (cachedFeed) {
-      const merged = weaveFriendShows(filterUpcomingFeedItems(cachedFeed.events));
-      setAllFetchedEvents(merged);
-      setDisplayedEvents(merged.slice(0, PAGE_SIZE));
-      setHasMoreFromApi(cachedFeed.hasMore);
-      setApiOffset(INITIAL_FEED_SIZE);
-      allFetchedEventsRef.current = merged;
-      if (typeof cachedFeed.latitude === 'number' && typeof cachedFeed.longitude === 'number') {
-        lastReloadLocationRef.current = {
-          lat: cachedFeed.latitude,
-          lng: cachedFeed.longitude,
-        };
-      }
-      setLoading(false);
+    if (listKeyRef.current === feedKey) return;
+    listKeyRef.current = feedKey;
+    // Going from "anywhere" to a first real location keeps the shows up until the local ones arrive.
+    startOver(hadAreaRef.current ? [] : allFetchedEventsRef.current, true, INITIAL_FEED_SIZE);
+    hadAreaRef.current = areaOf(feedFilters) != null;
+    appliedRef.current = null;
+  }, [feedKey, feedFilters, startOver]);
+
+  const displayCountRef = useRef(displayCount);
+  displayCountRef.current = displayCount;
+  useEffect(() => {
+    if (!cachedFeed) return;
+    const applied = appliedRef.current;
+    if (applied && allFetchedEventsRef.current.length > 0) {
+      // Already on screen. Redraw only for something new, and never once the person has gone
+      // past the first page: that would throw them back to the top.
+      const newFriendShow = (extraEvents ?? []).some((e) => !applied.friendShowIds.has(e.event_id));
+      if (displayCountRef.current > PAGE_SIZE || (applied.feed === cachedFeed && !newFriendShow)) return;
     }
-  }, [cachedFeed, weaveFriendShows]);
+    appliedRef.current = { feed: cachedFeed, friendShowIds: new Set((extraEvents ?? []).map((e) => e.event_id)) };
+    startOver(weaveFriendShows(filterUpcomingFeedItems(cachedFeed.events)), cachedFeed.hasMore, INITIAL_FEED_SIZE);
+    rememberArea(feedFilters);
+  }, [cachedFeed, extraEvents, weaveFriendShows, startOver, feedKey, feedFilters]);
 
   useEffect(() => {
     allFetchedEventsRef.current = allFetchedEvents;
@@ -496,313 +451,108 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
   // Compute whether we have more events to show (locally or from API)
   const hasMore = displayCount < allFetchedEvents.length || hasMoreFromApi;
 
-  // Load feed on mount (fast path) and reload when filters or currentUserId change
+  const hasBrowseArea = (filters as any)?.latitude != null && (filters as any)?.longitude != null;
   useEffect(() => {
-    const f = filters as any;
-    const dateTo = f?.dateRange?.to;
-    const maxDaysAhead = dateTo ? Math.ceil((dateTo.getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : FEED_HORIZON_DAYS;
+    if (hasBrowseArea) return;
+    LocationService.getCurrentLocation().then(
+      ({ latitude, longitude }) => {
+        saveLastKnownLocation(latitude, longitude);
+        setUserLocation({ lat: latitude, lng: longitude });
+      },
+      () => {} // No permission: the feed stays nationwide.
+    );
+  }, [hasBrowseArea]);
 
-    const initFeed = async () => {
-      if (!initialLoadCompleteRef.current) {
-        initialLoadCompleteRef.current = true;
-        if (allFetchedEvents.length === 0) setLoading(true);
-        const locationAndPrefsPromise = Promise.allSettled([
-          LocationService.getCurrentLocation(),
-          supabase.from('user_preferences').select('top_genres').eq('user_id', currentUserId).single(),
-        ]);
-      const [locationResult, prefsResult] = await locationAndPrefsPromise;
-      if (locationResult.status === 'fulfilled') {
-        const loc = { lat: locationResult.value.latitude, lng: locationResult.value.longitude };
-        setUserLocation(loc);
-        saveLastKnownLocation(loc.lat, loc.lng);
-      }
-        if (prefsResult.status === 'fulfilled' && prefsResult.value.data?.top_genres) {
-          // The feed RPC doesn't take genres, so refetching once they arrive only redraws the list.
-          hadGenresForReloadRef.current = true;
-          setUserTopGenres(prefsResult.value.data.top_genres);
-        }
-      } else {
-        // Filter or userId change: reload with current filters (and location/prefs if available)
-        if (userLocation) hadLocationForReloadRef.current = true;
-        if (userTopGenres.length > 0) hadGenresForReloadRef.current = true;
-        setLoading(true);
-        const baseFilters = {
-          genres: (f?.genres && f.genres.length > 0) ? f.genres : userTopGenres,
-          dateRange: f?.dateRange,
-          radiusMiles: f?.radiusMiles ?? 50,
-          selectedCities: f?.selectedCities,
-          includePast: false,
-          maxDaysAhead,
-        };
-        const filterLoc = (f?.latitude != null && f?.longitude != null) ? { lat: f.latitude, lng: f.longitude } : null;
-        const userLoc = userLocation ? { lat: userLocation.lat, lng: userLocation.lng } : null;
-        try {
-          const result = await fetchFeedForLocations(
-            currentUserId,
-            baseFilters,
-            filterLoc,
-            userLoc,
-            INITIAL_FEED_SIZE
-          );
-          const items = result.events;
-          const currentCount = allFetchedEventsRef.current.length;
-          const shouldOverwrite = items.length > 0 || currentCount === 0;
-          if (shouldOverwrite) {
-            setAllFetchedEvents(items);
-            setDisplayedEvents(items.slice(0, PAGE_SIZE));
-            setHasMoreFromApi(result.hasMore);
-            setApiOffset(INITIAL_FEED_SIZE);
-            allFetchedEventsRef.current = items;
-          }
-          const primaryLoc = filterLoc ?? userLoc;
-          if (primaryLoc) {
-            lastReloadLocationRef.current = primaryLoc;
-            saveLastKnownLocation(primaryLoc.lat, primaryLoc.lng);
-          }
-          if (items.length === 0) {
-            console.warn('🎯 [UnifiedEventsFeed] Reload (filters/userId) returned 0 events. filterLoc:', filterLoc, 'userLoc:', userLoc);
-          } else {
-            console.log('🎯 [UnifiedEventsFeed] Reloaded', items.length, 'events (filters/userId change)');
-          }
-        } catch (error) {
-          console.error('❌ [UnifiedEventsFeed] Error reloading feed (filters/userId):', error, 'filterLoc:', filterLoc, 'userLoc:', userLoc);
-        } finally {
-          setLoading(false);
-        }
-      }
-    };
-
-    initFeed();
-    // Intentionally omit userLocation/userTopGenres: they are set in the initial path, so including them would re-run the effect and trigger an unnecessary reload after mount.
-  }, [currentUserId, filters]);
-
-  // When location or preferences become available after initial load (e.g. they finished loading after a filter change), reload once so the feed is personalized. Fixes: filter change before location loads -> non-personalized results with no automatic correction.
+  // An empty answer can be a cold start on the server: ask once more before settling on it.
+  const emptyRetryKeyRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!initialLoadCompleteRef.current) return;
-
-    const locationJustAvailable = userLocation != null && !hadLocationForReloadRef.current;
-    const genresJustAvailable = userTopGenres.length > 0 && !hadGenresForReloadRef.current;
-    if (!locationJustAvailable && !genresJustAvailable) return;
-
-    // If location just became available but hasn't changed meaningfully from the last used
-    // location (and there are no new genres), avoid an extra reload.
-    if (locationJustAvailable && userLocation && lastReloadLocationRef.current) {
-      const distance = LocationService.calculateDistance(
-        lastReloadLocationRef.current.lat,
-        lastReloadLocationRef.current.lng,
-        userLocation.lat,
-        userLocation.lng
-      );
-      if (distance < LOCATION_RELOAD_THRESHOLD_MILES && !genresJustAvailable) {
-        return;
-      }
-    }
-
-    if (userLocation) hadLocationForReloadRef.current = true;
-    if (userTopGenres.length > 0) hadGenresForReloadRef.current = true;
-
-    const f = filters as any;
-    const dateTo = f?.dateRange?.to;
-    const maxDaysAhead = dateTo ? Math.ceil((dateTo.getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : FEED_HORIZON_DAYS;
-    const baseFilters = {
-      genres: (f?.genres && f.genres.length > 0) ? f.genres : userTopGenres,
-      dateRange: f?.dateRange,
-      radiusMiles: f?.radiusMiles ?? 50,
-      selectedCities: f?.selectedCities,
-      includePast: false,
-      maxDaysAhead,
-    };
-    const filterLoc = (f?.latitude != null && f?.longitude != null) ? { lat: f.latitude, lng: f.longitude } : null;
-    const userLoc = userLocation ? { lat: userLocation.lat, lng: userLocation.lng } : null;
-
-    setLoading(true);
-    fetchFeedForLocations(currentUserId, baseFilters, filterLoc, userLoc, INITIAL_FEED_SIZE)
-      .then((result) => {
-        const items = result.events;
-        const currentCount = allFetchedEventsRef.current.length;
-        const shouldOverwrite = items.length > 0 || currentCount === 0;
-        if (shouldOverwrite) {
-          setAllFetchedEvents(items);
-          setDisplayedEvents(items.slice(0, PAGE_SIZE));
-          setHasMoreFromApi(result.hasMore);
-          setApiOffset(INITIAL_FEED_SIZE);
-          allFetchedEventsRef.current = items;
-        }
-        const primaryLoc = filterLoc ?? userLoc;
-        if (primaryLoc) {
-          lastReloadLocationRef.current = primaryLoc;
-          saveLastKnownLocation(primaryLoc.lat, primaryLoc.lng);
-        }
-        if (items.length === 0) {
-          console.warn('🎯 [UnifiedEventsFeed] Reload (location/prefs) returned 0 events. filterLoc:', filterLoc, 'userLoc:', userLoc);
-        } else {
-          console.log('🎯 [UnifiedEventsFeed] Reloaded', items.length, 'events (location/prefs became available)');
-        }
-      })
-      .catch((error) => console.error('❌ [UnifiedEventsFeed] Error reloading feed with location/prefs:', error, 'filterLoc:', filterLoc, 'userLoc:', userLoc))
-      .finally(() => setLoading(false));
-  }, [currentUserId, filters, userLocation, userTopGenres]);
-
-  // Auto-retry: if the feed finishes loading but returns 0 events (RPC cold start,
-  // network hiccup, etc.), silently retry once after 5 seconds so the user never
-  // sees an empty feed that would resolve with a manual refresh.
-  const autoRetryFiredRef = useRef(false);
-  useEffect(() => {
-    if (loading || queryLoading) return; // still loading
-    if (displayedEvents.length > 0) {
-      autoRetryFiredRef.current = false; // reset on next empty
-      return;
-    }
-    if (autoRetryFiredRef.current) return; // only retry once per mount
-    autoRetryFiredRef.current = true;
-
-    const timer = setTimeout(async () => {
-      console.warn('🔄 [UnifiedEventsFeed] 0 events detected — auto-retrying feed fetch');
-      try {
-        const f = filters as any;
-        const dateTo = f?.dateRange?.to;
-        const maxDaysAhead = dateTo ? Math.ceil((dateTo.getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : FEED_HORIZON_DAYS;
-        const baseFilters = {
-          genres: (f?.genres && f.genres.length > 0) ? f.genres : userTopGenres,
-          dateRange: f?.dateRange,
-          radiusMiles: f?.radiusMiles ?? 50,
-          selectedCities: f?.selectedCities,
-          includePast: false,
-          maxDaysAhead,
-        };
-        const filterLoc = (f?.latitude != null && f?.longitude != null) ? { lat: f.latitude, lng: f.longitude } : null;
-        const userLoc = userLocation ? { lat: userLocation.lat, lng: userLocation.lng } : null;
-        const result = await fetchFeedForLocations(currentUserId, baseFilters, filterLoc, userLoc, INITIAL_FEED_SIZE);
-        if (result.events.length > 0) {
-          setAllFetchedEvents(result.events);
-          setDisplayedEvents(result.events.slice(0, PAGE_SIZE));
-          setHasMoreFromApi(result.hasMore);
-          setApiOffset(INITIAL_FEED_SIZE);
-          allFetchedEventsRef.current = result.events;
-        }
-      } catch (err) {
-        console.error('❌ [UnifiedEventsFeed] Auto-retry failed:', err);
-      }
+    if (loading || feedIsError || displayedEvents.length > 0 || emptyRetryKeyRef.current === feedKey) return;
+    const timer = setTimeout(() => {
+      emptyRetryKeyRef.current = feedKey;
+      void refetchFeed();
     }, 5000);
-
     return () => clearTimeout(timer);
-  }, [loading, queryLoading, displayedEvents.length, currentUserId, filters, userLocation, userTopGenres]);
-
-  const toFeedFilters = useCallback((): PersonalizedFeedFilters | undefined => {
-    const f = filters as any;
-    const dateTo = f?.dateRange?.to;
-    const maxDaysAhead = dateTo ? Math.ceil((dateTo.getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : FEED_HORIZON_DAYS;
-    
-    const effectiveLat = f?.latitude ?? userLocation?.lat;
-    const effectiveLng = f?.longitude ?? userLocation?.lng;
-    const effectiveGenres = (f?.genres && f.genres.length > 0) ? f.genres : userTopGenres;
-    
-    return {
-      latitude: effectiveLat,
-      longitude: effectiveLng,
-      genres: effectiveGenres,
-      dateRange: f?.dateRange,
-      radiusMiles: f?.radiusMiles ?? 50,
-      selectedCities: f?.selectedCities,
-      includePast: false,
-      maxDaysAhead,
-    };
-  }, [filters, userLocation, userTopGenres]);
+  }, [loading, feedIsError, displayedEvents.length, feedKey, refetchFeed]);
 
   // Fetch a batch of 100 events from the API
   const fetchBatch = useCallback(async (offset: number): Promise<{ events: UnifiedEventItem[]; hasMore: boolean }> => {
-    const feedFilters = toFeedFilters();
-    console.log('🎯 [UnifiedEventsFeed] fetchBatch offset:', offset, 'filters:', feedFilters);
-    
     const result = await PersonalizationEngineV5.getUnifiedFeed(currentUserId, BATCH_SIZE, offset, feedFilters);
-    console.log('🎯 [UnifiedEventsFeed] fetchBatch result:', result.events.length, 'events, hasMore:', result.hasMore);
-    
-    const items = filterUpcomingFeedItems(result.events.map((e) => personalEventToItem(e, (e as any).event_type)));
-    if (feedFilters?.latitude != null && feedFilters?.longitude != null) {
-      lastReloadLocationRef.current = {
-        lat: feedFilters.latitude,
-        lng: feedFilters.longitude,
-      };
-      saveLastKnownLocation(feedFilters.latitude, feedFilters.longitude);
-    }
-    return { events: items, hasMore: result.hasMore };
-  }, [currentUserId, toFeedFilters]);
+    rememberArea(feedFilters);
+    return {
+      events: filterUpcomingFeedItems(result.events.map((e) => personalEventToItem(e, (e as any).event_type))),
+      hasMore: result.hasMore,
+    };
+  }, [currentUserId, feedFilters]);
+
+  const appendPage = useCallback((shown: UnifiedEventItem[], next: UnifiedEventItem[]) =>
+    appendFeedPage(
+      shown,
+      next,
+      filterUpcomingFeedItems(extraEvents ?? []).filter((e) => !hiddenEventIds?.has(e.event_id)),
+      (e) => e.event_id,
+      dailySeed(`${currentUserId}:friend-events:${shown.length}`)
+    ), [extraEvents, hiddenEventIds, currentUserId]);
 
   // Background prefetch function - fetches next batch silently
   const prefetchNextBatch = useCallback(async (currentApiOffset: number) => {
     if (isPrefetchingRef.current || !hasMoreFromApi) return;
     
     isPrefetchingRef.current = true;
-    console.log('🔄 [UnifiedEventsFeed] Background prefetch starting at offset:', currentApiOffset);
+    const version = listVersionRef.current;
     
     try {
       const { events: newEvents, hasMore } = await fetchBatch(currentApiOffset);
+      if (version !== listVersionRef.current) return;
       prefetchedEventsRef.current = newEvents;
       prefetchedOffsetRef.current = currentApiOffset;
-      console.log('✅ [UnifiedEventsFeed] Background prefetch complete:', newEvents.length, 'events ready');
-      
-      // Update hasMoreFromApi based on prefetch result
-      if (!hasMore) {
-        setHasMoreFromApi(false);
-      }
+      // Kept until these shows are used: saying "no more" now would hide the ones just fetched.
+      prefetchedMoreRef.current = hasMore;
     } catch (error) {
       console.error('Background prefetch error:', error);
     } finally {
-      isPrefetchingRef.current = false;
+      if (version === listVersionRef.current) isPrefetchingRef.current = false;
     }
   }, [fetchBatch, hasMoreFromApi]);
 
   const loadMore = useCallback(async () => {
     if (loadingMore) return;
-    
+    setFailed(null);
     const nextDisplayCount = displayCount + PAGE_SIZE;
-    
-    // If we have enough in local buffer, just show more
-    if (nextDisplayCount <= allFetchedEvents.length) {
-      console.log('🎯 [UnifiedEventsFeed] loadMore (local): showing', nextDisplayCount, 'of', allFetchedEvents.length);
-      setDisplayedEvents(allFetchedEvents.slice(0, nextDisplayCount));
+
+    // Enough already here, or nothing left to ask for: just show more.
+    if (nextDisplayCount <= allFetchedEvents.length || !hasMoreFromApi) {
       setDisplayCount(nextDisplayCount);
       return;
     }
-    
-    // Check if we have prefetched events ready to use
+
     if (prefetchedEventsRef.current.length > 0 && prefetchedOffsetRef.current === apiOffset) {
-      console.log('⚡ [UnifiedEventsFeed] Using prefetched events:', prefetchedEventsRef.current.length);
-      const combined = appendUnique(allFetchedEvents, prefetchedEventsRef.current);
-      setAllFetchedEvents(combined);
-      setDisplayedEvents(combined.slice(0, nextDisplayCount));
-      setDisplayCount(nextDisplayCount);
-      setApiOffset(prev => prev + BATCH_SIZE);
-      // Clear prefetch cache after using
+      const next = prefetchedEventsRef.current;
       prefetchedEventsRef.current = [];
       prefetchedOffsetRef.current = 0;
+      setAllFetchedEvents(appendPage(allFetchedEvents, next));
+      setDisplayCount(nextDisplayCount);
+      setHasMoreFromApi(prefetchedMoreRef.current);
+      setApiOffset(prev => prev + BATCH_SIZE);
       return;
     }
-    
-    // Need to fetch more from API
-    if (!hasMoreFromApi) {
-      // No more from API, just show what we have
-      setDisplayedEvents(allFetchedEvents);
-      setDisplayCount(allFetchedEvents.length);
-      return;
-    }
-    
+
+    const version = listVersionRef.current;
     setLoadingMore(true);
     try {
       const { events: newEvents, hasMore } = await fetchBatch(apiOffset);
-      const combined = appendUnique(allFetchedEvents, newEvents);
-      setAllFetchedEvents(combined);
-      setDisplayedEvents(combined.slice(0, nextDisplayCount));
+      if (version !== listVersionRef.current) return;
+      // From the current list, not the one before the wait: a show saved meanwhile stays gone.
+      setAllFetchedEvents((current) => appendPage(current, newEvents));
       setDisplayCount(nextDisplayCount);
       setHasMoreFromApi(hasMore);
       setApiOffset(prev => prev + BATCH_SIZE);
-      console.log('🎯 [UnifiedEventsFeed] loadMore (API): showing', nextDisplayCount, 'of', combined.length);
     } catch (error) {
       console.error('Error loading more:', error);
+      if (version === listVersionRef.current) setFailed('more');
     } finally {
-      setLoadingMore(false);
+      if (version === listVersionRef.current) setLoadingMore(false);
     }
-  }, [loadingMore, displayCount, allFetchedEvents, hasMoreFromApi, apiOffset, fetchBatch]);
+  }, [loadingMore, displayCount, allFetchedEvents, hasMoreFromApi, apiOffset, fetchBatch, appendPage]);
 
   // Automatically load more events when the user scrolls near the end of the list.
   // Uses a lightweight IntersectionObserver on a sentinel div instead of a button click,
@@ -851,7 +601,6 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
                            prefetchedEventsRef.current.length === 0;
     
     if (shouldPrefetch) {
-      console.log('🔄 [UnifiedEventsFeed] Triggering background prefetch (displayed:', displayCount, ', remaining:', remainingInBuffer, ')');
       prefetchNextBatch(apiOffset);
     }
   }, [displayCount, allFetchedEvents.length, hasMoreFromApi, apiOffset, prefetchNextBatch]);
@@ -887,51 +636,24 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
       if (isRefreshingRef.current) return;
       isRefreshingRef.current = true;
       setIsRefreshing(true);
-      console.log('🔄 [UnifiedEventsFeed] Pull to refresh triggered - using latest filters');
+      setFailed(null);
+      const version = listVersionRef.current;
       try {
-        // Reset state for fresh load
-        setLoading(true);
-        setApiOffset(0);
-        setDisplayCount(PAGE_SIZE);
-        prefetchedEventsRef.current = [];
-        prefetchedOffsetRef.current = 0;
-        isPrefetchingRef.current = false;
-        
-        // Fetch with current filters (including updated location/genres)
-        const feedFilters = toFeedFilters();
-        console.log('🔄 [UnifiedEventsFeed] Refresh filters:', feedFilters);
-        
         // The same recipe as the first load, so friends' and bucket-list shows stay in the feed.
-        const loc = feedFilters?.latitude != null && feedFilters?.longitude != null
-          ? { lat: feedFilters.latitude, lng: feedFilters.longitude }
-          : null;
-        const result = await fetchFeedForLocations(currentUserId, feedFilters ?? {}, loc, null, BATCH_SIZE);
-        const items = weaveFriendShows(filterUpcomingFeedItems(result.events));
-        
-        setAllFetchedEvents(items);
-        setDisplayedEvents(items.slice(0, PAGE_SIZE));
-        setHasMoreFromApi(result.hasMore);
-        setApiOffset(BATCH_SIZE);
-        if (feedFilters?.latitude != null && feedFilters?.longitude != null) {
-          lastReloadLocationRef.current = {
-            lat: feedFilters.latitude,
-            lng: feedFilters.longitude,
-          };
-          saveLastKnownLocation(feedFilters.latitude, feedFilters.longitude);
-        }
-        setLoading(false);
-        
-        console.log('✅ [UnifiedEventsFeed] Refresh complete:', items.length, 'events');
+        const result = await fetchFeedForLocations(currentUserId, feedFilters, BATCH_SIZE);
+        if (version !== listVersionRef.current) return; // another city was picked meanwhile
+        startOver(weaveFriendShows(filterUpcomingFeedItems(result.events)), result.hasMore, BATCH_SIZE);
+        rememberArea(feedFilters);
       } catch (error) {
         console.error('Error refreshing feed:', error);
-        setLoading(false);
+        if (version === listVersionRef.current) setFailed('refresh');
       } finally {
         isRefreshingRef.current = false;
         setIsRefreshing(false);
         setPullDistance(0);
       }
     };
-  }, [currentUserId, toFeedFilters, weaveFriendShows]);
+  }, [currentUserId, feedFilters, weaveFriendShows, startOver]);
 
   const handleRefreshButtonClick = useCallback(() => {
     if (isRefreshingRef.current) return;
@@ -1029,7 +751,6 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
           ? { ...ev, user_is_interested: on, interested_count: Math.max(0, (ev.interested_count || 0) + (on ? 1 : -1)) }
           : ev;
       setAllFetchedEvents(prev => prev.map(updateEvent));
-      setDisplayedEvents(prev => prev.map(updateEvent));
     };
     applyInterest(newInterestedState);
     setCardNote(null);
@@ -1065,9 +786,9 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
             return next;
           });
           setAllFetchedEvents(prev => prev.filter(ev => ev.event_id !== eventId));
-          setDisplayedEvents(prev => prev.filter(ev => ev.event_id !== eventId));
         }, 900);
-        void queryClient.invalidateQueries({ queryKey: ['feed', 'home', currentUserId] });
+        // Fresh next time Home opens. Reloading now would throw the reader back to the top.
+        void queryClient.invalidateQueries({ queryKey: ['feed', 'home', currentUserId], refetchType: 'none' });
         void supabase.rpc('invalidate_personalized_feed_cache', { p_user_id: currentUserId });
       }
 
@@ -1199,11 +920,11 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
     }
   };
 
-  if (!firstPaintReady || (loading && displayedEvents.length === 0)) {
+  if (!firstPaintReady || ((loading || (cachedFeed && !appliedRef.current)) && displayedEvents.length === 0)) {
     return (
       <div className="swift-ui-feed-container">
         <SynthLoadingInline
-          text={feedIsError ? 'Having trouble loading — retrying…' : 'Loading events...'}
+          text={feedIsError ? 'Having trouble loading — retrying…' : loading && fetchStatus === 'paused' ? 'You are offline. Shows will load when you reconnect.' : 'Loading events...'}
           size="md"
         />
       </div>
@@ -1276,6 +997,7 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
           WebkitOverflowScrolling: 'touch',
         }}
       >
+        {failed === 'refresh' && <p role="alert" className={FAILED_LINE}>Could not refresh your feed. These are your last shows.</p>}
         <div className="home-thread">
           <div className="home-thread__list">
           {threadEntries.map((entry, index) => {
@@ -1370,6 +1092,11 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
         
         {/* Load More Button - SwiftUI Glassmorphism Style with Synth Pink */}
         {/* Always show the button - users can try to load more even if we think we're done */}
+        {failed && (
+          <p role={failed === 'more' ? 'alert' : undefined} className={`${FAILED_LINE} pt-6`}>
+            {failed === 'more' ? 'Could not load more shows. Please try again.' : 'Could not refresh. Please try again.'}
+          </p>
+        )}
         <div className="flex justify-center py-6 px-4">
           <Button
             type="button"

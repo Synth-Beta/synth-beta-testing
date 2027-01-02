@@ -15,6 +15,7 @@ import { ReviewContentStep } from './ReviewFormSteps/ReviewContentStep';
 import { QuickReviewStep } from './ReviewFormSteps/QuickReviewStep';
 import { PrivacySubmitStep } from './ReviewFormSteps/PrivacySubmitStep';
 import { supabase } from '@/integrations/supabase/client';
+import { storageService } from '@/services/storageService';
 import { trackInteraction } from '@/services/interactionTrackingService';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import { DraftReviewService, DraftReviewData, DraftReview } from '@/services/draftReviewService';
@@ -27,7 +28,7 @@ import { AttendeeSelector } from '@/components/reviews/AttendeeSelector';
 import { useAuth } from '@/hooks/useAuth';
 import { logger } from '@/utils/logger';
 import { showTicketStub } from '@/components/passport/TicketStub';
-import { toBaseStep, withOpenerStepLabel, openerReviewFields, OPENER_SUGGESTIONS, OtherNightReviewError } from '@synth/shared';
+import { toBaseStep, withOpenerStepLabel, openerReviewFields, OPENER_SUGGESTIONS, loadReviewShow, resolveReviewPick, ReviewConflictError, REVIEW_NOT_SAVED } from '@synth/shared';
 
 const ARTIST_SUGGESTIONS: CategoryConfig['suggestions'] = [
   { id: 'artist-electric', label: 'Electric energy', description: 'The band fed off the crowd with nonstop energy.', sentiment: 'positive' },
@@ -117,6 +118,9 @@ interface EventReviewFormProps {
 export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose }: EventReviewFormProps) {
   // Shown above the Back/Next buttons: consumer web draws no pop-up messages.
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [draftReady, setDraftReady] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const { user } = useAuth();
   const {
     formData,
@@ -234,7 +238,8 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
     eventId: draftKey,
     formData: formData as DraftReviewData,
     // Off after submit and while editing, so an edit never lands in (or is replaced by) a new-review draft.
-    enabled: !isReviewSubmitted && !existingReview && !(event as any)?.existing_review_id,
+    // Off until loaded: on a slow connection the blank form would overwrite the saved draft.
+    enabled: draftReady && !isReviewSubmitted && !existingReview && !(event as any)?.existing_review_id,
     debounceMs: 2000, // 2 second debounce
     onSave: (success) => {
       setIsSaving(false);
@@ -414,7 +419,9 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
 
   useEffect(() => {
     const load = async () => {
+      setDraftReady(!event);
       if (!event || !userId) return;
+      setLoadFailed(false);
       
       // Helper to check if string is a valid UUID
       try {
@@ -429,9 +436,9 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
             .select('*')
             .eq('id', existingReviewId)
             .maybeSingle();
-          if (data && !error) {
-            review = data;
-          }
+          // Never fall through to a blank form: saving that would overwrite the review.
+          if (error || !data) throw error ?? new Error('Review not found');
+          review = data;
         } else if (isValidUUID(event.id)) {
           // Create mode: only try to fetch by event ID if it's a valid UUID
           review = await ReviewService.getUserEventReview(userId, event.id);
@@ -448,6 +455,8 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
         }
 
         if (review) {
+          // The review's own artist and venue, including ones the user typed in.
+          const show = await loadReviewShow(supabase as any, review as any);
           setExistingReview(review);
           
           // Use event data from props instead of querying database
@@ -543,16 +552,12 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
               ? showYmd(eventDetails.event_date) 
               : ((event as any)?.event_date ? showYmd((event as any).event_date) : null);
             
-            const selectedArtist = approxArtist
-              ? ({ 
-                  id: approxArtistId || `manual-${approxArtist}`, 
-                  name: approxArtist, 
-                  is_from_database: !!approxArtistId 
-                } as any)
-              : null;
-            const selectedVenue = approxVenue
-              ? ({ id: approxVenueId || `manual-${approxVenue}`, name: approxVenue, is_from_database: !!approxVenueId } as any)
-              : null;
+            const selectedArtist: any = show.artist ?? (approxArtist && approxArtist !== 'Unknown Artist'
+              ? { id: approxArtistId || `manual-${approxArtist}`, name: approxArtist, is_from_database: !!approxArtistId }
+              : null);
+            const selectedVenue: any = show.venue ?? (approxVenue && approxVenue !== 'Unknown Venue'
+              ? { id: approxVenueId || `manual-${approxVenue}`, name: approxVenue, is_from_database: !!approxVenueId }
+              : null);
             
             const updates: any = {
               selectedArtist,
@@ -616,14 +621,16 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
             setFormData(normalizeReviewFormImages(draftData as any) as any);
           }
         }
+        setDraftReady(true);
       } catch (e) {
         logger.error('Error loading review for single page form', e);
+        setLoadFailed(true);
       }
     };
     load();
     // run strictly on event.id change
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [event?.id, userId]);
+  }, [event?.id, userId, loadAttempt]);
 
   // The message belongs to the step it was raised on.
   useEffect(() => setSubmitError(null), [currentStep]);
@@ -757,94 +764,6 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
       
       setSubmitError(errorMessage);
       return;
-    }
-
-    // Resolve artist and venue IDs - event_id is not used in review submission
-    let artistProfileId: string | undefined;
-    try {
-      const artistCandidate: any = (formData.selectedArtist || (event as any)?.artist) || null;
-      const jambaseArtistId: string | undefined = artistCandidate?.id || (artistCandidate?.identifier?.split?.(':')?.[1]);
-      logger.debug('🔍 EventReviewForm: Artist resolution - candidate:', artistCandidate, 'jambaseArtistId:', jambaseArtistId);
-      if (jambaseArtistId) {
-        logger.debug('🔍 EventReviewForm: Looking up artist with jambaseArtistId:', jambaseArtistId);
-        // The picked artist's own id first: a name search can land on another artist with the same name.
-        if (isValidUUID(artistCandidate?.id)) {
-          const { data: artistById } = await supabase.from('artists').select('id').eq('id', artistCandidate.id).maybeSingle();
-          artistProfileId = artistById?.id;
-        }
-        // Try to find artist by identifier or name
-        // Use identifier column or external_identifiers jsonb to find artist
-        if (!artistProfileId && artistCandidate?.identifier) {
-          const { data: artistByIdentifier } = await supabase
-            .from('artists')
-          .select('id')
-            .eq('identifier', artistCandidate.identifier)
-            .limit(1)
-            .maybeSingle();
-          
-          if (artistByIdentifier) {
-            artistProfileId = artistByIdentifier.id;
-            logger.debug('🔍 EventReviewForm: Found existing artist by identifier:', artistProfileId);
-          }
-        }
-        
-        // If not found by identifier, try by name
-        if (!artistProfileId && artistCandidate?.name) {
-          const { data: artistByName } = await supabase
-            .from('artists')
-              .select('id')
-            .ilike('name', artistCandidate.name)
-            .limit(1)
-            .maybeSingle();
-          
-          if (artistByName) {
-            artistProfileId = artistByName.id;
-            logger.debug('🔍 EventReviewForm: Found existing artist by name:', artistProfileId);
-          }
-        }
-        
-        if (!artistProfileId) {
-          logger.debug('⚠️ EventReviewForm: Artist not found in database');
-        }
-      }
-    } catch {}
-    
-    // Ensure venue exists in DB to save venue_id if possible
-    let venueId: string | undefined = formData.selectedVenue?.is_from_database ? formData.selectedVenue.id : undefined;
-    if (!venueId && formData.selectedVenue) {
-      try {
-        const candidateIdentifier = formData.selectedVenue.identifier;
-        const idLooksLikeUuid = typeof candidateIdentifier === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(candidateIdentifier);
-
-        // Prefer UUID identifier lookup if value is a UUID; otherwise skip identifier equality to avoid 400s
-        let foundId: string | undefined = undefined;
-        if (idLooksLikeUuid) {
-          const selByIdentifier = await (supabase as any)
-            .from('venues')
-            .select('id')
-            .eq('identifier', candidateIdentifier)
-            .limit(1);
-          foundId = Array.isArray(selByIdentifier.data) && selByIdentifier.data.length > 0 ? selByIdentifier.data[0].id : undefined;
-        }
-        if (foundId) {
-          venueId = foundId;
-        } else {
-          // Fallback: try name search with wildcards
-          const selByName = await (supabase as any)
-            .from('venues')
-            .select('id')
-            .ilike('name', `%${formData.selectedVenue.name}%`)
-            .limit(1);
-          foundId = Array.isArray(selByName.data) && selByName.data.length > 0 ? selByName.data[0].id : undefined;
-          if (foundId) {
-            venueId = foundId;
-          }
-        }
-      } catch {}
-    }
-
-    if (venueId && !isValidUUID(venueId)) {
-      venueId = undefined;
     }
 
     setLoading(true);
@@ -988,92 +907,13 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
         }
       });
 
-      // Ensure venue exists in DB to save venue_id if possible
-      let venueId: string | undefined = formData.selectedVenue?.is_from_database ? formData.selectedVenue.id : undefined;
-      if (!venueId && formData.selectedVenue) {
-        try {
-          const candidateIdentifier = formData.selectedVenue.identifier;
-          const idLooksLikeUuid = typeof candidateIdentifier === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(candidateIdentifier);
-
-          // Prefer UUID identifier lookup if value is a UUID; otherwise skip identifier equality to avoid 400s
-          let foundId: string | undefined = undefined;
-          if (idLooksLikeUuid) {
-            const selByIdentifier = await (supabase as any)
-              .from('venues')
-              .select('id')
-              .eq('identifier', candidateIdentifier)
-              .limit(1);
-            foundId = Array.isArray(selByIdentifier.data) && selByIdentifier.data.length > 0 ? selByIdentifier.data[0].id : undefined;
-          }
-          if (foundId) {
-            venueId = foundId;
-          } else {
-            // Fallback: try name search with wildcards
-            const byName = await (supabase as any)
-              .from('venues')
-              .select('id')
-              .ilike('name', `%${formData.selectedVenue.name}%`)
-              .limit(1);
-            const nameId = Array.isArray(byName.data) && byName.data.length > 0 ? byName.data[0].id : undefined;
-            if (nameId) {
-              venueId = nameId;
-            } else {
-              // Insert minimal row; handle unique race by selecting on conflict
-              const ins = await (supabase as any)
-                .from('venues')
-                .insert({
-                  name: formData.selectedVenue.name,
-                  identifier: idLooksLikeUuid ? candidateIdentifier : `user-created-${formData.selectedVenue.name.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}`,
-                  street_address: typeof formData.selectedVenue.address === 'string' ? formData.selectedVenue.address : (formData.selectedVenue.address?.streetAddress || null),
-                  city: formData.selectedVenue.address?.addressLocality || null,
-                  state: formData.selectedVenue.address?.addressRegion || null,
-                  zip: formData.selectedVenue.address?.postalCode || null,
-                  country: formData.selectedVenue.address?.addressCountry || 'US',
-                  latitude: formData.selectedVenue.geo?.latitude || null,
-                  longitude: formData.selectedVenue.geo?.longitude || null,
-                  image_url: formData.selectedVenue.image_url || null,
-                  url: (formData.selectedVenue as any).url || null,
-                  date_published: new Date().toISOString(),
-                  date_modified: new Date().toISOString()
-                });
-              // After insert, always resolve id via safe lookup (identifier if UUID else name ilike)
-              if (!ins.error) {
-                if (idLooksLikeUuid) {
-                  const reSelByIdentifier = await (supabase as any)
-                    .from('venues')
-                    .select('id')
-                    .eq('identifier', candidateIdentifier)
-                    .limit(1);
-                  if (Array.isArray(reSelByIdentifier.data) && reSelByIdentifier.data.length > 0) {
-                    venueId = reSelByIdentifier.data[0].id;
-                  }
-                }
-                if (!venueId) {
-                  const reSelByName = await (supabase as any)
-                    .from('venues')
-                    .select('id')
-                    .ilike('name', `%${formData.selectedVenue.name}%`)
-                    .limit(1);
-                  if (Array.isArray(reSelByName.data) && reSelByName.data.length > 0) {
-                    venueId = reSelByName.data[0].id;
-                  }
-                }
-              }
-            }
-          }
-        } catch {}
-      }
-
-      if (venueId && !isValidUUID(venueId)) {
-        venueId = undefined;
-      }
-
-      const safeVenueId = venueId && isValidUUID(venueId) ? venueId : undefined;
-      const safeArtistId = artistProfileId && isValidUUID(artistProfileId) ? artistProfileId : undefined;
-      
-      if (!safeArtistId || !safeVenueId) {
-        throw new Error('Artist and venue must be selected from the database to submit a review.');
-      }
+      // Same rules as mobile: catalogue match first, else the user's own typed artist or venue.
+      const [artist, venue] = await Promise.all([
+        resolveReviewPick(supabase as any, userId, 'artist', formData.selectedArtist as any),
+        resolveReviewPick(supabase as any, userId, 'venue', formData.selectedVenue as any),
+      ]);
+      const safeArtistId = artist.catalogId;
+      const safeVenueId = venue.catalogId;
 
       // Event_date is required (NOT NULL) - always include from first page (EventDetailsStep)
       // Priority: formData.eventDate > event.event_date > today as fallback
@@ -1101,7 +941,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
         Event_date: eventDateForReview,
       };
       
-      const review = await ReviewService.setEventReview(userId, undefined, reviewDataWithEventDate, safeVenueId, safeArtistId, undefined, undefined, existingReview?.id);
+      const review = await ReviewService.setEventReview(userId, undefined, reviewDataWithEventDate, safeVenueId, safeArtistId, artist.userCreatedId, venue.userCreatedId, existingReview?.id);
 
       // Upload client-generated review thumbnail to storage (no DB fields).
       // Path: `${reviewId}/thumbnail.jpg` in bucket `review-photos`.
@@ -1126,9 +966,18 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
       }
       setPendingReviewThumbnailBlob(null);
       
-      // Clear localStorage draft after successful submission (use draft key based on artist+venue)
-      const draftKey = safeArtistId && safeVenueId ? `artist_${safeArtistId}_venue_${safeVenueId}` : 'new';
-      clearDraft(draftKey);
+      // Only a review started here has a draft: an edit must not remove one the user is still writing.
+      if (!existingReview) clearDraft(draftKey);
+
+      // Removed photos go only now, once the saved review no longer shows them.
+      const keptPhotos = new Set((formData.images || []).map((img) => img.url));
+      const removedPaths = ((existingReview as any)?.photos ?? [])
+        .filter((url: string) => url && !keptPhotos.has(url))
+        .map((url: string) => storageService.getPathFromUrl(url, 'review-photos'))
+        .filter(Boolean) as string[];
+      if (removedPaths.length > 0) {
+        void storageService.deletePhotos('review-photos', removedPaths).catch((e) => logger.warn('Removed review photos were not deleted:', e));
+      }
       
       // Delete drafts for this artist+venue combination
       try {
@@ -1136,7 +985,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
         
         // Skipped when a date is set: the date-matching cleanup below handles that case, and
         // this blanket delete wiped drafts for OTHER nights at the same venue.
-        const { error: deleteError, data: deletedData } = formData.eventDate
+        const { error: deleteError, data: deletedData } = formData.eventDate || !safeArtistId || !safeVenueId
           ? { error: null, data: [] as { id: string }[] }
           : await supabase
               .from('reviews')
@@ -1265,8 +1114,8 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
 
       if (!existingReview) {
         // New reviews reset the form so it's ready for the next one.
+        // isReviewSubmitted stays on: the host closes the form next, and an auto-save here would store an empty draft.
         resetForm();
-        setIsReviewSubmitted(false);
         setPendingReviewThumbnailBlob(null);
       }
 
@@ -1280,7 +1129,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       logger.error('Error submitting review:', e);
-      setSubmitError(e instanceof OtherNightReviewError ? msg : 'Your review was not saved. Check your connection and try again.');
+      setSubmitError(e instanceof ReviewConflictError ? msg : REVIEW_NOT_SAVED);
       // Reset submission flag on error so auto-save can work again
       setIsReviewSubmitted(false);
     } finally {
@@ -1809,6 +1658,15 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
     draftKey,
     hasFormData: !!formData
   });
+
+  if (loadFailed) {
+    return (
+      <div role="alert" className="px-6 py-16 text-center space-y-4">
+        <p className="text-base" style={{ color: 'var(--neutral-900)', margin: 0 }}>Could not open the review form. Check your connection.</p>
+        <Button onClick={() => setLoadAttempt((n) => n + 1)}>Try again</Button>
+      </div>
+    );
+  }
 
   return (
     <>

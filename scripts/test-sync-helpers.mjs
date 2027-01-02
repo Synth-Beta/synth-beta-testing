@@ -1,6 +1,6 @@
 // Run: node scripts/test-sync-helpers.mjs
 import assert from 'node:assert/strict';
-import { mergeExternalIdentifiers, sameValue } from './sync-helpers.mjs';
+import { eventNeedsSync, mergeExternalIdentifiers, sameValue, syncWindowStart, waitForSnapshot } from './sync-helpers.mjs';
 
 // --- mergeExternalIdentifiers -------------------------------------------------
 const spotify = { source: 'spotify', identifier: ['6I0liQbFH687PhtMjQ4WMK'] };
@@ -101,5 +101,23 @@ assert.equal(
   'a real field change must still write'
 );
 assert.equal(isUnchanged(undefined, stripped), false, 'no stored row means write');
+
+// --- which shows a sync writes ------------------------------------------------
+assert.equal(syncWindowStart('2026-12-30T19:26:28+00:00'), '2026-12-23T19:26:28.000Z', 'reads a week back');
+assert.equal(syncWindowStart('2026-12-30T19:26:28Z', '2026-12-11T18:06:55Z'), '2026-12-11T18:06:55.000Z', 'reaches a page that failed earlier');
+assert.equal(syncWindowStart('2026-12-30T19:26:28Z', '2026-12-29T00:00:00Z'), '2026-12-23T19:26:28.000Z', 'a recent failure never shortens the week');
+
+const show = { dateModified: '2026-12-20T10:00:00Z', startDate: '2027-01-08T18:00:00' };
+const storedShow = { last_modified_at: '2026-12-20T10:00:00+00:00', event_date: '2027-01-08T23:00:00+00:00' };
+assert.equal(eventNeedsSync(show, storedShow), false, 'already right: skip');
+assert.equal(eventNeedsSync(show, undefined), true, 'missing');
+assert.equal(eventNeedsSync(show, { ...storedShow, last_modified_at: '2026-12-19T10:00:00Z' }), true, 'older than JamBase');
+assert.equal(eventNeedsSync(show, { ...storedShow, last_modified_at: null }), true, 'unknown age');
+assert.equal(eventNeedsSync(show, { ...storedShow, event_date: '2027-01-08T18:00:00Z' }), true, 'saved five hours early');
+
+const snapshots = ['2026-12-29T00:00:00Z', null, '2026-12-30T19:30:00Z'];
+const snapshotDb = { rpc: async () => ({ data: { refreshed_at: snapshots.shift() } }) };
+assert.equal(await waitForSnapshot(snapshotDb, '2026-12-30T19:00:00Z', { tries: 3, delayMs: 0 }), true);
+assert.equal(await waitForSnapshot({ rpc: async () => ({ data: null }) }, '2026-12-30T19:00:00Z', { tries: 2, delayMs: 0 }), false);
 
 console.log('ok — stripServerOwned / isUnchanged');

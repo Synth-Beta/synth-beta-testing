@@ -143,16 +143,17 @@ export const HomeFeed: React.FC<HomeFeedProps> = ({
   // once live geolocation resolves seconds later — that double round-trip to the feed
   // RPC is what made the home feed feel like it "reloads" after first paint.
   const [filters, setFilters] = useState<FilterState>(() => {
-    // Fall back to the already-resolved browse location (e.g. IP-based) so returning to Home
-    // doesn't fire one nationwide feed query before the sync effect below catches up.
-    const cached = getLastKnownLocation(24 * 60 * 60 * 1000)
-      ?? (browseLocation.coords ? { lat: browseLocation.coords.latitude, lng: browseLocation.coords.longitude } : null);
+    // The browse location comes first: with a picked city, the last known position can be
+    // somewhere else, and Home would load that place and then the picked one.
+    const cached = browseLocation.coords
+      ? { lat: browseLocation.coords.latitude, lng: browseLocation.coords.longitude }
+      : getLastKnownLocation(24 * 60 * 60 * 1000);
     return {
       genres: [],
       selectedCities: [],
       dateRange: {},
       showFilters: false,
-      radiusMiles: 50,
+      radiusMiles: browseLocation.radiusMiles || 50,
       latitude: cached?.lat,
       longitude: cached?.lng,
       filterByFollowing: 'all',

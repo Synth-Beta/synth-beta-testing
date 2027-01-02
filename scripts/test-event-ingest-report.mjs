@@ -5,10 +5,12 @@
 import assert from 'node:assert/strict';
 import {
   DEFAULT_HYGIENE_CHANNEL,
+  formatIngestCompleteWithoutReport,
   formatIngestFailure,
   formatIngestStarted,
   formatIngestSuccess,
   hygieneChannel,
+  postEventIngestReport,
 } from '../api/_lib/eventIngestReport.mjs';
 
 const health = {
@@ -86,5 +88,20 @@ delete process.env.SLACK_ADMIN_BOT_EVENT_HYGIENE_CHANNEL;
 assert.equal(hygieneChannel(), DEFAULT_HYGIENE_CHANNEL);
 process.env.SLACK_ADMIN_BOT_EVENT_HYGIENE_CHANNEL = 'C0TEST';
 assert.equal(hygieneChannel(), 'C0TEST');
+
+// A slow report is never posted as a failed sync, and a dropped Slack request is retried.
+assert.doesNotMatch(formatIngestCompleteWithoutReport('timeout'), /failed/i);
+const posts = [];
+const realFetch = globalThis.fetch;
+process.env.SLACK_ADMIN_BOT_TOKEN = 'test';
+globalThis.fetch = async (_url, init) => {
+  posts.push(JSON.parse(init.body).text);
+  if (posts.length === 1) throw new Error('socket hang up');
+  return new Response('{"ok":true}');
+};
+assert.equal((await postEventIngestReport({ kind: 'success', staleReport: true })).ok, true);
+globalThis.fetch = realFetch;
+assert.equal(posts.length, 2);
+assert.match(posts[1], /JamBase ingest complete/);
 
 console.log('event ingest report formatter ok');

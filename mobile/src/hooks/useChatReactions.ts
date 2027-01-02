@@ -60,9 +60,10 @@ export function useChatReactions(
 
     const toggleReaction = useCallback(
         async (messageId: string, emoji: string) => {
-            if (!chatId || !currentUserId) return;
-            await reactionsApi.toggleReaction(messageId, chatId, currentUserId, emoji);
+            if (!chatId || !currentUserId) return false;
+            const { error } = await reactionsApi.toggleReaction(messageId, chatId, currentUserId, emoji);
             await refresh();
+            return !error;
         },
         [chatId, currentUserId, reactionsApi, refresh]
     );

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
-import { createFriendRequest } from '@synth/shared';
+import { createFriendRequest, loadMemberFriendStatuses, type ChatMemberFriendStatus } from '@synth/shared';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   AlertDialog,
@@ -12,11 +12,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchChatSenderProfiles } from '@/services/chatService';
 import { FriendsService } from '@/services/friendsService';
-
-export type ChatMemberFriendStatus = 'none' | 'pending' | 'friends';
 
 export type ChatMemberRow = {
   user_id: string;
@@ -31,65 +30,6 @@ type ChatMembersPageProps = {
   onBack: () => void;
   onOpenProfile: (userId: string) => void;
 };
-
-type FriendStatusMaps = {
-  statusByUserId: Record<string, ChatMemberFriendStatus>;
-  pendingRequestIdByUserId: Record<string, string>;
-};
-
-async function loadFriendStatuses(
-  currentUserId: string,
-  memberIds: string[]
-): Promise<FriendStatusMaps> {
-  const others = memberIds.filter((id) => id && id !== currentUserId);
-  const statusByUserId: Record<string, ChatMemberFriendStatus> = {};
-  const pendingRequestIdByUserId: Record<string, string> = {};
-  others.forEach((id) => {
-    statusByUserId[id] = 'none';
-  });
-  if (others.length === 0) return { statusByUserId, pendingRequestIdByUserId };
-
-  const [{ data: sent }, { data: received }] = await Promise.all([
-    supabase
-      .from('user_relationships')
-      .select('id, related_user_id, status')
-      .eq('user_id', currentUserId)
-      .eq('relationship_type', 'friend')
-      .in('status', ['pending', 'accepted'])
-      .in('related_user_id', others),
-    supabase
-      .from('user_relationships')
-      .select('id, user_id, status')
-      .eq('related_user_id', currentUserId)
-      .eq('relationship_type', 'friend')
-      .in('status', ['pending', 'accepted'])
-      .in('user_id', others),
-  ]);
-
-  sent?.forEach((row) => {
-    const id = String(row.related_user_id);
-    if (!(id in statusByUserId)) return;
-    if (row.status === 'accepted') {
-      statusByUserId[id] = 'friends';
-      return;
-    }
-    statusByUserId[id] = 'pending';
-    if (row.id) pendingRequestIdByUserId[id] = String(row.id);
-  });
-  received?.forEach((row) => {
-    const id = String(row.user_id);
-    if (!(id in statusByUserId)) return;
-    if (statusByUserId[id] === 'friends') return;
-    if (row.status === 'accepted') {
-      statusByUserId[id] = 'friends';
-      return;
-    }
-    // Incoming pending still shows "Pending", but only outgoing requests are cancelable.
-    statusByUserId[id] = 'pending';
-  });
-
-  return { statusByUserId, pendingRequestIdByUserId };
-}
 
 export const ChatMembersPage: React.FC<ChatMembersPageProps> = ({
   chatId,
@@ -106,10 +46,15 @@ export const ChatMembersPage: React.FC<ChatMembersPageProps> = ({
   );
   const [sendingUserIds, setSendingUserIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [statusesKnown, setStatusesKnown] = useState(false);
+  const [failedAction, setFailedAction] = useState<{ userId: string; message: string } | null>(null);
   const [cancelConfirmUserId, setCancelConfirmUserId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
+    setFailedAction(null);
     try {
       const { data: participantData, error: participantsError } = await supabase
         .from('chat_participants')
@@ -120,6 +65,7 @@ export const ChatMembersPage: React.FC<ChatMembersPageProps> = ({
       if (participantsError) {
         console.error('Error fetching chat members:', participantsError);
         setMembers([]);
+        setLoadFailed(true);
         return;
       }
 
@@ -142,16 +88,15 @@ export const ChatMembersPage: React.FC<ChatMembersPageProps> = ({
         };
       });
 
-      const { statusByUserId, pendingRequestIdByUserId: requestIds } = await loadFriendStatuses(
-        currentUserId,
-        userIds
-      );
+      const statuses = await loadMemberFriendStatuses(supabase as any, currentUserId, userIds);
       setMembers(list);
-      setFriendStatusByUserId(statusByUserId);
-      setPendingRequestIdByUserId(requestIds);
+      setStatusesKnown(!!statuses);
+      setFriendStatusByUserId(statuses?.statusByUserId ?? {});
+      setPendingRequestIdByUserId(statuses?.pendingRequestIdByUserId ?? {});
     } catch (error) {
       console.error('Error loading chat members page:', error);
       setMembers([]);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -169,6 +114,8 @@ export const ChatMembersPage: React.FC<ChatMembersPageProps> = ({
     if (sendingUserIds.has(userId)) return;
 
     setSendingUserIds((prev) => new Set(prev).add(userId));
+    setFailedAction(null);
+    const showFailed = () => setFailedAction({ userId, message: 'Request not sent. Please try again.' });
     try {
       const result = await createFriendRequest(supabase, userId);
       if (result.ok || result.kind === 'business') {
@@ -180,9 +127,12 @@ export const ChatMembersPage: React.FC<ChatMembersPageProps> = ({
         if (requestId) {
           setPendingRequestIdByUserId((prev) => ({ ...prev, [userId]: requestId! }));
         }
+      } else {
+        showFailed();
       }
     } catch (error) {
       console.error('Error sending friend request from chat members:', error);
+      showFailed();
     } finally {
       setSendingUserIds((prev) => {
         const next = new Set(prev);
@@ -204,6 +154,7 @@ export const ChatMembersPage: React.FC<ChatMembersPageProps> = ({
     if (!userId) return;
     const requestId = pendingRequestIdByUserId[userId];
     if (!requestId) return;
+    setFailedAction(null);
     try {
       await FriendsService.cancelFriendRequest(requestId);
       setFriendStatusByUserId((prev) => ({ ...prev, [userId]: 'none' }));
@@ -214,6 +165,7 @@ export const ChatMembersPage: React.FC<ChatMembersPageProps> = ({
       });
     } catch (error) {
       console.error('Error canceling friend request from chat members:', error);
+      setFailedAction({ userId, message: 'Request not cancelled. Please try again.' });
     }
   };
 
@@ -284,6 +236,12 @@ export const ChatMembersPage: React.FC<ChatMembersPageProps> = ({
         {loading ? (
           <div className="flex items-center justify-center py-16">
             <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--brand-pink-500)' }} />
+          </div>
+        ) : loadFailed ? (
+          <div role="alert" className="flex flex-col items-center gap-3 px-5 pt-12 text-center">
+            <p className="m-0 text-[15px] font-semibold text-[var(--neutral-900)]">Could not load members</p>
+            <p className="m-0 text-sm text-[var(--neutral-600)]">Check your connection and try again.</p>
+            <Button variant="outline" size="sm" onClick={() => void load()}>Try again</Button>
           </div>
         ) : members.length === 0 ? (
           <p
@@ -385,9 +343,12 @@ export const ChatMembersPage: React.FC<ChatMembersPageProps> = ({
                       {usernameLabel}
                     </div>
                   ) : null}
+                  {failedAction?.userId === member.user_id ? (
+                    <p role="alert" className="m-0 mt-1 text-sm font-medium text-[var(--status-error-500)]">{failedAction.message}</p>
+                  ) : null}
                 </div>
 
-                {!isSelf && status === 'none' ? (
+                {!isSelf && statusesKnown && status === 'none' ? (
                   <button
                     type="button"
                     onClick={(e) => void handleAddFriend(member.user_id, e)}

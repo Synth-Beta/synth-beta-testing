@@ -1,4 +1,4 @@
-import { shareInFlight, getSimilarUsersToFriend, rankFriendSuggestionsForRail, getEventsFromRankedArtists, JUST_ANNOUNCED_LABEL, FEED_HORIZON_DAYS } from '@synth/shared';
+import { namesById, shareInFlight, getSimilarUsersToFriend, rankFriendSuggestionsForRail, getEventsFromRankedArtists, JUST_ANNOUNCED_LABEL, FEED_HORIZON_DAYS } from '@synth/shared';
 import { supabase } from '../integrations/supabase/client';
 import { BucketListService } from './bucketListService';
 import { ReviewEngagementService } from './reviewEngagementService';
@@ -307,6 +307,8 @@ export class HomeFeedService {
 
     /**
      * Unified home events feed (matches web: cached v5 when available, same row mapping as web).
+     * Shows nearby shows when the ranked feed is down. Throws when those fail too, so "no
+     * connection" is never mistaken for "no events".
      */
     static async getUnifiedPersonalizedEvents(
         userId: string,
@@ -315,13 +317,6 @@ export class HomeFeedService {
         cityLng: number | null = null,
         radiusMiles = 50
     ): Promise<UnifiedPersonalizedEvent[]> {
-        const debug = {
-            userId,
-            limit,
-            cityLat,
-            cityLng,
-            radiusMiles,
-        };
         const near = cityLat != null && cityLng != null && Number.isFinite(cityLat) && Number.isFinite(cityLng)
             ? { lat: cityLat, lng: cityLng, radiusMiles }
             : null;
@@ -342,10 +337,7 @@ export class HomeFeedService {
 
             let { rows, error } = await this.fetchPersonalizedFeedV5Rows(rpcPayload);
 
-            if (error) {
-                console.warn('[homeFeed] personalized feed v5:', error.message ?? error);
-                return await this.getFallbackUpcomingEvents(limit, near);
-            }
+            if (error) throw error;
 
             if (rows.length === 0 && near) {
                 const retry = await this.fetchPersonalizedFeedV5Rows({
@@ -359,24 +351,11 @@ export class HomeFeedService {
             }
 
             const mapped = await this.feedRowsToEvents(rows);
-
-            if (mapped.length === 0) {
-                const fallback = await this.getFallbackUpcomingEvents(limit, near);
-                if (fallback.length === 0) {
-                    console.warn('[homeFeed] v5 returned 0 rows and fallback also returned 0', debug);
-                }
-                return fallback;
-            }
-
-            return mapped;
-        } catch (e) {
-            console.error('[homeFeed] getUnifiedPersonalizedEvents', e);
-            const fallback = await this.getFallbackUpcomingEvents(limit, near);
-            if (fallback.length === 0) {
-                console.warn('[homeFeed] exception and fallback returned 0', debug);
-            }
-            return fallback;
+            if (mapped.length > 0) return mapped;
+        } catch (e: any) {
+            console.warn('[homeFeed] personalized feed v5:', e?.message ?? e);
         }
+        return await this.getFallbackUpcomingEvents(limit, near);
     }
 
     /**
@@ -518,10 +497,8 @@ export class HomeFeedService {
             .order('event_date', { ascending: true })
             .limit(limit);
 
-        if (error || !data?.length) {
-            if (error) console.warn('[homeFeed] events_with_artist_venue fallback', error.message);
-            return [];
-        }
+        if (error) throw error;
+        if (!data?.length) return [];
 
         return data
             .filter((event: any) => isEventUpcomingForFeed(event.event_date))
@@ -575,6 +552,8 @@ export class HomeFeedService {
           event_id,
           artist_id,
           venue_id,
+          user_created_artist_id,
+          user_created_venue_id,
           rating,
           review_text,
           artist_performance_feedback,
@@ -627,7 +606,7 @@ export class HomeFeedService {
 
             // Authors, artists, venues and the viewer's likes only depend on the review
             // rows, so fetch them together instead of four round trips in a row.
-            const [usersRes, artistsRes, venuesRes, likedIds] = await Promise.all([
+            const [usersRes, artistsRes, venuesRes, typedArtists, typedVenues, likedIds] = await Promise.all([
                 supabase.from('users').select('user_id, name, avatar_url').in('user_id', userIds),
                 artistIds.size > 0
                     ? supabase.from('artists').select('id, name, image_url').in('id', Array.from(artistIds))
@@ -635,6 +614,9 @@ export class HomeFeedService {
                 venueIds.size > 0
                     ? supabase.from('venues').select('id, name').in('id', Array.from(venueIds))
                     : Promise.resolve({ data: [] as { id: string; name: string }[], error: null }),
+                // Shows the author typed in live in their own tables.
+                namesById(supabase as any, 'user_created_artists', reviews.map((r: any) => r.user_created_artist_id)),
+                namesById(supabase as any, 'user_created_venues', reviews.map((r: any) => r.user_created_venue_id)),
                 ReviewEngagementService.getReviewIdsLikedByUser(
                     userId,
                     reviews.map((r: any) => String(r.id))
@@ -684,8 +666,8 @@ export class HomeFeedService {
                     photos: review.photos ?? undefined,
                     artist_image_url: artistData?.image_url || undefined,
                     event_info: {
-                        artist_name: artistData?.name || (review.events as any)?.artist_name || undefined,
-                        venue_name: venueName || (review.events as any)?.venue_name || undefined,
+                        artist_name: artistData?.name || typedArtists.get(review.user_created_artist_id) || (review.events as any)?.artist_name || undefined,
+                        venue_name: venueName || typedVenues.get(review.user_created_venue_id) || (review.events as any)?.venue_name || undefined,
                         // Most reviews have no event_id; the show date lives on the review itself.
                         event_date: review.events?.event_date ?? (review as any).Event_date ?? undefined,
                     },

@@ -53,6 +53,7 @@ export { type ProfileStatsSummary, fetchProfileStatsSummary } from './profileSta
 export {
   type ProfileReviewTimelineItem,
   fetchProfileReviewTimeline,
+  namesById,
 } from './reviewTimelineCore';
 export {
   type UserStreamingStatsSnapshot,
@@ -149,6 +150,7 @@ export {
   type SharedUserChat,
   type FetchUserChatsOptions,
   quotePreview,
+  peerLeftNotice,
   __resetReplyColumnProbe,
   type QuotedMessage,
 } from './chatCore';
@@ -183,6 +185,10 @@ export {
   type EntityChatType,
   type ChatNotificationSettings,
 } from './chatNotificationPolicy';
+export {
+  loadMemberFriendStatuses,
+  type ChatMemberFriendStatus,
+} from './chatMembers';
 export {
   isChatMuted,
   setChatMuted,
@@ -329,7 +335,11 @@ export { type ProfileSaveError, describeProfileSaveError } from './profileSaveEr
 export { type OnboardingProfileInput, type OnboardingField, ONBOARDING_MIN_AGE, ONBOARDING_BIO_MAX, ONBOARDING_UNDER_AGE_ERROR, AGE_GATE_LOCK_KEY, AGE_GATE_LOCKED_ERROR, ageFromBirthday, ageColumnsFromBirthday, RESERVED_USERNAMES, validateOnboardingProfile, USERNAME_RULE_HINT, isValidUsernameFormat, cleanUsernameInput, normalizeBirthday, isPlaceholderName, isPlaceholderUsername } from './onboardingRules';
 export { isEmptySpotifySync, streamingRowHasData, SPOTIFY_EMPTY_SYNC_MESSAGE } from './spotifySyncGuard';
 export { checkReviewVideo, REVIEW_VIDEO_MAX_SECONDS, REVIEW_VIDEO_MAX_MB } from './reviewVideo';
-export { clearEmptiedReviewFields, OtherNightReviewError, showLocalDate } from './reviewSave';
+export {
+  clearEmptiedReviewFields, isDuplicateReview, OtherNightReviewError, photosLeftOutMessage, REVIEW_MAX_PHOTOS, REVIEW_NOT_SAVED,
+  ReviewConflictError, SameNightReviewError, showLocalDate,
+} from './reviewSave';
+export { loadReviewShow, resolveReviewPick, reviewShowColumns, type ReviewPick } from './reviewShow';
 export {
   type MusicImportSource,
   type MusicImportArtist,
@@ -370,6 +380,7 @@ export {
 } from './calendarDayRank';
 export { spotifyArtistUrl } from './spotifyArtistLink';
 export { type FeedHidden, NOTHING_HIDDEN, fetchFeedHidden, isHiddenFromFeed } from './feedHidden';
+export { type FeedArea, FRIEND_EVENT_WEAVE, appendFeedPage, isSameFeedArea } from './feedPages';
 export {
   SYNTH_REWIND_YEAR,
   SYNTH_REWIND_PATH,
