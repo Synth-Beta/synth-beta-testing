@@ -148,3 +148,21 @@ test('reviews that could not refresh after accepting a request say so', async ({
   await expect(page.getByText('Could not refresh. This list may be out of date.')).toBeVisible();
   await page.screenshot({ path: 'test-results/profile-stale-mobile.png' });
 });
+
+test('a failed refresh of your saved shows says so even when they are all past', async ({ page }) => {
+  let down = false;
+  await openAt(page, '/discover', {
+    user_event_relationships: () => (down ? fail() : [{ id: uuid(500), user_id: ME, event_id: uuid(400), relationship_type: 'interested', created_at: '2026-01-01T00:00:00Z' }]),
+    events: [{ id: uuid(400), title: 'Old show', event_date: '2020-01-01T20:00:00Z', artist_id: null, venue_id: null }],
+  });
+  const profileTab = page.getByRole('button', { name: 'Profile', exact: true }).last();
+  await profileTab.click({ timeout: 40_000 });
+  await page.getByText('Interested', { exact: true }).last().click({ timeout: 40_000 });
+  await expect(page.getByText('No upcoming events')).toBeVisible();
+  down = true;
+  await profileTab.click(); // tapping the tab again refreshes
+  await expect(page.getByText('Could not refresh. This list may be out of date.')).toBeVisible();
+  down = false;
+  await page.getByText('Try again', { exact: true }).click();
+  await expect(page.getByText('Could not refresh. This list may be out of date.')).toHaveCount(0);
+});

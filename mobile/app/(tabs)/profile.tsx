@@ -398,6 +398,7 @@ export default function ProfileScreen() {
           renderItem={() => (
             <View style={styles.eventsPanelPad}>
               <ProfileMyEventsPanel
+                key={authUserId}
                 ref={eventsPanelRef}
                 variant="embedded"
                 userId={authUserId}
@@ -434,6 +435,9 @@ export default function ProfileScreen() {
                 Loading interested events…
               </SynthText>
             ) : null}
+            {interested.length > 0 && interestedFailed ? (
+              <LoadFailed message="Could not refresh. This list may be out of date." onRetry={() => void loadInterested(authUserId!)} />
+            ) : null}
             {!interestedLoading && interested.length === 0 && interestedFailed ? (
               <LoadFailed message="Could not load these shows." onRetry={() => void loadInterested(authUserId!)} />
             ) : !interestedLoading && interested.length === 0 ? (
@@ -450,11 +454,7 @@ export default function ProfileScreen() {
                 </SynthText>
               </>
             ) : (
-              [
-                interestedFailed ? (
-                  <LoadFailed key="failed" message="Could not refresh. This list may be out of date." onRetry={() => void loadInterested(authUserId!)} />
-                ) : null,
-                ...upcomingInterested.map(ev => (
+              upcomingInterested.map(ev => (
                 <EventCard
                   key={ev.event_id}
                   id={ev.event_id}
@@ -471,8 +471,7 @@ export default function ProfileScreen() {
                   cornerLabel={ev.relationship_type === 'going' ? 'Going' : undefined}
                   onPress={() => router.push(`/event/${ev.event_id}`)}
                 />
-                )),
-              ]
+              ))
             )}
           </View>
         ) : null}
