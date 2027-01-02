@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { fail, fakeBackend, signInMobile } from '../e2e/helpers/fakeBackend';
+import { fail, fakeBackend, person, signInMobile, ME, uuid } from '../e2e/helpers/fakeBackend';
 import { cityRpcs, type CityName, type CityState } from '../e2e/helpers/fakeCities';
 import { fakeFeed } from '../e2e/helpers/fakeFeed';
 
@@ -73,4 +73,30 @@ test("friends' shows that do not fit on the first page appear further down", asy
     await page.waitForTimeout(80);
   }
   for (const n of friendShows) expect(seen).toContain(`Show ${n}`);
+});
+
+test('a review of a typed-in show names its artist and venue on Home', async ({ page }) => {
+  const PAL = uuid(71);
+  await fakeBackend(page, {
+    rpcs: cityRpcs(state()),
+    tables: {
+      users: [person(ME, 'Me Tester'), person(PAL, 'Pat Peer')],
+      user_created_artists: [{ id: uuid(41), name: 'Garage Band' }],
+      user_created_venues: [{ id: uuid(42), name: 'The Basement' }],
+      reviews: [{ id: uuid(31), user_id: PAL, artist_id: null, venue_id: null, user_created_artist_id: uuid(41), user_created_venue_id: uuid(42), event_id: null, events: null,
+        Event_date: '2026-05-01', rating: 5, review_text: 'Loud and brilliant', photos: [], is_public: true, is_draft: false, created_at: new Date().toISOString() }],
+    },
+  });
+  await signInMobile(page);
+  await expect(page.getByText(/Washington Artist 1$/).first()).toBeVisible({ timeout: 40_000 });
+  const later = page.getByText('Not now', { exact: true });
+  await later.waitFor({ timeout: 10_000 }).then(() => later.click(), () => {});
+  await page.mouse.move(200, 500);
+  const name = page.getByText(/Garage Band/).first();
+  for (let i = 0; i < 40 && !(await name.isVisible()); i++) {
+    await page.mouse.wheel(0, 600);
+    await page.waitForTimeout(200);
+  }
+  await expect(name).toBeVisible();
+  await expect(page.getByText(/The Basement/).first()).toBeVisible();
 });

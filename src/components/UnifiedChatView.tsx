@@ -298,6 +298,11 @@ export const UnifiedChatView = ({ currentUserId, onBack, menuOpen = false, onMen
   const newMessage = (selectedChat && drafts[selectedChat.id]) || '';
   const setDraft = (chatId: string, next: (current: string) => string) =>
     setDrafts((prev) => ({ ...prev, [chatId]: next(prev[chatId] ?? '') }));
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
   const [sendFailed, setSendFailed] = useState(false);
   const [messagesFailed, setMessagesFailed] = useState(false);
   /** Message the composer is currently replying to, if any. */
@@ -1329,6 +1334,12 @@ const lastAnnouncedMessageIdRef = useRef<string | null>(null);
     setReplyTo(null);
     setSendFailed(false);
     const onFailed = () => {
+      if (!mountedRef.current) {
+        // Messages was closed meanwhile: leave the text where the next visit picks it up.
+        const cache = getChatViewCache(currentUserId);
+        cache.drafts = { ...cache.drafts, [chatId]: restoreUnsentDraft(messageText, cache.drafts[chatId] ?? '') };
+        return;
+      }
       setDraft(chatId, (typedSince) => restoreUnsentDraft(messageText, typedSince));
       // The reply and the error belong to this chat, not one opened meanwhile.
       if (openChatIdRef.current !== chatId) return;

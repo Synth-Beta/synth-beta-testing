@@ -111,3 +111,37 @@ test("friends' shows that do not fit on the first page appear further down", asy
   for (const n of friendShows) expect(titles.filter((t) => t === `Show ${n}`)).toHaveLength(1);
   expect(new Set(titles).size).toBe(titles.length);
 });
+
+test('losing the connection says so instead of showing an empty Home, and it recovers', async ({ page, context }) => {
+  const s = state({ slowMs: { Chicago: 1500 }, down: { Chicago: true } });
+  await open(page, s);
+  await pickCity(page, 'Chicago');
+  await context.setOffline(true);
+  await expect(page.getByText('You are offline. Shows will load when you reconnect.')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'Load More' })).toHaveCount(0);
+  s.down.Chicago = false;
+  await context.setOffline(false);
+  await expect(shows(page, 'Chicago').first()).toBeVisible({ timeout: 20_000 });
+});
+
+test('a radius you picked before is used for the first load, not 50 miles and then yours', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('synth_browse_location_v1', JSON.stringify({ coords: { latitude: 38.9, longitude: -77.04 }, label: 'Washington, DC', radiusMiles: 25 })));
+  const calls = await open(page, state());
+  await page.waitForTimeout(2000);
+  const radii = calls.filter((c) => /feed_v5/.test(c.name) && !/invalidate/.test(c.name)).map((c) => c.body.p_radius_miles);
+  expect([...new Set(radii)]).toEqual([25]);
+});
+
+test('an empty answer followed by a failure keeps retrying until shows load', async ({ page }) => {
+  test.setTimeout(90_000);
+  let step: 'empty' | 'down' | 'up' = 'empty';
+  const up = cityRpcs(state()).get_personalized_feed_v5 as (ctx: any) => unknown;
+  const feed = (ctx: any) => (step === 'empty' ? [] : step === 'down' ? fail() : up(ctx));
+  await fakeBackend(page, { rpcs: { get_or_refresh_feed_v5_cached: feed, get_personalized_feed_v5: feed } });
+  await signInWeb(page);
+  await expect(page.getByText('No events found')).toBeVisible({ timeout: 20_000 });
+  step = 'down';
+  await expect(page.getByText('Having trouble loading — retrying…')).toBeVisible({ timeout: 30_000 });
+  step = 'up';
+  await expect(page.getByText(/Artist 1$/).first()).toBeVisible({ timeout: 25_000 });
+});

@@ -119,6 +119,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
   // Shown above the Back/Next buttons: consumer web draws no pop-up messages.
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [draftReady, setDraftReady] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const { user } = useAuth();
   const {
@@ -237,7 +238,8 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
     eventId: draftKey,
     formData: formData as DraftReviewData,
     // Off after submit and while editing, so an edit never lands in (or is replaced by) a new-review draft.
-    enabled: !isReviewSubmitted && !existingReview && !(event as any)?.existing_review_id,
+    // Off until loaded: on a slow connection the blank form would overwrite the saved draft.
+    enabled: draftReady && !isReviewSubmitted && !existingReview && !(event as any)?.existing_review_id,
     debounceMs: 2000, // 2 second debounce
     onSave: (success) => {
       setIsSaving(false);
@@ -417,6 +419,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
 
   useEffect(() => {
     const load = async () => {
+      setDraftReady(!event);
       if (!event || !userId) return;
       setLoadFailed(false);
       
@@ -618,6 +621,7 @@ export function EventReviewForm({ event, userId, onSubmitted, onDeleted, onClose
             setFormData(normalizeReviewFormImages(draftData as any) as any);
           }
         }
+        setDraftReady(true);
       } catch (e) {
         logger.error('Error loading review for single page form', e);
         setLoadFailed(true);

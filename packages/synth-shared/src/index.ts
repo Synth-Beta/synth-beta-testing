@@ -53,6 +53,7 @@ export { type ProfileStatsSummary, fetchProfileStatsSummary } from './profileSta
 export {
   type ProfileReviewTimelineItem,
   fetchProfileReviewTimeline,
+  namesById,
 } from './reviewTimelineCore';
 export {
   type UserStreamingStatsSnapshot,

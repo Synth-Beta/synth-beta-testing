@@ -333,13 +333,15 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
 
   // The only first-page request. The key holds the area, so a slow answer for the last city can
   // never land in this one, and a city that fails to load shows as failed.
-  const { data: cachedFeed, isLoading: loading, isError: feedIsError, refetch: refetchFeed } = useQuery({
+  const { data: cachedFeed, isPending, fetchStatus, isError: feedIsError, refetch: refetchFeed } = useQuery({
     queryKey: ['feed', 'home', currentUserId, feedKey],
     queryFn: () => fetchFeedForLocations(currentUserId, feedFilters, INITIAL_FEED_SIZE),
     enabled: !!currentUserId,
     staleTime: 5 * 60 * 1000,  // treat feed as fresh for 5 min — RPC is expensive
     gcTime: 15 * 60 * 1000,    // keep in memory for 15 min so back-nav is instant
   });
+  // Not isLoading: that is false while offline, which drew an empty feed with no message.
+  const loading = isPending && !!currentUserId;
 
   // Mix friend-interested events in with natural spacing (after the pinned shows).
   // Ones that don't fit wait for later pages rather than being dumped at the end.
@@ -420,12 +422,12 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
   // can outlast those. Never give up and show "no events": a real backend failure
   // must never be presented as "there's nothing here" — see feed_v5 hotfix history.
   useEffect(() => {
-    if (!feedIsError || cachedFeed) return;
+    if (!feedIsError || displayedEvents.length > 0) return;
     const interval = setInterval(() => {
       void refetchFeed();
     }, 10000);
     return () => clearInterval(interval);
-  }, [feedIsError, cachedFeed, refetchFeed]);
+  }, [feedIsError, displayedEvents.length, refetchFeed]);
 
   const attachObserver = useIntersectionTrackingList(
     'event',
@@ -922,7 +924,7 @@ export const UnifiedEventsFeed: React.FC<UnifiedEventsFeedProps> = ({
     return (
       <div className="swift-ui-feed-container">
         <SynthLoadingInline
-          text={feedIsError ? 'Having trouble loading — retrying…' : 'Loading events...'}
+          text={feedIsError ? 'Having trouble loading — retrying…' : loading && fetchStatus === 'paused' ? 'You are offline. Shows will load when you reconnect.' : 'Loading events...'}
           size="md"
         />
       </div>

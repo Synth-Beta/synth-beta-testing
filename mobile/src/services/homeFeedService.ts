@@ -1,4 +1,4 @@
-import { shareInFlight, getSimilarUsersToFriend, rankFriendSuggestionsForRail, getEventsFromRankedArtists, JUST_ANNOUNCED_LABEL, FEED_HORIZON_DAYS } from '@synth/shared';
+import { namesById, shareInFlight, getSimilarUsersToFriend, rankFriendSuggestionsForRail, getEventsFromRankedArtists, JUST_ANNOUNCED_LABEL, FEED_HORIZON_DAYS } from '@synth/shared';
 import { supabase } from '../integrations/supabase/client';
 import { BucketListService } from './bucketListService';
 import { ReviewEngagementService } from './reviewEngagementService';
@@ -552,6 +552,8 @@ export class HomeFeedService {
           event_id,
           artist_id,
           venue_id,
+          user_created_artist_id,
+          user_created_venue_id,
           rating,
           review_text,
           artist_performance_feedback,
@@ -604,7 +606,7 @@ export class HomeFeedService {
 
             // Authors, artists, venues and the viewer's likes only depend on the review
             // rows, so fetch them together instead of four round trips in a row.
-            const [usersRes, artistsRes, venuesRes, likedIds] = await Promise.all([
+            const [usersRes, artistsRes, venuesRes, typedArtists, typedVenues, likedIds] = await Promise.all([
                 supabase.from('users').select('user_id, name, avatar_url').in('user_id', userIds),
                 artistIds.size > 0
                     ? supabase.from('artists').select('id, name, image_url').in('id', Array.from(artistIds))
@@ -612,6 +614,9 @@ export class HomeFeedService {
                 venueIds.size > 0
                     ? supabase.from('venues').select('id, name').in('id', Array.from(venueIds))
                     : Promise.resolve({ data: [] as { id: string; name: string }[], error: null }),
+                // Shows the author typed in live in their own tables.
+                namesById(supabase as any, 'user_created_artists', reviews.map((r: any) => r.user_created_artist_id)),
+                namesById(supabase as any, 'user_created_venues', reviews.map((r: any) => r.user_created_venue_id)),
                 ReviewEngagementService.getReviewIdsLikedByUser(
                     userId,
                     reviews.map((r: any) => String(r.id))
@@ -661,8 +666,8 @@ export class HomeFeedService {
                     photos: review.photos ?? undefined,
                     artist_image_url: artistData?.image_url || undefined,
                     event_info: {
-                        artist_name: artistData?.name || (review.events as any)?.artist_name || undefined,
-                        venue_name: venueName || (review.events as any)?.venue_name || undefined,
+                        artist_name: artistData?.name || typedArtists.get(review.user_created_artist_id) || (review.events as any)?.artist_name || undefined,
+                        venue_name: venueName || typedVenues.get(review.user_created_venue_id) || (review.events as any)?.venue_name || undefined,
                         // Most reviews have no event_id; the show date lives on the review itself.
                         event_date: review.events?.event_date ?? (review as any).Event_date ?? undefined,
                     },

@@ -66,7 +66,7 @@ function firstImageUrl(review: ReviewTimelineRow, event: EventTimelineRow | null
 }
 
 /** Batch `id -> name` lookup for one table; best-effort (a failed lookup just loses names). */
-async function namesById(
+export async function namesById(
   client: SynthSupabaseClient,
   table: string,
   ids: Array<string | null | undefined>

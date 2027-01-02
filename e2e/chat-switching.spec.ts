@@ -150,3 +150,22 @@ test('copying confirms, and a reaction that fails says so', async ({ page, conte
   await page.getByRole('menuitem', { name: 'React with 🔥' }).first().click();
   await expect(page.getByRole('alert').filter({ hasText: 'Could not add your reaction.' })).toBeVisible();
 });
+
+test('a message that fails after you left Messages is still there when you come back', async ({ page }) => {
+  const chats = [direct(A, PAT, 'Hi from Pat')];
+  const read = fakeChatList(chats).messages as (ctx: any) => unknown;
+  await open(page, chats, { tables: { messages: async (ctx) => {
+    if (ctx.request.method() !== 'POST') return read(ctx);
+    await new Promise((r) => setTimeout(r, 2000));
+    return fail();
+  } } });
+  await row(page, 'Pat Peer').click();
+  await box(page).fill('see you at eight');
+  await box(page).press('Enter');
+  await page.getByRole('button', { name: /^(home|feed)\b/i }).first().click();
+  await expect(page.locator('#chat-list-panel')).toHaveCount(0);
+  await page.waitForTimeout(2500);
+  await page.getByRole('button', { name: /^(messages|chats?)\b/i }).first().click();
+  await row(page, 'Pat Peer').click();
+  await expect(box(page)).toHaveValue('see you at eight');
+});

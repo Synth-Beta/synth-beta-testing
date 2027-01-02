@@ -234,6 +234,7 @@ export default function FeedScreen() {
       shownAreaRef.current = null;
       setEvents([]);
       setBucketListEvents([]);
+      setMoreState('idle');
       setChangingArea(true);
     }
     try {

@@ -153,7 +153,7 @@ export const HomeFeed: React.FC<HomeFeedProps> = ({
       selectedCities: [],
       dateRange: {},
       showFilters: false,
-      radiusMiles: 50,
+      radiusMiles: browseLocation.radiusMiles || 50,
       latitude: cached?.lat,
       longitude: cached?.lng,
       filterByFollowing: 'all',

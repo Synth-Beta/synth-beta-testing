@@ -1,4 +1,4 @@
-import { shareInFlight } from '@synth/shared';
+import { namesById, shareInFlight } from '@synth/shared';
 import { supabase } from '@/integrations/supabase/client';
 import { isEventUpcomingForFeed } from '@/utils/localYmd';
 import type { PersonalizedEvent } from './personalizedFeedService';
@@ -835,6 +835,8 @@ export class HomeFeedService {
           event_id,
           artist_id,
           venue_id,
+          user_created_artist_id,
+          user_created_venue_id,
           rating,
           review_text,
           artist_performance_feedback,
@@ -919,6 +921,12 @@ export class HomeFeedService {
         venues?.forEach(v => venuesMap.set(v.id, v.name));
       }
 
+      // Shows the author typed in live in their own tables.
+      const [typedArtists, typedVenues] = await Promise.all([
+        namesById(supabase as any, 'user_created_artists', reviews.map((r: any) => r.user_created_artist_id)),
+        namesById(supabase as any, 'user_created_venues', reviews.map((r: any) => r.user_created_venue_id)),
+      ]);
+
       // Transform reviews to NetworkReview format
       const networkReviews: NetworkReview[] = reviews
         .filter((review: any) => usersMap.has(review.user_id)) // Only include reviews with user data
@@ -927,9 +935,9 @@ export class HomeFeedService {
           const artistId = review.artist_id || review.events?.artist_id;
           const venueId = review.venue_id || review.events?.venue_id;
           const artistData = artistId ? artistsMap.get(artistId) : undefined;
-          const artistName = artistData?.name;
+          const artistName = artistData?.name || typedArtists.get(review.user_created_artist_id);
           const artistImageUrl = artistData?.image_url || undefined;
-          const venueName = venueId ? venuesMap.get(venueId) : undefined;
+          const venueName = (venueId && venuesMap.get(venueId)) || typedVenues.get(review.user_created_venue_id);
 
           return {
             id: review.id,

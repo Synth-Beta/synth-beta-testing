@@ -184,3 +184,29 @@ test('an edit that cannot load offers a retry, never a blank form', async ({ pag
   await dialog.getByRole('button', { name: 'Try again' }).click();
   await expect(dialog.getByRole('heading', { name: 'Edit review' })).toBeVisible();
 });
+
+test('a photo added and then removed before posting is deleted from storage', async ({ page }) => {
+  const { files } = await start(page, {});
+  const dialog = await openNew(page, { artist_name: 'Echo', artist_id: BAND, venue_name: 'The Hall', venue_id: HALL, event_date: '2026-05-02' });
+  await dialog.getByRole('button', { name: /^Next/ }).click();
+  await dialog.locator('input[type=file][accept*="image/heic"]').setInputFiles([{ name: '1.png', mimeType: 'image/png', buffer: Buffer.from('x') }]);
+  await expect(page.getByText('1 / 5 photos')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await dialog.getByLabel('Thumbnail photo').click();
+  await page.getByRole('button', { name: 'Remove Photo' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();
+  await expect(page.getByText('0 / 5 photos')).toBeVisible();
+  await expect.poll(() => files.filter((f) => f.method === 'DELETE').length).toBe(1);
+});
+
+test('a slow load does not overwrite a saved draft', async ({ page }) => {
+  const key = `review_draft_${ME}_artist_${BAND}_venue_${HALL}`;
+  const draft = { reviewType: 'event', reviewText: 'My unfinished words' };
+  await page.addInitScript(([k, d]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ data: JSON.parse(d), timestamp: Date.now(), eventId: null })); }, [key, JSON.stringify(draft)] as const);
+  let slow = false;
+  await start(page, { reviews: async () => { if (slow) await new Promise((r) => setTimeout(r, 5000)); return []; } });
+  slow = true;
+  await send(page, 'open-review-modal', { event: { id: uuid(77), artist_name: 'Echo', artist_id: BAND, venue_name: 'The Hall', venue_id: HALL, event_date: '2026-05-02' } });
+  await page.waitForTimeout(4000);
+  expect(await page.evaluate((k) => localStorage.getItem(k), key)).toContain('My unfinished words');
+});

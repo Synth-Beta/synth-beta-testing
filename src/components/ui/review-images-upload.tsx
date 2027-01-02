@@ -153,6 +153,9 @@ const [uploading, setUploading] = useState(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [images.length]);
 
+  // Uploaded since this opened, so no saved review shows them yet.
+  const unsavedUrlsRef = useRef(new Set<string>());
+
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
@@ -175,6 +178,7 @@ const [uploading, setUploading] = useState(false);
     for (let i = 0; i < picked.length; i++) {
       try {
         const result = await storageService.uploadPhoto(picked[i], bucket, userId, { maxSizeMB });
+        unsavedUrlsRef.current.add(result.url);
         uploaded.push({ id: makeId(), url: result.url, isThumbnail: false, thumbnailCrop: null });
       } catch (error) {
         console.error('Upload error:', error);
@@ -198,7 +202,7 @@ const [uploading, setUploading] = useState(false);
     setRemoveConfirmOpen(true);
   };
 
-  // The file itself is deleted when the review is saved: cancelling an edit must leave the photo in place.
+  // A photo already on the review is deleted when the review is saved: cancelling an edit must leave it in place.
   const performRemove = (id: string) => {
     const target = images.find((img) => img.id === id);
     if (!target) return;
@@ -210,6 +214,9 @@ const [uploading, setUploading] = useState(false);
       else onThumbnailBlobChange?.(null);
     }
     onChange(next);
+
+    const path = unsavedUrlsRef.current.delete(target.url) ? storageService.getPathFromUrl(target.url, bucket) : null;
+    if (path) void storageService.deletePhotos(bucket, [path]).catch((e) => console.warn('Removed photo was not deleted:', e));
   };
 
   return (
