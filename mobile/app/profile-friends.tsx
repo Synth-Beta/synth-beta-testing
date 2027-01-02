@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SynthText } from '../src/components/SynthText';
@@ -23,6 +23,8 @@ const PINK = SynthTokens.colors.brandPink500;
 export default function ProfileFriendsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  // Someone else's list when opened from their profile, otherwise your own.
+  const { userId } = useLocalSearchParams<{ userId?: string }>();
   const [friends, setFriends] = useState<ProfileFriend[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -40,7 +42,7 @@ export default function ProfileFriendsScreen() {
       return;
     }
     try {
-      setFriends(await getFriendsForProfile(user.id));
+      setFriends(await getFriendsForProfile(userId || user.id));
       setFailed(false);
     } catch (e) {
       console.warn('[profileFriends]', e);
@@ -48,7 +50,7 @@ export default function ProfileFriendsScreen() {
     }
     setLoading(false);
     setRefreshing(false);
-  }, []);
+  }, [userId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -83,7 +85,9 @@ export default function ProfileFriendsScreen() {
               <LoadFailed message="Could not load your friends." onRetry={() => { setLoading(true); void load(); }} />
             ) : (
               <SynthText variant="body" color="secondary" style={styles.empty}>
-                No friends yet. Search for people you know, or use the suggestions on your profile.
+                {userId
+                  ? 'No friends yet.'
+                  : 'No friends yet. Search for people you know, or use the suggestions on your profile.'}
               </SynthText>
             )
           }

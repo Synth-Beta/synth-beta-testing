@@ -56,3 +56,66 @@ test('a friend is not offered "Add friend" when the check fails', async ({ page 
   await page.getByText(/Could not load friend status/).click();
   await expect(page.getByLabel('Friends', { exact: true })).toBeVisible();
 });
+
+test('reviews and saved shows that fail to load can be tried again', async ({ page }) => {
+  let down = true;
+  await openAt(page, `/user/${ANA}`, {
+    reviews: () => (down ? fail() : []),
+    user_event_relationships: ({ url }) => (down && url.search.includes(ANA) ? fail() : []),
+  });
+  await expect(page.getByText('Could not load these reviews.')).toBeVisible({ timeout: 40_000 });
+  await page.screenshot({ path: 'test-results/profile-reviews-failed-mobile.png' });
+  await page.getByText('Interested', { exact: true }).click();
+  await expect(page.getByText('Could not load these shows.')).toBeVisible();
+  await expect(page.getByText('No interested events yet.')).toHaveCount(0);
+  down = false;
+  await page.getByText('Try again', { exact: true }).click();
+  await expect(page.getByText('No interested events yet.')).toBeVisible();
+  await page.getByText('Events', { exact: true }).last().click();
+  await expect(page.getByText('This user has not published any reviews yet.')).toBeVisible();
+});
+
+test('someone you blocked can be unblocked from their profile link', async ({ page }) => {
+  let blocked = true;
+  await openAt(page, `/user/${ANA}`, { users: () => (blocked ? people.filter((p) => p.user_id !== ANA) : people) }, {
+    is_user_blocked: () => blocked as any,
+    unblock_user: () => { blocked = false; return null as any; },
+  });
+  await expect(page.getByText(/You blocked this person/)).toBeVisible({ timeout: 40_000 });
+  await page.screenshot({ path: 'test-results/profile-blocked-mobile.png' });
+  await page.getByText('Unblock', { exact: true }).click();
+  await expect(page.getByText('@ana.live')).toBeVisible();
+});
+
+test("the counts on someone else's profile open their lists, not yours", async ({ page }) => {
+  const BEN = uuid(2);
+  const everyone = [...people, { ...person(BEN, 'Ben Okafor'), username: 'ben_shows' }];
+  const anaBen = { id: uuid(103), user_id: ANA, related_user_id: BEN, relationship_type: 'friend', status: 'accepted', created_at: '2026-01-01T00:00:00Z' };
+  await openAt(page, `/user/${ANA}`, {
+    users: everyone,
+    user_relationships: ({ url }) => (decodeURIComponent(url.search).includes(`(user_id.eq.${ANA},related_user_id.eq.${ANA})`) ? [anaBen] : []),
+    artist_follows: ({ url }) => (url.search.includes(ANA) ? [{ id: uuid(600), user_id: ANA, artist_id: uuid(700), created_at: '2026-01-01T00:00:00Z' }] : []),
+    artists: [{ id: uuid(700), name: 'Phosphor', image_url: null }],
+  });
+  await page.getByRole('button').filter({ hasText: /^1Friends$/ }).click({ timeout: 40_000 });
+  await expect(page.getByText('Ben Okafor')).toBeVisible();
+  await page.screenshot({ path: 'test-results/their-friends-mobile.png' });
+  await page.goBack();
+  await page.getByRole('button').filter({ hasText: /^1Following$/ }).click();
+  await expect(page.getByText('Phosphor')).toBeVisible();
+});
+
+test('accepting a request shows their friends-only reviews straight away', async ({ page }) => {
+  let friends = false;
+  const asked = [{ ...both[1], status: 'pending' }];
+  await openAt(page, `/user/${ANA}`, {
+    user_relationships: () => (friends ? both : asked),
+    reviews: ({ url }) => (friends && url.search.includes(ANA)
+      ? [{ id: uuid(300), user_id: ANA, event_id: uuid(400), rating: 4, review_text: 'Loud', was_there: true, is_draft: false, is_public: false, created_at: '2026-01-02T00:00:00Z' }]
+      : []),
+    events: [{ id: uuid(400), title: 'Phosphor Live', event_date: '2026-01-01T20:00:00Z', artist_id: null, venue_id: null }],
+  }, { accept_friend_request: () => { friends = true; return null as any; } });
+  await expect(page.getByText('This user has not published any reviews yet.')).toBeVisible({ timeout: 40_000 });
+  await page.getByLabel('Accept friend request').click();
+  await expect(page.getByText('4 Star Reviews', { exact: false })).toBeVisible();
+});

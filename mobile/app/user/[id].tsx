@@ -10,7 +10,7 @@ import { ChatService } from '../../src/services/chatService';
 import { Image as ExpoImage } from 'expo-image';
 import { EventCard } from '../../src/components/Feed/EventCard';
 import { ProfilePassportPanel } from '../../src/components/profile/ProfilePassportPanel';
-import { ProfileMyEventsPanel } from '../../src/components/profile/ProfileMyEventsPanel';
+import { ProfileMyEventsPanel, type ProfileMyEventsPanelHandle } from '../../src/components/profile/ProfileMyEventsPanel';
 import { ProfileScreenSkeleton } from '../../src/components/skeletons/ProfileScreenSkeleton';
 import { MyEventsService, type InterestedEventItem } from '../../src/services/myEventsService';
 import { PassportService, type ProfileTimelineItem, type ProfileStats } from '../../src/services/passportService';
@@ -37,6 +37,8 @@ export default function PublicUserProfileScreen() {
     is_public_profile: boolean;
   } | null>(null);
   const [interestedEvents, setInterestedEvents] = useState<InterestedEventItem[]>([]);
+  const [interestedState, setInterestedState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const reviewsPanelRef = useRef<ProfileMyEventsPanelHandle>(null);
   const [timeline, setTimeline] = useState<ProfileTimelineItem[]>([]);
   const [profileStats, setProfileStats] = useState<ProfileStats | null>(null);
   const [friendStatus, setFriendStatus] = useState<FriendStatus | 'unknown'>('unknown');
@@ -52,11 +54,41 @@ export default function PublicUserProfileScreen() {
       const next = await fetchFriendStatus(supabase as any, selfId, id);
       setFriendStatus(next.status);
       setPendingRequestId(next.requestId);
+      return next.status;
     } catch (e) {
       console.warn('[publicProfile] friend status', e);
       setFriendStatus('unknown');
     }
   }, [id, selfId]);
+
+  const loadInterested = useCallback(async () => {
+    if (!id) return;
+    const loadId = loadIdRef.current;
+    setInterestedState('loading');
+    try {
+      const rows = await MyEventsService.getInterestedEvents(id);
+      if (loadIdRef.current !== loadId) return;
+      setInterestedEvents(rows);
+      setInterestedState('ready');
+    } catch (e) {
+      console.warn('[publicProfile] interested', e);
+      if (loadIdRef.current === loadId) setInterestedState('failed');
+    }
+  }, [id]);
+
+  /** Becoming friends, or stopping, changes which of their reviews you may see. */
+  const reloadAfterFriendChange = useCallback(async () => {
+    if (!id) return;
+    const loadId = loadIdRef.current;
+    void reviewsPanelRef.current?.reload();
+    const [stats, reviews] = await Promise.allSettled([
+      PassportService.getProfileStats(id),
+      PassportService.getTimeline(id),
+    ]);
+    if (loadIdRef.current !== loadId) return;
+    if (stats.status === 'fulfilled') setProfileStats(stats.value);
+    if (reviews.status === 'fulfilled') setTimeline(reviews.value);
+  }, [id]);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -86,7 +118,7 @@ export default function PublicUserProfileScreen() {
           (value) => { if (current()) use(value); },
           (e) => console.warn(`[publicProfile] ${what}`, e?.message ?? e)
         );
-      optional('interested', MyEventsService.getInterestedEvents(id), setInterestedEvents);
+      void loadInterested();
       optional('timeline', PassportService.getTimeline(id), setTimeline);
       optional('stats', PassportService.getProfileStats(id), setProfileStats);
       if (other) {
@@ -132,7 +164,7 @@ export default function PublicUserProfileScreen() {
     } finally {
       if (current()) setLoading(false);
     }
-  }, [id]);
+  }, [id, loadInterested]);
 
   useEffect(() => {
     void load();
@@ -172,12 +204,7 @@ export default function PublicUserProfileScreen() {
                 } else {
                   setFriendStatus('none');
                   setPendingRequestId(null);
-                  try {
-                    const updatedStats = await PassportService.getProfileStats(id);
-                    setProfileStats(updatedStats);
-                  } catch {
-                    // ignore secondary error
-                  }
+                  void reloadAfterFriendChange();
                 }
               } catch (e) {
                 console.warn('[publicProfile] unfriend', e);
@@ -190,7 +217,7 @@ export default function PublicUserProfileScreen() {
         },
       ]
     );
-  }, [id, selfId, displayName]);
+  }, [id, selfId, displayName, reloadAfterFriendChange]);
 
   const confirmAndCancelRequest = useCallback(() => {
     if (!id || !selfId || id === selfId || !pendingRequestId) return;
@@ -253,12 +280,7 @@ export default function PublicUserProfileScreen() {
       } else {
         setFriendStatus('friends');
         setPendingRequestId(null);
-        try {
-          const updatedStats = await PassportService.getProfileStats(id);
-          setProfileStats(updatedStats);
-        } catch {
-          // ignore secondary error
-        }
+        void reloadAfterFriendChange();
       }
     } else {
       // Send a new friend request
@@ -267,7 +289,7 @@ export default function PublicUserProfileScreen() {
         showToast('Check your connection and try again.', { title: 'Could not send request' });
       } else {
         // Ask again rather than assume "sent": if they had already asked you, this made you friends.
-        await refreshFriendStatus();
+        if ((await refreshFriendStatus()) === 'friends') void reloadAfterFriendChange();
       }
     }
     } catch (e) {
@@ -276,7 +298,7 @@ export default function PublicUserProfileScreen() {
     } finally {
       setFriendLoading(false);
     }
-  }, [id, selfId, friendStatus, pendingRequestId, confirmAndUnfriend, confirmAndCancelRequest, refreshFriendStatus]);
+  }, [id, selfId, friendStatus, pendingRequestId, confirmAndUnfriend, confirmAndCancelRequest, refreshFriendStatus, reloadAfterFriendChange]);
 
   const setBlocked = async (block: boolean) => {
     // supabase-js returns errors instead of throwing.
@@ -292,7 +314,7 @@ export default function PublicUserProfileScreen() {
       leaveAfterBlock(router);
       return;
     }
-    showToast(displayName, { title: 'User unblocked' });
+    showToast(profile ? displayName : 'You can see their profile again.', { title: 'User unblocked' });
     await load();
   };
 
@@ -323,6 +345,8 @@ export default function PublicUserProfileScreen() {
   // profile. A PRIVATE profile stays hidden from non-friends.
   const canViewInterested =
     isOwnProfile || friendStatus === 'friends' || profile?.is_public_profile === true;
+  // The Interested tab can disappear while it is open, when you unfriend a private person.
+  const shownTab = tab === 'interested' && !canViewInterested ? 'events' : tab;
 
   return (
     <>
@@ -354,9 +378,14 @@ export default function PublicUserProfileScreen() {
           <LoadFailed message="Could not load this profile. Check your connection." onRetry={() => void load()} />
         ) : !profile ? (
           <View style={styles.centered}>
-            <SynthText variant="body" color="secondary">
-              This profile is not available.
+            <SynthText variant="body" color="secondary" style={styles.centeredTxt}>
+              {isBlocked ? 'You blocked this person. Unblock them to see their profile again.' : 'This profile is not available.'}
             </SynthText>
+            {isBlocked ? (
+              <Pressable onPress={() => void setBlocked(false)} style={[styles.friendBtn, styles.friendBtnPending]} accessibilityRole="button">
+                <SynthText variant="meta" style={styles.friendBtnTxtPink}>Unblock</SynthText>
+              </Pressable>
+            ) : null}
           </View>
         ) : (
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
@@ -386,22 +415,30 @@ export default function PublicUserProfileScreen() {
                   ) : null}
               {profileStats ? (
                 <View style={styles.statsRow}>
-                  <View style={styles.statCol}>
+                  <Pressable
+                    style={styles.statCol}
+                    accessibilityRole="button"
+                    onPress={() => router.push({ pathname: '/profile-friends', params: { userId: String(id) } } as any)}
+                  >
                     <SynthText variant="h2" style={styles.statNum}>
                       {profileStats.friend_count}
                     </SynthText>
                     <SynthText variant="meta" style={styles.statLabel}>
                       Friends
                     </SynthText>
-                  </View>
-                  <View style={styles.statCol}>
+                  </Pressable>
+                  <Pressable
+                    style={styles.statCol}
+                    accessibilityRole="button"
+                    onPress={() => router.push({ pathname: '/profile-following', params: { userId: String(id) } } as any)}
+                  >
                     <SynthText variant="h2" style={styles.statNum}>
                       {profileStats.following_count}
                     </SynthText>
                     <SynthText variant="meta" style={styles.statLabel}>
                       Following
                     </SynthText>
-                  </View>
+                  </Pressable>
                   <View style={styles.statCol}>
                     <SynthText variant="h2" style={styles.statNum}>
                       {profileStats.reviewed_events_count}
@@ -454,18 +491,19 @@ export default function PublicUserProfileScreen() {
                 <Pressable
                   key={t}
                   onPress={() => setTab(t)}
-                  style={[styles.tab, tab === t && styles.tabOn]}
+                  style={[styles.tab, shownTab === t && styles.tabOn]}
                 >
-                  <SynthText variant="meta" style={[styles.tabTxt, tab === t && styles.tabTxtOn]}>
+                  <SynthText variant="meta" style={[styles.tabTxt, shownTab === t && styles.tabTxtOn]}>
                     {t === 'events' ? 'Events' : t === 'interested' ? 'Interested' : 'Passport'}
                   </SynthText>
                 </Pressable>
               ))}
             </View>
 
-            {tab === 'events' ? (
+            {shownTab === 'events' ? (
               <View style={styles.panel}>
                 <ProfileMyEventsPanel
+                  ref={reviewsPanelRef}
                   userId={String(id)}
                   isOwnProfile={isOwnProfile}
                   variant="embedded"
@@ -475,9 +513,13 @@ export default function PublicUserProfileScreen() {
               </View>
             ) : null}
 
-            {tab === 'interested' && canViewInterested ? (
+            {shownTab === 'interested' ? (
               <View style={styles.panel}>
-                {interestedEvents.length === 0 ? (
+                {interestedEvents.length === 0 && interestedState === 'failed' ? (
+                  <LoadFailed message="Could not load these shows." onRetry={() => void loadInterested()} />
+                ) : interestedEvents.length === 0 && interestedState === 'loading' ? (
+                  <ActivityIndicator color={SynthTokens.colors.brandPink500} />
+                ) : interestedEvents.length === 0 ? (
                   <SynthText variant="body" color="secondary">
                     No interested events yet.
                   </SynthText>
@@ -494,7 +536,6 @@ export default function PublicUserProfileScreen() {
                         venue_state={ev.venue_state}
                         event_date={ev.event_date}
                         image_url={ev.image_url}
-                        initialInterested
                         cornerLabel={ev.relationship_type === 'going' ? 'Going' : undefined}
                         ticket_url={ev.ticket_url}
                         currentUserId={selfId}
@@ -510,7 +551,7 @@ export default function PublicUserProfileScreen() {
               </View>
             ) : null}
 
-            {tab === 'passport' && id ? (
+            {shownTab === 'passport' && id ? (
               <View style={styles.panel}>
                 <ProfilePassportPanel userId={String(id)} timeline={timeline} displayName={profile.name || 'Profile'} />
               </View>
@@ -577,6 +618,7 @@ const styles = StyleSheet.create({
   },
   panel: { gap: 10 },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  centeredTxt: { textAlign: 'center', paddingHorizontal: SynthTokens.spacing.lg },
   friendBtn: {
     flexDirection: 'row',
     alignItems: 'center',

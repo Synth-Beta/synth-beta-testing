@@ -1194,13 +1194,6 @@ export class ReviewService {
       // Fetch reviews first (without join since FK doesn't exist)
       console.log('🔍 ReviewService: Starting query for userId:', userId);
       
-      // First, check total reviews for this user (including drafts) for debugging
-      const { count: totalCount } = await supabase
-        .from('reviews')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', userId);
-      console.log('🔍 ReviewService: Total reviews (including drafts) for user:', totalCount);
-      
       // Fetch reviews and calculate average rating for ordering
       // Note: Event_date is a case-sensitive column ("Event_date" in PostgreSQL)
       // PostgREST requires explicit selection of case-sensitive columns with quotes

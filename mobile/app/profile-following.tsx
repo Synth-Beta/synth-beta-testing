@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { ChevronLeft, Music, MapPin } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SynthText } from '../src/components/SynthText';
@@ -30,6 +30,8 @@ type FollowingTab = 'artists' | 'venues';
 export default function ProfileFollowingScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  // Someone else's list when opened from their profile, otherwise your own.
+  const { userId } = useLocalSearchParams<{ userId?: string }>();
   const [tab, setTab] = useState<FollowingTab>('artists');
   const [artists, setArtists] = useState<FollowedArtistRow[]>([]);
   const [venues, setVenues] = useState<FollowedVenueRow[]>([]);
@@ -51,8 +53,8 @@ export default function ProfileFollowingScreen() {
     }
     try {
       const [a, v] = await Promise.all([
-        getUserFollowedArtistsForProfile(user.id),
-        getUserFollowedVenuesForProfile(user.id),
+        getUserFollowedArtistsForProfile(userId || user.id),
+        getUserFollowedVenuesForProfile(userId || user.id),
       ]);
       setArtists(a);
       setVenues(v);
@@ -63,7 +65,7 @@ export default function ProfileFollowingScreen() {
     }
     setLoading(false);
     setRefreshing(false);
-  }, []);
+  }, [userId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -115,7 +117,7 @@ export default function ProfileFollowingScreen() {
               <LoadFailed message="Could not load who you follow." onRetry={() => { setLoading(true); void load(); }} />
             ) : (
               <SynthText variant="body" color="secondary" style={styles.empty}>
-                You are not following any artists yet.
+                {userId ? 'Not following any artists yet.' : 'You are not following any artists yet.'}
               </SynthText>
             )
           }
@@ -148,7 +150,7 @@ export default function ProfileFollowingScreen() {
               <LoadFailed message="Could not load who you follow." onRetry={() => { setLoading(true); void load(); }} />
             ) : (
               <SynthText variant="body" color="secondary" style={styles.empty}>
-                You are not following any venues yet.
+                {userId ? 'Not following any venues yet.' : 'You are not following any venues yet.'}
               </SynthText>
             )
           }
