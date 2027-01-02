@@ -48,6 +48,7 @@ export default function ProfileScreen() {
   const [authUserId, setAuthUserId] = useState<string | null>(null);
   const [interested, setInterested] = useState<InterestedEventItem[]>([]);
   const [interestedLoading, setInterestedLoading] = useState(false);
+  const [interestedFailed, setInterestedFailed] = useState(false);
   const [stats, setStats] = useState<ProfileStats | null>(null);
   const [timeline, setTimeline] = useState<ProfileTimelineItem[]>([]);
   const [user, setUser] = useState<{
@@ -81,9 +82,11 @@ export default function ProfileScreen() {
     try {
       const rows = await MyEventsService.getInterestedEvents(userId);
       setInterested(rows);
+      setInterestedFailed(false);
     } catch (e) {
       console.warn('[profile] getInterestedEvents', e);
       interestedLoadedRef.current = false; // allow retry on next focus
+      setInterestedFailed(true);
     } finally {
       setInterestedLoading(false);
     }
@@ -395,6 +398,7 @@ export default function ProfileScreen() {
           renderItem={() => (
             <View style={styles.eventsPanelPad}>
               <ProfileMyEventsPanel
+                key={authUserId}
                 ref={eventsPanelRef}
                 variant="embedded"
                 userId={authUserId}
@@ -431,7 +435,12 @@ export default function ProfileScreen() {
                 Loading interested events…
               </SynthText>
             ) : null}
-            {!interestedLoading && interested.length === 0 ? (
+            {interested.length > 0 && interestedFailed ? (
+              <LoadFailed message="Could not refresh. This list may be out of date." onRetry={() => void loadInterested(authUserId!)} />
+            ) : null}
+            {!interestedLoading && interested.length === 0 && interestedFailed ? (
+              <LoadFailed message="Could not load these shows." onRetry={() => void loadInterested(authUserId!)} />
+            ) : !interestedLoading && interested.length === 0 ? (
               <SynthText variant="body" color="secondary" style={styles.tabBlurb}>
                 No interested events yet. Tap Interested on shows to save them here.
               </SynthText>

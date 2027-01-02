@@ -388,6 +388,7 @@ export class MyEventsService {
         return count ?? 0;
     }
 
+    /** Throws when the list cannot be read, so a failed load is never shown as an empty list. */
     static async getInterestedEvents(userId: string): Promise<InterestedEventItem[]> {
         // Step 1: get event IDs (same two-step approach as web to avoid PostgREST join issues)
         const { data: relRows, error: relError } = await supabase
@@ -400,7 +401,7 @@ export class MyEventsService {
 
         if (relError) {
             console.warn('[myEvents] getInterestedEvents relationships', relError);
-            return [];
+            throw relError;
         }
 
         const eventIds = (relRows || []).map((r: any) => r.event_id).filter(Boolean) as string[];
@@ -437,7 +438,8 @@ export class MyEventsService {
                 .in('id', slice);
             if (eventsError) {
                 console.warn('[myEvents] getInterestedEvents events', eventsError);
-                continue;
+                // Part of a list shown as all of it would be wrong too.
+                throw eventsError;
             }
             eventsData.push(...((chunk || []) as Record<string, unknown>[]));
         }

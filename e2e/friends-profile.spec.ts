@@ -153,3 +153,163 @@ test('a suggestion card does not say "sent" when the request failed', async ({ p
   await card.getByRole('button', { name: 'Add Ana Lopez' }).click();
   await expect(card).toHaveCount(0);
 });
+
+// One review of Ana's, or of mine, as the profile reads it.
+const review = (id: string, by: string, more = {}) => ({
+  id, user_id: by, event_id: uuid(400), artist_id: null, venue_id: null, rating: 4, review_text: 'Loud and lovely',
+  was_there: true, is_draft: false, is_public: true, photos: [], videos: [], created_at: '2026-01-02T00:00:00Z', ...more,
+});
+const show = { id: uuid(400), title: 'Phosphor Live', artist_id: null, venue_id: null, event_date: '2026-01-01T20:00:00Z', artists: { name: 'Phosphor' }, venues: { name: 'Black Cat' } };
+
+test('reviews and saved shows that fail to load say so and can be tried again', async ({ page }) => {
+  let down = true;
+  await start(page, {
+    reviews: () => (down ? fail() : [review(uuid(300), ANA)]),
+    user_event_relationships: () => (down ? fail() : [{ id: uuid(500), user_id: ANA, event_id: uuid(401), relationship_type: 'interested', created_at: '2026-01-01T00:00:00Z' }]),
+    events: [show, { ...show, id: uuid(401), event_date: '2099-01-01T20:00:00Z' }],
+  });
+  await open(page, ANA);
+  await expect(page.getByText('Could not load these reviews.')).toBeVisible();
+  await expect(page.getByText('No reviews yet')).toHaveCount(0);
+  await expect(stat(page, 'Events')).toContainText('–');
+  await page.screenshot({ path: 'test-results/profile-reviews-failed.png' });
+  await page.getByRole('tab', { name: /interested/i }).click();
+  await expect(page.getByText('Could not load these shows.')).toBeVisible();
+  await expect(page.getByText('No Interested Events Yet')).toHaveCount(0);
+  await page.screenshot({ path: 'test-results/profile-shows-failed.png' });
+  down = false;
+  await page.getByRole('button', { name: 'Try again' }).click();
+  // Nothing under "Past" on someone else's profile talks about you.
+  await page.getByRole('button', { name: 'Past', exact: true }).click();
+  await expect(page.getByText(/Ana Lopez has no past saved shows/)).toBeVisible();
+  await page.getByRole('tab', { name: /events/i }).first().click();
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(stat(page, 'Events')).toContainText('1');
+});
+
+test('deleting your review asks once and takes it off your profile', async ({ page }) => {
+  let rows = [review(uuid(300), ME)];
+  const calls = await start(page, {
+    events: [show],
+    reviews: ({ request }) => {
+      if (request.method() !== 'DELETE') return rows;
+      const gone = rows;
+      rows = [];
+      return gone;
+    },
+  });
+  const asked: string[] = [];
+  page.on('dialog', (d) => { asked.push(d.message()); void d.accept(); });
+  await open(page, ME);
+  await page.getByText('Black Cat').first().click();
+  const detail = page.getByRole('dialog', { name: 'Review', exact: true });
+  await detail.getByRole('button', { name: 'More options' }).click();
+  await page.getByText('Delete', { exact: true }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).last().click();
+  await expect(page.getByText('No reviews yet')).toBeVisible();
+  await expect(stat(page, 'Events')).toContainText('0');
+  expect(asked).toEqual([]);
+  expect(calls.filter((c) => c.method === 'DELETE' && c.name === 'reviews' && c.search.includes(uuid(300)))).toHaveLength(1);
+});
+
+test('someone you blocked can be unblocked from their profile link', async ({ page }) => {
+  let blocked = true;
+  let down = true;
+  const calls = await start(page, { users: () => (blocked ? people.filter((p) => p.user_id !== ANA) : people) }, {
+    is_user_blocked: () => blocked as any,
+    unblock_user: () => { if (down) return fail(); blocked = false; return null as any; },
+  });
+  await open(page, ANA);
+  await expect(page.getByText('You blocked this person')).toBeVisible();
+  await expect(page.getByText(/deleted their account/)).toHaveCount(0);
+  await page.screenshot({ path: 'test-results/profile-blocked.png' });
+  await page.getByRole('button', { name: 'Unblock' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Could not unblock' })).toBeVisible();
+  down = false;
+  await page.getByRole('button', { name: 'Unblock' }).click();
+  await expect(page.locator('.user-info__name')).toHaveText('Ana Lopez');
+  expect(calls.filter((c) => c.name === 'rpc/unblock_user').map((c) => c.body)).toEqual([
+    { p_blocked_user_id: ANA }, { p_blocked_user_id: ANA },
+  ]);
+});
+
+test('accepting a request shows their friends-only reviews, and unfriending takes them away', async ({ page }) => {
+  const priv = people.map((p) => (p.user_id === ANA ? { ...p, is_public_profile: false } : p));
+  let rows: any[] = pair(ANA, ME, 'pending');
+  const friends = () => rows.some((r) => r.status === 'accepted');
+  await start(page, {
+    users: priv, events: [show],
+    user_relationships: () => rows,
+    // The database returns a friends-only review to friends alone.
+    reviews: () => (friends() ? [review(uuid(300), ANA, { is_public: false })] : []),
+  }, {
+    accept_friend_request: () => { rows = both(ME, ANA); return null as any; },
+    unfriend_user: () => { rows = []; return null as any; },
+  });
+  await open(page, ANA);
+  await expect(page.getByText('No reviews yet')).toBeVisible();
+  await page.getByRole('button', { name: 'Accept friend request' }).click();
+  await expect(stat(page, 'Events')).toContainText('1');
+  await expect(stat(page, 'Friends')).toContainText('1');
+  await expect(page.getByText('No reviews yet')).toHaveCount(0);
+
+  await page.getByRole('tab', { name: /interested/i }).click();
+  await page.getByRole('button', { name: 'Friends', exact: true }).last().click();
+  await page.getByRole('button', { name: 'Yes' }).click();
+  await expect(page.getByRole('tab', { name: /interested/i })).toHaveCount(0);
+  await expect(page.getByText('No reviews yet')).toBeVisible();
+});
+
+test('a list that could not refresh after unfriending says it may be out of date', async ({ page }) => {
+  let rows: any[] = both(ME, ANA);
+  let down = false;
+  await start(page, { events: [show], user_relationships: () => rows, reviews: () => (down ? fail() : rows.length ? [review(uuid(300), ANA, { is_public: false })] : []) },
+    { unfriend_user: () => { rows = []; down = true; return null as any; } });
+  await open(page, ANA);
+  await expect(stat(page, 'Events')).toContainText('1');
+  await page.getByRole('button', { name: 'Friends', exact: true }).last().click();
+  await page.getByRole('button', { name: 'Yes' }).click();
+  await expect(page.getByText('Could not refresh. This list may be out of date.')).toBeVisible();
+  await page.screenshot({ path: 'test-results/profile-stale.png' });
+  down = false;
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByText('No reviews yet')).toBeVisible();
+});
+
+test('a slow first load does not bring back reviews after unfriending', async ({ page }) => {
+  let rows: any[] = both(ME, ANA);
+  let release = () => {};
+  const held = new Promise<void>((r) => { release = r; });
+  let first = true;
+  await start(page, {
+    events: [show], user_relationships: () => rows,
+    reviews: (async ({ url }: { url: URL }) => {
+      if (!decodeURIComponent(url.search).includes('"Event_date"')) return [];
+      const seen = rows.length ? [review(uuid(300), ANA, { is_public: false })] : [];
+      if (first) { first = false; await held; }
+      return seen;
+    }) as any,
+  }, { unfriend_user: () => { rows = []; return null as any; } });
+  await open(page, ANA);
+  await expect(page.getByText('Loading reviews...')).toBeVisible();
+  await page.getByRole('button', { name: 'Friends', exact: true }).last().click();
+  await page.getByRole('button', { name: 'Yes' }).click();
+  await expect(page.getByText('No reviews yet')).toBeVisible();
+  release();
+  await page.waitForTimeout(1000);
+  await expect(page.getByText('No reviews yet')).toBeVisible();
+  await expect(stat(page, 'Events')).toContainText('0');
+});
+
+test('opening a profile asks for each thing once', async ({ page }) => {
+  const calls = await start(page, { user_relationships: both(ME, ANA), reviews: [review(uuid(300), ANA)], events: [show] });
+  await page.waitForTimeout(3000);
+  const from = calls.length;
+  await open(page, ANA);
+  await expect(stat(page, 'Events')).toContainText('1');
+  await page.waitForTimeout(2000);
+  const reads = calls.slice(from).filter((c) => ['GET', 'HEAD'].includes(c.method));
+  expect(reads.filter((c) => c.name === 'artist_follows')).toHaveLength(1);
+  expect(reads.filter((c) => c.name === 'reviews').length).toBeLessThanOrEqual(2);
+  expect(reads.length, reads.map((c) => c.name).join(', ')).toBeLessThanOrEqual(12);
+});

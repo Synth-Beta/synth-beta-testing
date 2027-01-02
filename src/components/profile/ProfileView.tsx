@@ -40,11 +40,10 @@ import { SwiftUIEventCard } from '@/components/events/SwiftUIEventCard';
 import { EventDetailsModal } from '../events/EventDetailsModal';
 import { MusicTasteCard } from './MusicTasteCard';
 import { HolisticStatsCard } from './HolisticStatsCard';
-import { UserAnalyticsService } from '@/services/userAnalyticsService';
+import { ContentModerationService } from '@/services/contentModerationService';
 import { SynthSLogo } from '@/components/SynthSLogo';
 import { SkeletonProfileCard } from '@/components/skeleton/SkeletonProfileCard';
 import { SkeletonCard } from '@/components/SkeletonCard';
-import { ArtistFollowService } from '@/services/artistFollowService';
 import { useNavigate } from 'react-router-dom';
 import { UserVisibilityService } from '@/services/userVisibilityService';
 import { ReportContentModal } from '@/components/moderation/ReportContentModal';
@@ -60,7 +59,6 @@ import { FriendSuggestionsRail } from '@/components/feed/FriendSuggestionsRail';
 import { ProfileDraftsSummary } from './ProfileDraftsSummary';
 import { ProfileStarBuckets } from './ProfileStarBuckets';
 import { PassportModal } from '@/components/discover/PassportModal';
-import { PassportService } from '@/services/passportService';
 import { Sparkles } from 'lucide-react';
 import { useViewTracking } from '@/hooks/useViewTracking';
 import { trackInteraction } from '@/services/interactionTrackingService';
@@ -173,7 +171,8 @@ export const ProfileView = ({ currentUserId, profileUserId, onBack, onEdit, onSe
   const [showPastEvents, setShowPastEvents] = useState(false);
   const [showAddReview, setShowAddReview] = useState(false);
   const [reviews, setReviews] = useState<ConcertReview[]>([]);
-  const [reviewsCount, setReviewsCount] = useState<number | undefined>(undefined);
+  const [reviewsState, setReviewsState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [eventsState, setEventsState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [reviewModalEvent, setReviewModalEvent] = useState<any>(null);
   const [friends, setFriends] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState('my-events');
@@ -192,6 +191,7 @@ export const ProfileView = ({ currentUserId, profileUserId, onBack, onEdit, onSe
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [blockModalOpen, setBlockModalOpen] = useState(false);
   const [isUserBlocked, setIsUserBlocked] = useState(false);
+  const [unblockState, setUnblockState] = useState<'idle' | 'busy' | 'failed'>('idle');
   const [showFollowersModal, setShowFollowersModal] = useState(false);
   const [followersModalType, setFollowersModalType] = useState<'followers' | 'following' | 'friends'>('friends');
   const [showFollowingModal, setShowFollowingModal] = useState(false);
@@ -206,12 +206,6 @@ export const ProfileView = ({ currentUserId, profileUserId, onBack, onEdit, onSe
   const [friendActionConfirm, setFriendActionConfirm] = useState<'unfriend' | 'cancel_request' | null>(null);
   const [followedArtistsCount, setFollowedArtistsCount] = useState<number | undefined>(undefined);
   const [followedVenuesCount, setFollowedVenuesCount] = useState<number | undefined>(undefined);
-  const [passportProgress, setPassportProgress] = useState({
-    cities: 0,
-    venues: 0,
-    artists: 0,
-    scenes: 0,
-  });
   const [passportRefreshTrigger, setPassportRefreshTrigger] = useState(0);
   const [profileFriendSuggestions, setProfileFriendSuggestions] = useState<Array<{
     user_id: string;
@@ -245,6 +239,8 @@ const { user, sessionExpired } = useAuth();
   // public profile. A private profile's saved events stay hidden from everyone else.
   const canViewInterested =
     isViewingOwnProfile || friendStatus === 'friends' || profile?.is_public_profile === true;
+  // The Interested tab can disappear while it is open, when you unfriend a private person.
+  const shownTab = activeTab === 'interested' && !canViewInterested ? 'my-events' : activeTab;
 
   // Track profile view
   useViewTracking(
@@ -289,12 +285,11 @@ const { user, sessionExpired } = useAuth();
           // Parallelize all independent queries
           const rest = Promise.all([
             fetchReviews(),
-            fetchReviewsCount(),
             fetchFriends(),
-            fetchAttendedEvents(),
+            // Only your own profile has the Unreviewed list this fills.
+            isViewingOwnProfile ? fetchAttendedEvents() : Promise.resolve(),
             fetchDraftReviews(),
             fetchFollowedArtistsCount(),
-            loadPassportSummary(),
             // Load friend suggestions (People to add) only on own profile
             isViewingOwnProfile ? loadProfileFriendSuggestions() : Promise.resolve()
           ]);
@@ -336,7 +331,6 @@ const { user, sessionExpired } = useAuth();
     if (refreshTrigger && refreshTrigger > 0 && user && !sessionExpired) {
       logger.debug('🔄 ProfileView: Refresh trigger changed, refetching reviews...');
       fetchReviews();
-      fetchReviewsCount();
     }
   }, [refreshTrigger]);
 
@@ -461,6 +455,8 @@ const { user, sessionExpired } = useAuth();
       }
 
       // For other users (or if ensure failed), do not create placeholder rows.
+      // A block hides the person's row, so "missing" may just mean "blocked by you".
+      if (!isViewingOwnProfile) setIsUserBlocked(await ContentModerationService.isUserBlocked(targetUserId));
       setProfileMissing(true);
       throw new Error(`Profile not found for user ${targetUserId}`);
     } catch (error) {
@@ -479,6 +475,7 @@ const { user, sessionExpired } = useAuth();
         return;
       }
 
+      setEventsState((was) => (was === 'failed' ? 'loading' : was));
       logger.debug('🔍 ProfileView: Fetching user events from database...');
       const interested = await UserEventService.getUserInterestedEvents(targetUserId);
       // Stamp the RSVP type onto the event so the existing downstream mapping
@@ -593,18 +590,24 @@ const { user, sessionExpired } = useAuth();
 
       // Ensure filteredEvents conforms to the expected type
       setUserEvents(filteredEvents as any); // TODO: Ensure type safety
+      setEventsState('ready');
 
       logger.debug('🔍 ProfileView: fetchUserEvents completed successfully');
     } catch (error) {
       logger.error('❌ ProfileView: Error fetching user events:', error);
-      setUserEvents([] as any); // TODO: Ensure type safety
+      // Keep what is on screen: a failed refresh is not an empty list.
+      setEventsState('failed');
     }
   };
 
   // Filter events based on showPastEvents toggle using new utilities
   const filteredUserEvents = showPastEvents ? getPastEvents(userEvents) : getUpcomingEvents(userEvents);
 
+  const reviewsRequest = useRef(0);
   const fetchReviews = async () => {
+    // Only the newest request may answer: an old one can hold reviews you may no longer see.
+    const request = ++reviewsRequest.current;
+    const current = () => reviewsRequest.current === request;
     try {
       // Check if session is expired before making any requests
       if (sessionExpired || !user) {
@@ -616,6 +619,7 @@ const { user, sessionExpired } = useAuth();
       logger.debug('🔍 ProfileView: isViewingOwnProfile:', isViewingOwnProfile);
       logger.debug('🔍 ProfileView: Session user:', user?.id);
       
+      setReviewsState((was) => (was === 'failed' ? 'loading' : was));
       // Fetch user's reviews from the database
       let result;
       try {
@@ -632,7 +636,7 @@ const { user, sessionExpired } = useAuth();
       }
       } catch (serviceError) {
         logger.error('❌ ProfileView: Error calling ReviewService.getUserReviewHistory:', serviceError);
-        setReviews([]);
+        if (current()) setReviewsState('failed');
         return;
       }
       
@@ -749,10 +753,12 @@ const { user, sessionExpired } = useAuth();
         was_there: (r as any).was_there
       })));
       
+      if (!current()) return;
       setReviews(transformedReviews);
+      setReviewsState('ready');
     } catch (error) {
       logger.error('❌ ProfileView: Error fetching reviews:', error);
-      setReviews([]);
+      if (current()) setReviewsState('failed');
     }
   };
 
@@ -770,55 +776,6 @@ const { user, sessionExpired } = useAuth();
     }
     
     setDetailsOpen(true);
-  };
-
-  const fetchReviewsCount = async () => {
-    try {
-      logger.debug('🔍 ProfileView: Fetching reviews count for user:', targetUserId);
-      
-      // Query reviews table directly to get accurate count
-      // Count all non-draft reviews that the user has either:
-      // 1. Attended (was_there = true), OR
-      // 2. Written a review (review_text is not null and not 'ATTENDANCE_ONLY')
-      // Visibility (own reviews, public reviews, or a direct friend's private
-      // reviews) is enforced by the reviews_select RLS policy - no client-side
-      // is_public filter needed here.
-      const query = supabase
-        .from('reviews')
-        .select('id, was_there, review_text, is_public', { count: 'exact' })
-        .eq('user_id', targetUserId)
-        .or('is_draft.eq.false,is_draft.is.null');
-
-      const { data, count, error } = await query;
-
-      if (error) {
-        logger.error('❌ ProfileView: Error fetching reviews count:', error);
-        setReviewsCount(undefined);
-        return;
-      }
-
-      // Filter in JavaScript to match the logic used in fetchReviews
-      const filteredData = (data || []).filter((item: any) => {
-        // Include if was_there is true
-        if (item.was_there === true) {
-          return true;
-        }
-        // Include if review_text exists and is not ATTENDANCE_ONLY
-        if (item.review_text && item.review_text !== 'ATTENDANCE_ONLY') {
-          return true;
-        }
-        return false;
-      });
-
-      const actualCount = filteredData.length;
-
-      logger.debug('🔍 ProfileView: Reviews count (raw):', count);
-      logger.debug('🔍 ProfileView: Reviews count (filtered):', actualCount);
-      setReviewsCount(actualCount);
-    } catch (error) {
-      logger.error('❌ ProfileView: Error fetching reviews count:', error);
-      setReviewsCount(undefined);
-    }
   };
 
   const calculateCategoryAverage = (review: any) => {
@@ -929,41 +886,14 @@ const { user, sessionExpired } = useAuth();
         return;
       }
 
-      logger.debug('🔍 ProfileView: Fetching artist follows count for user:', targetUserId);
-      logger.debug('🔍 ProfileView: Current authenticated user:', user?.id);
-      
-      // Get artist follows count
-      const artistFollowsCount = await UserAnalyticsService.getArtistFollowsCount(targetUserId);
-      logger.debug('🔍 ProfileView: Artist follows count:', artistFollowsCount);
-      
-      // Also get detailed data for debugging and verification
-      const followedArtists = await ArtistFollowService.getUserFollowedArtists(targetUserId);
-      logger.debug('🔍 ProfileView: Followed artists array length:', followedArtists.length);
-      logger.debug('🔍 ProfileView: Artist names:', followedArtists.map(a => a.artist_name));
-      
-      // Use the count from the service (which queries the database directly)
-      // If there's a discrepancy, log it for debugging
-      const finalCount = artistFollowsCount !== followedArtists.length 
-        ? followedArtists.length  // Use actual array length if mismatch
-        : artistFollowsCount;
-      
-      if (artistFollowsCount !== followedArtists.length) {
-        logger.warn(`⚠️ ProfileView: Count mismatch! Service count: ${artistFollowsCount}, Array length: ${followedArtists.length}. Using array length.`);
-      }
-      
-      setFollowedArtistsCount(finalCount);
-      logger.debug('🔍 ProfileView: Final artist follows count set to:', finalCount);
-
-      // Also fetch venue follows count
-      const { count: venueCount, error: venueCountError } = await supabase
-        .from('user_venue_relationships')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', targetUserId);
-      if (venueCountError) throw venueCountError;
-      
-      const venueFollowsCount = venueCount || 0;
-      setFollowedVenuesCount(venueFollowsCount);
-      logger.debug('🔍 ProfileView: Venue follows count set to:', venueFollowsCount);
+      const [artists, venues] = await Promise.all([
+        supabase.from('artist_follows').select('*', { count: 'exact', head: true }).eq('user_id', targetUserId),
+        supabase.from('user_venue_relationships').select('*', { count: 'exact', head: true }).eq('user_id', targetUserId),
+      ]);
+      if (artists.error) throw artists.error;
+      if (venues.error) throw venues.error;
+      setFollowedArtistsCount(artists.count ?? 0);
+      setFollowedVenuesCount(venues.count ?? 0);
     } catch (error) {
       logger.error('Error fetching followed artists/venues count:', error);
       setFollowedArtistsCount(undefined);
@@ -1357,23 +1287,6 @@ const { user, sessionExpired } = useAuth();
 
   // Achievements moved to Passport tab
 
-  const loadPassportSummary = async () => {
-    try {
-      if (sessionExpired || !user || !isViewingOwnProfile) {
-        return;
-      }
-      const progress = await PassportService.getPassportProgress(targetUserId);
-      setPassportProgress({
-        cities: progress.cities.length,
-        venues: progress.venues.length,
-        artists: progress.artists.length,
-        scenes: progress.scenes.length,
-      });
-    } catch (error) {
-      logger.error('Error loading passport summary:', error);
-    }
-  };
-
   const checkFriendStatus = async () => {
     try {
       if (sessionExpired || !user || isViewingOwnProfile) {
@@ -1383,11 +1296,15 @@ const { user, sessionExpired } = useAuth();
       const next = await fetchFriendStatus(supabase, currentUserId, targetUserId);
       setFriendStatus(next.status);
       setPendingRequestId(next.requestId);
+      return next.status;
     } catch (error) {
       logger.warn('Warning: Error checking friend status:', error);
       setFriendStatus('unknown');
     }
   };
+
+  /** Becoming friends, or stopping, changes which of their reviews and shows you may see. */
+  const reloadAfterFriendChange = () => Promise.all([fetchFriends(), fetchReviews(), fetchUserEvents()]);
 
   const sendFriendRequest = async () => {
     try {
@@ -1405,7 +1322,7 @@ const { user, sessionExpired } = useAuth();
         return;
       }
       // Ask again rather than assume "sent": if they had already asked you, this made you friends.
-      await checkFriendStatus();
+      if ((await checkFriendStatus()) === 'friends') await reloadAfterFriendChange();
     } catch (error: any) {
       logger.error('Error sending friend request:', error);
       setFriendActionError('Could not send your request. Check your connection and try again.');
@@ -1432,7 +1349,8 @@ const { user, sessionExpired } = useAuth();
       }
       
       // Refresh friends list to ensure it's up to date
-      await fetchFriends();
+      if (isViewingOwnProfile) await fetchFriends();
+      else await reloadAfterFriendChange();
       
       } catch (error: any) {
       logger.error('Error unfriending user:', error);
@@ -1550,17 +1468,6 @@ const { user, sessionExpired } = useAuth();
     setShowAddReview(true);
   };
 
-  const handleDeleteReview = async (reviewId: string) => {
-    try {
-      logger.debug('🗑️ ProfileView: Deleting review:', { userId: currentUserId, reviewId });
-      await ReviewService.deleteEventReview(currentUserId, reviewId);
-      logger.debug('✅ ProfileView: Review deleted successfully');
-      fetchReviews(); // Refresh the list
-      } catch (error) {
-      logger.error('❌ ProfileView: Error deleting review:', error);
-      }
-  };
-
   const getRatingText = (rating: 'good' | 'okay' | 'bad') => {
     switch (rating) {
       case 'good': return 'Good';
@@ -1597,6 +1504,18 @@ const { user, sessionExpired } = useAuth();
     return <SynthLoadingScreen text="Loading profile..." />;
   }
 
+  const unblockFromHere = async () => {
+    setUnblockState('busy');
+    try {
+      await ContentModerationService.unblockUser(targetUserId);
+      setUnblockState('idle');
+      setIsUserBlocked(false);
+      setReloadCount((n) => n + 1);
+    } catch {
+      setUnblockState('failed');
+    }
+  };
+
   // If loading is complete but no profile, show error
   if (!profile) {
     logger.debug('❌ ProfileView: No profile data available after loading');
@@ -1605,8 +1524,16 @@ const { user, sessionExpired } = useAuth();
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <h2 className="font-bold mb-4" style={{ fontFamily: 'var(--font-family)', fontSize: 'var(--typography-body-size, 20px)', fontWeight: 'var(--typography-body-weight, 500)', lineHeight: 'var(--typography-body-line-height, 1.5)' }}>{profileMissing ? 'Profile not found' : 'Could not load this profile'}</h2>
-          <p className="mb-4" style={{ color: 'var(--neutral-600)' }}>{profileMissing ? 'This person may have deleted their account.' : 'Check your connection and try again.'}</p>
+          <h2 className="font-bold mb-4" style={{ fontFamily: 'var(--font-family)', fontSize: 'var(--typography-body-size, 20px)', fontWeight: 'var(--typography-body-weight, 500)', lineHeight: 'var(--typography-body-line-height, 1.5)' }}>{isUserBlocked ? 'You blocked this person' : profileMissing ? 'Profile not found' : 'Could not load this profile'}</h2>
+          <p className="mb-4" style={{ color: 'var(--neutral-600)' }}>{isUserBlocked ? 'Unblock them to see their profile again.' : profileMissing ? 'This person may have deleted their account.' : 'Check your connection and try again.'}</p>
+          {unblockState === 'failed' && (
+            <p role="alert" className="mb-4 text-sm text-red-600">Could not unblock. Please try again.</p>
+          )}
+          {isUserBlocked && (
+            <Button variant="secondary" className="mr-2" disabled={unblockState === 'busy'} onClick={unblockFromHere}>
+              {unblockState === 'busy' ? 'Unblocking...' : 'Unblock'}
+            </Button>
+          )}
           {!profileMissing && (
             <Button variant="secondary" className="mr-2" onClick={() => setReloadCount((n) => n + 1)}>Try again</Button>
           )}
@@ -1628,7 +1555,18 @@ const { user, sessionExpired } = useAuth();
 
   logger.debug('✅ ProfileView: Rendering profile for:', profile.name);
 
-  // setViewReviewOpen is defined by useState earlier
+  const staleNotice = (retry: () => Promise<void>) => (
+    <div className="mb-4 flex flex-wrap items-center justify-center gap-2">
+      <p role="alert" style={{ color: 'var(--neutral-600)' }}>Could not refresh. This list may be out of date.</p>
+      <Button variant="secondary" size="sm" onClick={() => void retry()}>Try again</Button>
+    </div>
+  );
+
+  // Only admins can open the profile of someone they blocked, so ask when the menu opens, not on every visit.
+  const checkBlockedOnMenuOpen = (open: boolean) => {
+    if (open) void ContentModerationService.isUserBlocked(targetUserId).then(setIsUserBlocked);
+  };
+
   const handleHeaderBack = () => {
     onBack();
   };
@@ -1639,7 +1577,7 @@ const { user, sessionExpired } = useAuth();
     ? undefined
     : !webDesktopChrome ? (
     !isViewingOwnProfile ? (
-      <DropdownMenu>
+      <DropdownMenu onOpenChange={checkBlockedOnMenuOpen}>
         <MobileHeader
           menuOpen={menuOpen}
           onMenuClick={onMenuClick}
@@ -1672,7 +1610,7 @@ const { user, sessionExpired } = useAuth();
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={() => setBlockModalOpen(true)}>
             <Ban size={16} className="mr-2" />
-            Block
+            {isUserBlocked ? 'Unblock' : 'Block'}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setReportModalOpen(true)}>
             <Flag size={16} className="mr-2" />
@@ -1695,7 +1633,7 @@ const { user, sessionExpired } = useAuth();
       </MobileHeader>
     )
   ) : !isViewingOwnProfile ? (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={checkBlockedOnMenuOpen}>
       <header
         className="z-30 flex items-center gap-3 border-b border-[var(--neutral-200)] bg-[var(--neutral-50)] px-4 py-2 shadow-sm"
         style={{
@@ -1734,7 +1672,7 @@ const { user, sessionExpired } = useAuth();
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => setBlockModalOpen(true)}>
           <Ban size={16} className="mr-2" />
-          Block
+          {isUserBlocked ? 'Unblock' : 'Block'}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => setReportModalOpen(true)}>
           <Flag size={16} className="mr-2" />
@@ -1811,7 +1749,7 @@ const { user, sessionExpired } = useAuth();
                     clickable={true}
                     followers={friendsState === 'ready' ? friends.length : undefined}
                     following={followedArtistsCount === undefined || followedVenuesCount === undefined ? undefined : followedArtistsCount + followedVenuesCount}
-                    events={reviewsCount}
+                    events={reviewsState === 'ready' || reviews.length > 0 ? reviews.length : undefined}
                     onFollowersClick={() => { setFollowersModalType('friends'); setShowFollowersModal(true); }}
                     onFollowingClick={() => setShowFollowingModal(true)}
                     customSubtitle={!isViewingOwnProfile && profile.last_active_at ? (
@@ -1978,6 +1916,7 @@ const { user, sessionExpired } = useAuth();
                           if (result.ok) {
                             setFriendStatus('friends');
                             setPendingRequestId(null);
+                            void reloadAfterFriendChange();
                           } else {
                             setFriendActionError('Could not accept this request. Please try again.');
                           }
@@ -2200,7 +2139,7 @@ const { user, sessionExpired } = useAuth();
           marginTop: 'var(--spacing-grouped, 24px)',
         }}
       >
-        <Tabs value={activeTab} onValueChange={(tab) => {
+        <Tabs value={shownTab} onValueChange={(tab) => {
           // Track profile tab switch
           try {
             trackInteraction.click('profile', `profile_tab_${tab}`, { 
@@ -2241,7 +2180,7 @@ const { user, sessionExpired } = useAuth();
           </TabsList>
 
           {/* Drafts summary card – visible only on own profile when drafts exist (keep below segmented control) */}
-          {activeTab === 'my-events' && isViewingOwnProfile && !draftReviewsLoading && Array.isArray(draftReviews) && draftReviews.length > 0 && (
+          {shownTab === 'my-events' && isViewingOwnProfile && !draftReviewsLoading && Array.isArray(draftReviews) && draftReviews.length > 0 && (
             <div className="mb-6">
               <ProfileDraftsSummary
                 draftCount={draftReviews.length}
@@ -2332,7 +2271,14 @@ const { user, sessionExpired } = useAuth();
             </div>
 
             {eventsMode === false && (
-              reviews.length === 0 ? (
+              reviews.length === 0 && reviewsState === 'failed' ? (
+                <div className="text-center py-12" style={{ borderRadius: 'var(--radius-corner, 10px)', backgroundColor: 'var(--neutral-50)' }}>
+                  <p role="alert" className="mb-4" style={{ color: 'var(--neutral-600)' }}>Could not load these reviews.</p>
+                  <Button variant="secondary" onClick={() => void fetchReviews()}>Try again</Button>
+                </div>
+              ) : reviews.length === 0 && reviewsState === 'loading' ? (
+                <p className="text-center py-12" style={{ color: 'var(--neutral-600)' }}>Loading reviews...</p>
+              ) : reviews.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12" style={{ borderRadius: 'var(--radius-corner, 10px)', backgroundColor: 'var(--neutral-50)', gap: 'var(--spacing-inline, 6px)' }}>
                   {/* Large icon (60px), dark grey */}
                   <Calendar className="w-[60px] h-[60px] mx-auto" style={{ color: 'var(--neutral-600)' }} />
@@ -2357,6 +2303,8 @@ const { user, sessionExpired } = useAuth();
                   }}>{isViewingOwnProfile ? 'Attend a show and write one from the event page.' : 'This user has not published any reviews yet.'}</p>
                 </div>
               ) : (
+                <>
+                {reviewsState === 'failed' && staleNotice(fetchReviews)}
                 <ProfileStarBuckets
                   reviews={reviews}
                   onSelectReview={(review) => {
@@ -2364,6 +2312,7 @@ const { user, sessionExpired } = useAuth();
                     setViewReviewOpen(true);
                   }}
                 />
+                </>
               )
             )}
 
@@ -2751,6 +2700,7 @@ const { user, sessionExpired } = useAuth();
 
             {canViewInterested && (
             <TabsContent value="interested" className="mt-4 pb-8 w-full max-w-full overflow-x-hidden">
+              {userEvents.length > 0 && eventsState === 'failed' && staleNotice(fetchUserEvents)}
               {/* Toggle between Upcoming and Past */}
               {userEvents.length > 0 && (
                 <div className="flex justify-center mb-4 w-full max-w-full">
@@ -2779,7 +2729,14 @@ const { user, sessionExpired } = useAuth();
                 </div>
               )}
 
-              {userEvents.length === 0 ? (
+              {userEvents.length === 0 && eventsState === 'failed' ? (
+                <div className="text-center py-12" style={{ borderRadius: 'var(--radius-corner, 10px)', backgroundColor: 'var(--neutral-50)' }}>
+                  <p role="alert" className="mb-4" style={{ color: 'var(--neutral-600)' }}>Could not load these shows.</p>
+                  <Button variant="secondary" onClick={() => void fetchUserEvents()}>Try again</Button>
+                </div>
+              ) : userEvents.length === 0 && eventsState === 'loading' ? (
+                <p className="text-center py-12" style={{ color: 'var(--neutral-600)' }}>Loading shows...</p>
+              ) : userEvents.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12" style={{ borderRadius: 'var(--radius-corner, 10px)', backgroundColor: 'var(--neutral-50)', gap: 'var(--spacing-inline, 6px)' }}>
                   {/* Large icon (60px), dark grey */}
                   <Heart className="w-[60px] h-[60px] mx-auto" style={{ color: 'var(--neutral-600)' }} />
@@ -2819,9 +2776,11 @@ const { user, sessionExpired } = useAuth();
                     {showPastEvents ? 'No Past Events' : 'No Upcoming Events'}
                   </h3>
                   <p className="text-sm text-muted-foreground">
-                    {showPastEvents 
-                      ? 'You haven\'t marked any past events as interested.' 
-                      : 'You don\'t have any upcoming events marked as interested.'}
+                    {isViewingOwnProfile
+                      ? showPastEvents
+                        ? 'You haven\'t marked any past events as interested.'
+                        : 'You don\'t have any upcoming events marked as interested.'
+                      : `${profile.name || 'This person'} has no ${showPastEvents ? 'past' : 'upcoming'} saved shows.`}
                   </p>
                 </div>
               ) : (
@@ -3113,12 +3072,14 @@ const { user, sessionExpired } = useAuth();
                 setViewReviewOpen(false);
                 handleEditReview(selectedReview);
               }}
-              onDelete={async () => {
-                if (window.confirm('Are you sure you want to delete this review?')) {
-                  await handleDeleteReview(selectedReview.id);
-                  setViewReviewOpen(false);
-                  setSelectedReview(null);
-                }
+              // The detail view has already asked and deleted it; only the lists are left to update.
+              onDelete={() => {
+                const deletedId = selectedReview.id;
+                setReviews((prev) => prev.filter((r) => r.id !== deletedId));
+                setViewReviewOpen(false);
+                setSelectedReview(null);
+                void fetchReviews();
+                void fetchAttendedEvents();
               }}
               onOpenProfile={(userId) => {
                 const event = new CustomEvent('open-user-profile', { detail: { userId } });

@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SynthText } from '../src/components/SynthText';
@@ -21,6 +21,13 @@ import { getFriendsForProfile, type ProfileFriend } from '../src/services/friend
 const PINK = SynthTokens.colors.brandPink500;
 
 export default function ProfileFriendsScreen() {
+  // Someone else's list when opened from their profile, otherwise your own. A new list per
+  // person, so one person's rows never show under another.
+  const { userId } = useLocalSearchParams<{ userId?: string }>();
+  return <List key={userId ?? 'me'} userId={userId} />;
+}
+
+function List({ userId }: { userId?: string }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [friends, setFriends] = useState<ProfileFriend[]>([]);
@@ -40,7 +47,7 @@ export default function ProfileFriendsScreen() {
       return;
     }
     try {
-      setFriends(await getFriendsForProfile(user.id));
+      setFriends(await getFriendsForProfile(userId || user.id));
       setFailed(false);
     } catch (e) {
       console.warn('[profileFriends]', e);
@@ -48,7 +55,7 @@ export default function ProfileFriendsScreen() {
     }
     setLoading(false);
     setRefreshing(false);
-  }, []);
+  }, [userId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -73,6 +80,11 @@ export default function ProfileFriendsScreen() {
       ) : (
         <FlatList
           data={friends}
+          ListHeaderComponent={
+            failed && friends.length > 0 ? (
+              <LoadFailed message="Could not refresh. This list may be out of date." onRetry={() => void load()} />
+            ) : null
+          }
           keyExtractor={(item) => item.user_id}
           contentContainerStyle={styles.list}
           refreshControl={
@@ -83,7 +95,9 @@ export default function ProfileFriendsScreen() {
               <LoadFailed message="Could not load your friends." onRetry={() => { setLoading(true); void load(); }} />
             ) : (
               <SynthText variant="body" color="secondary" style={styles.empty}>
-                No friends yet. Search for people you know, or use the suggestions on your profile.
+                {userId
+                  ? 'No friends yet.'
+                  : 'No friends yet. Search for people you know, or use the suggestions on your profile.'}
               </SynthText>
             )
           }

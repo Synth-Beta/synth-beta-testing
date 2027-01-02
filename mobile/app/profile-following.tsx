@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { ChevronLeft, Music, MapPin } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SynthText } from '../src/components/SynthText';
@@ -28,6 +28,13 @@ const PINK = SynthTokens.colors.brandPink500;
 type FollowingTab = 'artists' | 'venues';
 
 export default function ProfileFollowingScreen() {
+  // Someone else's list when opened from their profile, otherwise your own. A new list per
+  // person, so one person's rows never show under another.
+  const { userId } = useLocalSearchParams<{ userId?: string }>();
+  return <List key={userId ?? 'me'} userId={userId} />;
+}
+
+function List({ userId }: { userId?: string }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<FollowingTab>('artists');
@@ -51,8 +58,8 @@ export default function ProfileFollowingScreen() {
     }
     try {
       const [a, v] = await Promise.all([
-        getUserFollowedArtistsForProfile(user.id),
-        getUserFollowedVenuesForProfile(user.id),
+        getUserFollowedArtistsForProfile(userId || user.id),
+        getUserFollowedVenuesForProfile(userId || user.id),
       ]);
       setArtists(a);
       setVenues(v);
@@ -63,7 +70,7 @@ export default function ProfileFollowingScreen() {
     }
     setLoading(false);
     setRefreshing(false);
-  }, []);
+  }, [userId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -105,6 +112,11 @@ export default function ProfileFollowingScreen() {
       ) : tab === 'artists' ? (
         <FlatList
           data={artists}
+          ListHeaderComponent={
+            failed && artists.length > 0 ? (
+              <LoadFailed message="Could not refresh. This list may be out of date." onRetry={() => void load()} />
+            ) : null
+          }
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
           refreshControl={
@@ -115,7 +127,7 @@ export default function ProfileFollowingScreen() {
               <LoadFailed message="Could not load who you follow." onRetry={() => { setLoading(true); void load(); }} />
             ) : (
               <SynthText variant="body" color="secondary" style={styles.empty}>
-                You are not following any artists yet.
+                {userId ? 'Not following any artists yet.' : 'You are not following any artists yet.'}
               </SynthText>
             )
           }
@@ -138,6 +150,11 @@ export default function ProfileFollowingScreen() {
       ) : (
         <FlatList
           data={venues}
+          ListHeaderComponent={
+            failed && venues.length > 0 ? (
+              <LoadFailed message="Could not refresh. This list may be out of date." onRetry={() => void load()} />
+            ) : null
+          }
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
           refreshControl={
@@ -148,7 +165,7 @@ export default function ProfileFollowingScreen() {
               <LoadFailed message="Could not load who you follow." onRetry={() => { setLoading(true); void load(); }} />
             ) : (
               <SynthText variant="body" color="secondary" style={styles.empty}>
-                You are not following any venues yet.
+                {userId ? 'Not following any venues yet.' : 'You are not following any venues yet.'}
               </SynthText>
             )
           }
